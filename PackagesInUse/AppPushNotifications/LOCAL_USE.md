@@ -9,4 +9,4 @@ This folder is currently used by TchopApp as local source, not as an active Swif
 4. Keep this folder free of `.build`, `.swiftpm`, `build`, `DerivedData`, logs, and Xcode user data.
 
 ## SwiftPM mode
-This package still contains `Package.swift`, package docs, and package-owned tests. A future project can copy this folder or reference it as a Swift Package and then run the package verification script from `Scripts/verify_package.sh`.
+This package still contains `Package.swift`, package docs, and package-owned tests. The package verifier is currently `UNAVAILABLE`: its stub exits because ownership of its fixed package-state cleanup target has not been established. Do not run the stub or infer a verification pass.

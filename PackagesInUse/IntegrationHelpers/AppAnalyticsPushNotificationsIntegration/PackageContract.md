@@ -10,7 +10,7 @@ AppAnalytics + AppPushNotifications
 
 ## Purpose
 
-Maps push notification lifecycle events into analytics without logging raw notification titles or body text.
+Maps push notification lifecycle events into analytics without exporting raw device tokens, registration errors, notification titles, or route values.
 
 ## Copy modes
 
@@ -19,19 +19,10 @@ Maps push notification lifecycle events into analytics without logging raw notif
 
 ## Privacy rule
 
-Helpers must not send raw backend bodies, HTTP headers, token-bearing URLs, notification copy, or raw `String(describing: error)` into analytics/telemetry.
+The mapper emits event names, fixed authorization/registration values, a `route` presence marker, and failure categories from the closed set `network`, `timeout`, and `unknown`. It must not emit token length/value, route components, notification title/body, or arbitrary error text. Unknown error values map to `unknown`.
 
 ## Verification
 
-From this folder, run:
+**Package-specific verifier status: `UNAVAILABLE`.** `Scripts/verify_package.sh` is a fail-closed stub that exits with status 2 without running checks. Do not treat invoking it as verification evidence.
 
-```bash
-swift test
-```
-
-From the package workspace, run:
-
-```bash
-./Packages/verify_integration_helpers.sh
-./Packages/verify_single_folder_standalone.sh
-```
+Direct package tests are separate from this disabled verifier. Run them only when the consuming project/task explicitly authorizes tests and defines an approved build/cache output path. This contract does not authorize test execution.

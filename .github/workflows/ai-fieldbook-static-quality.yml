@@ -4,9 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       diff-range:
-        description: "Committed Git range to check for whitespace (for example, origin/feature...HEAD)"
-        required: false
-        default: "HEAD^...HEAD"
+        description: "Complete trusted base...head commit range to check for whitespace (for example, origin/main...HEAD)"
+        required: true
 
 permissions:
   contents: read

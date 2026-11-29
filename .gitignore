@@ -35,6 +35,7 @@ dist/
 
 # Caches / temporary files
 .cache/
+**/.quality-control-cache/
 .tmp/
 tmp/
 .temp/

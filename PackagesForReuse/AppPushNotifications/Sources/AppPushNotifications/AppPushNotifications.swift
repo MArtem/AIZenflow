@@ -179,7 +179,11 @@ public enum PushNotificationStateStoreError: Error, Sendable {
     case unavailableUserDefaults(suiteName: String)
 }
 
-/// UserDefaults-backed push state storage used by the app by default.
+/// UserDefaults-backed push state storage for non-sensitive status fields.
+///
+/// Authorization and remote-registration status are written to UserDefaults. APNs tokens,
+/// registration error descriptions, and notification payloads remain in this store instance's
+/// memory only and are not restored by a newly created store instance.
 ///
 /// Isolation:
 /// The actor owns the imported `UserDefaults` reference and performs all persistence through its
@@ -187,6 +191,7 @@ public enum PushNotificationStateStoreError: Error, Sendable {
 public actor UserDefaultsPushNotificationStateStore: PushNotificationStateStoring {
     private let userDefaults: UserDefaults
     private let storageKey: String
+    private var volatileState: PushNotificationState? = nil
 
     /// Creates a new UserDefaultsPushNotificationStateStore instance.
     public init(
@@ -212,22 +217,51 @@ public actor UserDefaultsPushNotificationStateStore: PushNotificationStateStorin
 
     /// Saves this operation.
     public func save(_ state: PushNotificationState) async throws {
-        let data = try JSONEncoder().encode(state)
+        let persistedState = PushNotificationState(
+            authorizationStatus: state.authorizationStatus,
+            isRegisteredForRemoteNotifications: state.isRegisteredForRemoteNotifications
+        )
+        let data = try JSONEncoder().encode(persistedState)
         userDefaults.set(data, forKey: storageKey)
+        volatileState = state
     }
 
     /// Loads this operation.
     public func load() async throws -> PushNotificationState? {
         guard let data = userDefaults.data(forKey: storageKey) else {
-            return nil
+            return volatileState
         }
 
-        return try JSONDecoder().decode(PushNotificationState.self, from: data)
+        let decodedState = try JSONDecoder().decode(PushNotificationState.self, from: data)
+        let persistedState = PushNotificationState(
+            authorizationStatus: decodedState.authorizationStatus,
+            isRegisteredForRemoteNotifications: decodedState.isRegisteredForRemoteNotifications
+        )
+        if decodedState.deviceToken != nil
+            || decodedState.lastRegistrationErrorDescription != nil
+            || decodedState.lastReceivedPayload != nil
+            || decodedState.lastOpenedPayload != nil {
+            let sanitizedData = try JSONEncoder().encode(persistedState)
+            userDefaults.set(sanitizedData, forKey: storageKey)
+        }
+
+        guard let volatileState else {
+            return persistedState
+        }
+        return PushNotificationState(
+            authorizationStatus: persistedState.authorizationStatus,
+            isRegisteredForRemoteNotifications: persistedState.isRegisteredForRemoteNotifications,
+            deviceToken: volatileState.deviceToken,
+            lastRegistrationErrorDescription: volatileState.lastRegistrationErrorDescription,
+            lastReceivedPayload: volatileState.lastReceivedPayload,
+            lastOpenedPayload: volatileState.lastOpenedPayload
+        )
     }
 
     /// Clears this operation.
     public func clear() async throws {
         userDefaults.removeObject(forKey: storageKey)
+        volatileState = nil
     }
 }
 
@@ -349,6 +383,8 @@ public actor PushNotificationManager: PushNotificationManaging {
     private let eventCollector: any PushNotificationEventCollecting
     private var state: PushNotificationState
     private var didLoadPersistedState = false
+    private var operationInProgress = false
+    private var queuedOperations: [CheckedContinuation<Void, Never>] = []
 
     /// Creates a new PushNotificationManager instance.
     public init(
@@ -362,86 +398,95 @@ public actor PushNotificationManager: PushNotificationManaging {
 
     /// Returns state.
     public func currentState() async -> PushNotificationState {
-        await loadPersistedStateIfNeeded()
+        await beginOperation()
+        defer { endOperation() }
+        guard !Task.isCancelled else { return state }
+        do {
+            try await loadPersistedStateIfNeeded()
+        } catch {
+            return state
+        }
         return state
     }
 
     /// Updates authorization status.
     public func updateAuthorizationStatus(_ status: PushNotificationAuthorizationStatus) async throws -> PushNotificationState {
-        await loadPersistedStateIfNeeded()
-        try await updateState(
-            to: makeState(authorizationStatus: status),
-            event: .authorizationStatusUpdated(status)
-        )
-        return state
+        try await performStateOperation {
+            try await updateState(
+                to: makeState(authorizationStatus: status),
+                event: .authorizationStatusUpdated(status)
+            )
+            return state
+        }
     }
 
     /// Updates remote registration.
     public func updateRemoteRegistration(isRegistered: Bool) async throws -> PushNotificationState {
-        await loadPersistedStateIfNeeded()
-        try await updateState(
-            to: makeState(isRegisteredForRemoteNotifications: isRegistered),
-            event: .remoteRegistrationUpdated(isRegistered: isRegistered)
-        )
-        return state
+        try await performStateOperation {
+            try await updateState(
+                to: makeState(isRegisteredForRemoteNotifications: isRegistered),
+                event: .remoteRegistrationUpdated(isRegistered: isRegistered)
+            )
+            return state
+        }
     }
 
     /// Handles device token.
     public func handleDeviceToken(_ deviceToken: Data) async throws -> PushNotificationState {
-        await loadPersistedStateIfNeeded()
-        let normalizedToken = APNsDeviceToken(data: deviceToken)
-        try await updateState(
-            to: makeState(
-                isRegisteredForRemoteNotifications: true,
-                deviceToken: normalizedToken,
-                lastRegistrationErrorDescription: nil
-            ),
-            event: .deviceTokenUpdated(normalizedToken.value)
-        )
-        return state
+        try await performStateOperation {
+            let normalizedToken = APNsDeviceToken(data: deviceToken)
+            try await updateState(
+                to: makeState(
+                    isRegisteredForRemoteNotifications: true,
+                    deviceToken: normalizedToken,
+                    lastRegistrationErrorDescription: nil
+                ),
+                event: .deviceTokenUpdated(normalizedToken.value)
+            )
+            return state
+        }
     }
 
     /// Handles registration failure.
     public func handleRegistrationFailure(_ errorDescription: String) async throws -> PushNotificationState {
-        await loadPersistedStateIfNeeded()
-        try await updateState(
-            to: makeState(
-                isRegisteredForRemoteNotifications: false,
-                lastRegistrationErrorDescription: errorDescription
-            ),
-            event: .registrationFailed(reason: errorDescription)
-        )
-        return state
+        try await performStateOperation {
+            try await updateState(
+                to: makeState(
+                    isRegisteredForRemoteNotifications: false,
+                    lastRegistrationErrorDescription: errorDescription
+                ),
+                event: .registrationFailed(reason: errorDescription)
+            )
+            return state
+        }
     }
 
     /// Handles remote notification.
     public func handleRemoteNotification(_ payload: PushNotificationPayload) async throws -> PushNotificationPayload {
-        await loadPersistedStateIfNeeded()
-        try await updateState(
-            to: makeState(
-                lastReceivedPayload: payload.source == .opened ? state.lastReceivedPayload : payload,
-                lastOpenedPayload: payload.source == .opened ? payload : state.lastOpenedPayload
-            ),
-            event: .remoteNotificationHandled(
-                source: payload.source,
-                route: payload.customData["route"],
-                title: payload.title
+        try await performStateOperation {
+            try await updateState(
+                to: makeState(
+                    lastReceivedPayload: payload.source == .opened ? state.lastReceivedPayload : payload,
+                    lastOpenedPayload: payload.source == .opened ? payload : state.lastOpenedPayload
+                ),
+                event: .remoteNotificationHandled(
+                    source: payload.source,
+                    route: payload.customData["route"],
+                    title: payload.title
+                )
             )
-        )
-        return payload
+            return payload
+        }
     }
 
     /// Clears state.
     public func clearState() async throws {
-        await loadPersistedStateIfNeeded()
-        state = PushNotificationState()
-        try await store.clear()
-        await eventCollector.record(.stateCleared)
-    }
-
-    /// Handles persist state.
-    private func persistState() async throws {
-        try await store.save(state)
+        try await performStateOperation(loadPersistedState: false) {
+            try await store.clear()
+            state = PushNotificationState()
+            didLoadPersistedState = true
+            await eventCollector.record(.stateCleared)
+        }
     }
 
     /// Builds the next persisted state while preserving every unchanged field.
@@ -468,15 +513,57 @@ public actor PushNotificationManager: PushNotificationManaging {
         to newState: PushNotificationState,
         event: PushNotificationEvent
     ) async throws {
+        try await store.save(newState)
         state = newState
-        try await persistState()
         await eventCollector.record(event)
     }
 
-    private func loadPersistedStateIfNeeded() async {
+    private func performStateOperation<Value: Sendable>(
+        loadPersistedState: Bool = true,
+        _ operation: () async throws -> Value
+    ) async throws -> Value {
+        await beginOperation()
+        do {
+            try Task.checkCancellation()
+            if loadPersistedState {
+                try await loadPersistedStateIfNeeded()
+                try Task.checkCancellation()
+            }
+            let value = try await operation()
+            endOperation()
+            return value
+        } catch {
+            endOperation()
+            throw error
+        }
+    }
+
+    private func beginOperation() async {
+        guard operationInProgress else {
+            operationInProgress = true
+            return
+        }
+
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queuedOperations.append(continuation)
+        }
+    }
+
+    private func endOperation() {
+        guard !queuedOperations.isEmpty else {
+            operationInProgress = false
+            return
+        }
+
+        queuedOperations.removeFirst().resume()
+    }
+
+    private func loadPersistedStateIfNeeded() async throws {
         guard !didLoadPersistedState else { return }
+        let loadedState = try await store.load()
+        if let loadedState {
+            state = loadedState
+        }
         didLoadPersistedState = true
-        guard let loadedState = try? await store.load() else { return }
-        state = loadedState
     }
 }

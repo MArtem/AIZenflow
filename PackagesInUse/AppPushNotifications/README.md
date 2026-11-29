@@ -20,6 +20,8 @@ Active source-only package compiled directly into `TchopApp` targets from `./Pac
 - Notification payload event models.
 - Registration/failure reporting helpers.
 
+The default UserDefaults store persists authorization and registration status only. APNs tokens, raw registration errors, and payloads remain in the store instance's memory. Event collectors may receive sensitive values and should be trusted in-process sinks unless values are mapped before telemetry export.
+
 ## When To Use It
 
 - apps register for APNs and need reusable push plumbing.
@@ -88,7 +90,7 @@ Current `TchopApp` integration is source-only. If this package is needed by the 
 2. Copy/sync it into `./PackagesInUse/AppPushNotifications`.
 3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
 4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+5. Follow the current project/task permission and verification rules after project/source changes.
 
 ## Basic Usage
 
@@ -98,21 +100,9 @@ import AppPushNotifications
 // Use the package APIs from the target that owns product-specific policy.
 ```
 
-## Verification
+## Verification status
 
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+`Scripts/verify_package.sh` is intentionally disabled because ownership of its fixed package-state cleanup target has not been established. Package verification is `UNAVAILABLE`; do not run the stub or treat host scripts as substitutes. Any host app verification must follow the current task's permissions and project rules.
 
 ## More Documentation
 

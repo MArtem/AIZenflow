@@ -252,6 +252,13 @@ public actor FileLocalCacheManager: LocalCacheManaging {
         let items = try fileManager.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil)
         var removedCount = 0
         for item in items where item.pathExtension == "cache" {
+            guard
+                let values = try? item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
+                values.isRegularFile == true,
+                values.isSymbolicLink != true
+            else {
+                continue
+            }
             do {
                 let data = try await AsyncFileDataReader.read(from: item)
                 let entry: StoredCacheEntry = try decodeCacheValue(data, as: StoredCacheEntry.self)
@@ -293,7 +300,14 @@ public actor FileLocalCacheManager: LocalCacheManaging {
             at: directoryURL,
             includingPropertiesForKeys: nil
         )
-        for item in items {
+        for item in items where item.pathExtension == "cache" {
+            guard
+                let values = try? item.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
+                values.isRegularFile == true,
+                values.isSymbolicLink != true
+            else {
+                continue
+            }
             try fileManager.removeItem(at: item)
         }
     }

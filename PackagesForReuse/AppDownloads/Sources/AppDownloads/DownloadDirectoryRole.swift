@@ -27,6 +27,10 @@ public struct DownloadDirectory: Equatable, Sendable, CustomStringConvertible {
     public let role: DownloadDirectoryRole
     public let url: URL
 
+    /// Creates a download directory.
+    /// - Parameters:
+    ///   - role: Host-owned role used for policy and redacted diagnostics.
+    ///   - url: File URL used as the download directory.
     public init(role: DownloadDirectoryRole, url: URL) throws {
         guard url.isFileURL else {
             throw DownloadFailure(.invalidDestination, operation: .validation)
@@ -48,17 +52,26 @@ public enum DownloadDirectoryResolver {
             guard let url = manager.urls(for: .cachesDirectory, in: .userDomainMask).first else {
                 throw DownloadFailure(.invalidDestination, operation: .validation)
             }
-            return try DownloadDirectory(role: role, url: url)
+            return try DownloadDirectory(
+                role: role,
+                url: url.appendingPathComponent("AppDownloads", isDirectory: true)
+            )
         case .documents:
             guard let url = manager.urls(for: .documentDirectory, in: .userDomainMask).first else {
                 throw DownloadFailure(.invalidDestination, operation: .validation)
             }
-            return try DownloadDirectory(role: role, url: url)
+            return try DownloadDirectory(
+                role: role,
+                url: url.appendingPathComponent("AppDownloads", isDirectory: true)
+            )
         case .applicationSupport:
             guard let url = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
                 throw DownloadFailure(.invalidDestination, operation: .validation)
             }
-            return try DownloadDirectory(role: role, url: url)
+            return try DownloadDirectory(
+                role: role,
+                url: url.appendingPathComponent("AppDownloads", isDirectory: true)
+            )
         case .custom, .sharedContainer:
             throw DownloadFailure(.invalidDestination, operation: .validation)
         }
@@ -72,7 +85,10 @@ public enum DownloadDirectoryResolver {
         guard let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) else {
             throw DownloadFailure(.invalidDestination, operation: .validation)
         }
-        return try DownloadDirectory(role: .sharedContainer(identifier: identifier), url: url)
+        return try DownloadDirectory(
+            role: .sharedContainer(identifier: identifier),
+            url: url.appendingPathComponent("AppDownloads", isDirectory: true)
+        )
     }
     #endif
 }

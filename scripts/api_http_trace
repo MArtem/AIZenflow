@@ -1,54 +1,89 @@
 #!/usr/bin/env zsh
 set -euo pipefail
+umask 077
 
-if [[ $# -lt 3 ]]; then
+if [[ $# -ne 4 ]]; then
   cat <<'USAGE'
 Usage:
-  scripts/api_http_trace METHOD URL BODY_JSON [HEADER=VALUE ...]
+  scripts/api_http_trace METHOD HTTPS_URL BODY_FILE HEADERS_FILE
 
-Example:
-  scripts/api_http_trace POST https://reqres.in/api/login \
-    '{"email":"eve.holt@reqres.in","password":"cityslicka"}' \
-    'Content-Type=application/json' \
-    'x-api-key=...'
+BODY_FILE contains the JSON request body. HEADERS_FILE contains one
+"Name: value" header per line. Output omits request/response contents and
+headers because they may contain credentials or tokens.
 USAGE
   exit 1
 fi
 
 method="$1"
 url="$2"
-body="$3"
-shift 3
+body_file="$3"
+headers_file="$4"
 
-tmp_headers="$(mktemp)"
-tmp_body="$(mktemp)"
-curl_args=(
-  -sS
-  -X "$method"
-  -D "$tmp_headers"
-  -o "$tmp_body"
-  "$url"
-)
-
-for header in "$@"; do
-  curl_args+=(-H "${header/=/: }")
-done
-
-if [[ "$method" != "GET" && "$method" != "HEAD" ]]; then
-  curl_args+=(-d "$body")
+if [[ ! "$method" =~ '^[A-Z][A-Z0-9_-]*$' ]]; then
+  echo "Invalid HTTP method" >&2
+  exit 1
 fi
 
-curl "${curl_args[@]}"
+if [[ "$url" != https://* || "$url" == *$'\n'* || "$url" == *$'\r'* ]]; then
+  echo "Only a single-line HTTPS URL is accepted" >&2
+  exit 1
+fi
+
+if [[ ! -r "$body_file" || ! -r "$headers_file" ]]; then
+  echo "Body and header files must be readable" >&2
+  exit 1
+fi
+
+script_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+trace_dir="$(mktemp -d "$script_dir/.api_http_trace.XXXXXX")"
+trap 'rm -rf -- "$trace_dir"' EXIT
+response_headers="$trace_dir/response.headers"
+response_body="$trace_dir/response.body"
+
+curl_quote() {
+  local escaped="$1"
+  escaped="${escaped//\\/\\\\}"
+  escaped="${escaped//\"/\\\"}"
+  print -r -- "\"$escaped\""
+}
+
+http_status="$(
+  {
+    print -r -- "url = $(curl_quote "$url")"
+    print -r -- "request = $(curl_quote "$method")"
+    print -r -- "dump-header = $(curl_quote "$response_headers")"
+    print -r -- "output = $(curl_quote "$response_body")"
+    print -r -- 'silent'
+    print -r -- 'show-error'
+    print -r -- 'write-out = "%{http_code}"'
+    if [[ "$method" != GET && "$method" != HEAD ]]; then
+      print -r -- "data-binary = $(curl_quote "@$body_file")"
+    fi
+
+    while IFS= read -r header || [[ -n "$header" ]]; do
+      if [[ "$header" != *:* ]]; then
+        echo "Invalid header line" >&2
+        exit 1
+      fi
+      header_name="${header%%:*}"
+      header_value="${header#*:}"
+      if [[ ! "$header_name" =~ '^[A-Za-z0-9-]+$' || "$header_value" == *$'\n'* || "$header_value" == *$'\r'* ]]; then
+        echo "Invalid header line" >&2
+        exit 1
+      fi
+      print -r -- "header = $(curl_quote "$header_name:$header_value")"
+    done < "$headers_file"
+  } | curl --config -
+)"
+
+if [[ ! "$http_status" =~ '^[0-9]{3}$' ]]; then
+  echo "HTTP request did not return a status code" >&2
+  exit 1
+fi
 
 echo "HTTP_TRACE_METHOD=$method"
-echo "HTTP_TRACE_URL=$url"
-echo "HTTP_TRACE_REQUEST_BODY=$body"
-echo "HTTP_TRACE_RESPONSE_HEADERS_BEGIN"
-cat "$tmp_headers"
-echo "HTTP_TRACE_RESPONSE_HEADERS_END"
-echo "HTTP_TRACE_RESPONSE_BODY_BEGIN"
-cat "$tmp_body"
-echo
-echo "HTTP_TRACE_RESPONSE_BODY_END"
-
-rm -f "$tmp_headers" "$tmp_body"
+echo "HTTP_TRACE_URL=<omitted>"
+echo "HTTP_TRACE_REQUEST_BODY=<redacted>"
+echo "HTTP_TRACE_RESPONSE_STATUS=$http_status"
+echo "HTTP_TRACE_RESPONSE_HEADERS=<omitted>"
+echo "HTTP_TRACE_RESPONSE_BODY=<redacted>"
