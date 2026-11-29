@@ -31,53 +31,11 @@ Active source-only package compiled directly into `TchopApp` targets from `./Pac
 
 ## Ownership Boundary
 
-Helper owns generic event mapping; host apps own payload redaction, event naming and reporting policy.
+Helper owns generic event mapping and safe coarse categories; host apps own consent, data governance and reporting policy.
 
-## Products And Targets
+## Active Package Mode
 
-- **Library products**: `AppAnalyticsPushNotificationsIntegration`
-- **SwiftPM targets**: `AppAnalyticsPushNotificationsIntegration`
-- **Repository path**: `./PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsPushNotificationsIntegration"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppAnalyticsPushNotificationsIntegration.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsPushNotificationsIntegration"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
+This `PackagesInUse` copy is maintained for source-only app compilation. Its SwiftPM compatibility has not been established. For local or remote SwiftPM consumption, use the reviewed full package at `./PackagesForReuse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration` and follow that package's current contract.
 
 ## Current TchopApp Source-Only Usage
 
@@ -87,25 +45,17 @@ Current `TchopApp` integration is source-only. If this package is needed by the 
 2. Copy/sync it into `./PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`.
 3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration` Xcode group.
 4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+5. Follow the host app's current verification scope after project/source changes; report skipped or unavailable checks explicitly.
 
 ## Basic Usage
 
-```swift
-import AppAnalyticsPushNotificationsIntegration
-
-// Use the package APIs from the target that owns product-specific policy.
-```
+Because this source-only copy is compiled into the host target, use its public types directly; no separate `AppAnalyticsPushNotificationsIntegration` module import is required.
 
 ## Verification
 
-From this package folder, run:
+**Package-specific verifier status: `UNAVAILABLE`.** `Scripts/verify_package.sh` is a fail-closed stub that exits with status 2 without running checks. Do not treat invoking it as verification evidence.
 
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
+For Tchop source-only app integration, follow the host app's current verification instructions and the active project/task permissions. Keep verification output and cache paths inside the approved sandbox. Typical host checks include:
 
 ```zsh
 plutil -lint ./TchopApp.xcodeproj/project.pbxproj

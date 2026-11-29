@@ -11,7 +11,7 @@ import FoundationNetworking
 /// This helper intentionally lives outside both root packages so each package remains single-folder standalone.
 ///
 /// Privacy:
-/// The mapper never records raw error descriptions, HTTP bodies, headers, query strings, or URL fragments.
+/// The mapper never records raw error descriptions, HTTP bodies, headers, URL paths, queries, or fragments.
 /// It emits stable categories/codes suitable for production telemetry.
 public enum APIMetricsAnalyticsEventMapper {
     public static func map(_ event: APIMetricsEvent) -> AnalyticsEvent {
@@ -148,6 +148,12 @@ private enum TelemetrySanitizer {
         guard var components = URLComponents(string: value) else {
             return "invalid_url"
         }
+        guard components.scheme != nil, components.host != nil else {
+            return "invalid_url"
+        }
+        components.user = nil
+        components.password = nil
+        components.path = ""
         components.query = nil
         components.fragment = nil
         return components.string ?? "invalid_url"

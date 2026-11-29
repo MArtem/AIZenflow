@@ -19,17 +19,6 @@
 3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
 4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
 
-## Verification
+## Verification status
 
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+`Scripts/verify_package.sh` is intentionally disabled because ownership of its fixed package-state cleanup target has not been established. Package verification is `UNAVAILABLE`; do not run the stub or treat repository scripts as substitutes. Follow current project/task permissions for host app verification.

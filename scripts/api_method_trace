@@ -1,10 +1,15 @@
 #!/usr/bin/env zsh
 set -euo pipefail
+umask 077
 
 if [[ $# -lt 1 ]]; then
   cat <<'USAGE'
 Usage:
-  scripts/api_method_trace METHOD_ID [--env ENV] [--email EMAIL] [--password PASSWORD] [--api-key KEY]
+  TCHOP_TRACE_EMAIL=... TCHOP_TRACE_PASSWORD=... TCHOP_REQRES_API_KEY=... \
+    scripts/api_method_trace METHOD_ID [--env ENV]
+
+Optional credentials come from the environment so they are not exposed in the
+process argument list. Without overrides, the public ReqRes demo credentials are used.
 
 Supported METHOD_ID values:
   login.submit
@@ -20,26 +25,11 @@ method_id="$1"
 shift
 
 env_name="reqres_demo_auth"
-email=""
-password=""
-api_key="${TCHOP_REQRES_API_KEY:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --env)
       env_name="$2"
-      shift 2
-      ;;
-    --email)
-      email="$2"
-      shift 2
-      ;;
-    --password)
-      password="$2"
-      shift 2
-      ;;
-    --api-key)
-      api_key="$2"
       shift 2
       ;;
     *)
@@ -49,6 +39,11 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+email="${TCHOP_TRACE_EMAIL:-eve.holt@reqres.in}"
+password="${TCHOP_TRACE_PASSWORD:-}"
+api_key="${TCHOP_REQRES_API_KEY:-}"
+unset TCHOP_TRACE_EMAIL TCHOP_TRACE_PASSWORD TCHOP_REQRES_API_KEY
+
 case "$method_id" in
   login.submit)
     ;;
@@ -57,10 +52,6 @@ case "$method_id" in
     exit 1
     ;;
 esac
-
-if [[ -z "$email" ]]; then
-  email="eve.holt@reqres.in"
-fi
 
 if [[ -z "$password" ]]; then
   if [[ "$env_name" == "reqres_demo_auth" ]]; then
@@ -72,7 +63,7 @@ fi
 
 echo "METHOD_TRACE_METHOD_ID=$method_id"
 echo "METHOD_TRACE_ENV=$env_name"
-echo "METHOD_TRACE_PARAMETERS=email=$email password=$password"
+echo "METHOD_TRACE_PARAMETERS=email=<redacted> password=<redacted>"
 echo "METHOD_TRACE_CHAIN_BEGIN"
 echo "1. LoginViewModel.submit()"
 echo "2. LoginViewModel.validateCredentialsForSubmission()"
@@ -97,16 +88,29 @@ echo "7. CredentialSignInRequestDTO(email,password)"
 echo "8. POST https://reqres.in/api/login"
 echo "METHOD_TRACE_CHAIN_END"
 
-body="{\"email\":\"$email\",\"password\":\"$password\"}"
+script_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
+trace_dir="$(mktemp -d "$script_dir/.api_method_trace.XXXXXX")"
+trap 'rm -rf -- "$trace_dir"' EXIT
+body_file="$trace_dir/request.json"
+headers_file="$trace_dir/request.headers"
+printf '%s\0%s' "$email" "$password" \
+  | python3 -c 'import json, sys; email, password = sys.stdin.buffer.read().split(b"\0", 1); sys.stdout.write(json.dumps({"email": email.decode(), "password": password.decode()}))' \
+  > "$body_file"
+{
+  print -r -- 'Accept: application/json'
+  print -r -- 'X-Platform: iOS'
+  print -r -- 'Content-Type: application/json'
+  if [[ -n "$api_key" ]]; then
+    print -r -- "x-api-key: $api_key"
+  fi
+} > "$headers_file"
+unset email password api_key
 
 "$(dirname "$0")/api_http_trace" \
   POST \
   "https://reqres.in/api/login" \
-  "$body" \
-  "Accept=application/json" \
-  "X-Platform=iOS" \
-  "Content-Type=application/json" \
-  "x-api-key=$api_key"
+  "$body_file" \
+  "$headers_file"
 
 echo "METHOD_TRACE_MAPPING_BEGIN"
 echo "9. Response body is decoded as ReqResDemoTokenResponseDTO"

@@ -80,6 +80,56 @@ public enum APIMetricsEvent: Sendable, Equatable {
     case retryScheduled(error: APIError, attempt: Int, delayNanoseconds: UInt64, url: String)
 }
 
+private enum APIDiagnosticRedaction {
+    static let safeHeaderNames: Set<String> = ["accept", "content-type", "x-platform"]
+
+    static func origin(for url: URL?) -> String {
+        guard
+            let url,
+            var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+            components.scheme != nil,
+            components.host != nil
+        else {
+            return "<redacted-url>"
+        }
+        components.user = nil
+        components.password = nil
+        components.path = ""
+        components.query = nil
+        components.fragment = nil
+        return components.string ?? "<redacted-url>"
+    }
+
+    static func metricsSafe(_ error: APIError) -> APIError {
+        switch error {
+        case .badURL:
+            return .badURL(path: "<redacted>")
+        case .httpFailure(let failure):
+            return .invalidStatusCode(failure.statusCode)
+        case .decodingFailed:
+            return .decodingFailed("<redacted>")
+        case .transportFailure:
+            return .transportFailure("<redacted>")
+        case .noConnection, .invalidResponse, .invalidStatusCode, .requestCancelled, .timeout:
+            return error
+        }
+    }
+
+    static func summary(_ error: APIError) -> String {
+        switch error {
+        case .badURL: "bad_url"
+        case .noConnection: "no_connection"
+        case .invalidResponse: "invalid_response"
+        case .httpFailure(let failure): "http_failure_status_\(failure.statusCode)"
+        case .invalidStatusCode(let statusCode): "http_failure_status_\(statusCode)"
+        case .decodingFailed: "decoding_failed"
+        case .requestCancelled: "request_cancelled"
+        case .timeout: "timeout"
+        case .transportFailure: "transport_failure"
+        }
+    }
+}
+
 /// Sink contract for API metric events.
 public protocol APIMetricsCollecting: Sendable {
     /// Records a metrics event.
@@ -121,21 +171,21 @@ public struct APIMetricsInterceptor: APIRequestIntercepting {
     /// Handles prepare.
     public func prepare(_ request: URLRequest) async throws -> URLRequest {
         let method = request.httpMethod ?? "UNKNOWN"
-        let url = request.url?.absoluteString ?? "<missing-url>"
+        let url = APIDiagnosticRedaction.origin(for: request.url)
         await collector.record(.requestPrepared(method: method, url: url))
         return request
     }
 
     /// Handles receive.
     public func didReceive(result: Result<(Data, HTTPURLResponse), APIError>, request: URLRequest) async {
-        let url = request.url?.absoluteString ?? "<missing-url>"
+        let url = APIDiagnosticRedaction.origin(for: request.url)
         switch result {
         case let .success((data, response)):
             await collector.record(
                 .requestSucceeded(statusCode: response.statusCode, bytes: data.count, url: url)
             )
         case let .failure(error):
-            await collector.record(.requestFailed(error: error, url: url))
+            await collector.record(.requestFailed(error: APIDiagnosticRedaction.metricsSafe(error), url: url))
         }
     }
 
@@ -146,10 +196,10 @@ public struct APIMetricsInterceptor: APIRequestIntercepting {
         delayNanoseconds: UInt64,
         request: URLRequest
     ) async {
-        let url = request.url?.absoluteString ?? "<missing-url>"
+        let url = APIDiagnosticRedaction.origin(for: request.url)
         await collector.record(
             .retryScheduled(
-                error: error,
+                error: APIDiagnosticRedaction.metricsSafe(error),
                 attempt: attempt,
                 delayNanoseconds: delayNanoseconds,
                 url: url
@@ -170,6 +220,7 @@ public struct APILoggingInterceptor: APIRequestIntercepting {
     /// Redaction rules applied before request/response metadata is logged.
     public struct RedactionConfiguration: Sendable, Equatable {
         public let sensitiveHeaders: Set<String>
+        /// Retained for source compatibility. URL path, query, and fragment are always omitted.
         public let sensitiveQueryItems: Set<String>
         public let redactedPlaceholder: String
 
@@ -241,41 +292,27 @@ public struct APILoggingInterceptor: APIRequestIntercepting {
         case let .success((data, response)):
             logger("[API] Response \(response.statusCode) for \(redactedURL) (\(data.count) bytes)")
         case let .failure(error):
-            logger("[API] Failure for \(redactedURL): \(error)")
+            logger("[API] Failure for \(redactedURL): \(APIDiagnosticRedaction.summary(error))")
         }
     }
 
     /// Handles redact.
     private func redact(url: URL?) -> String {
-        guard
-            let url,
-            var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        else {
-            return "<missing-url>"
-        }
-
-        if let queryItems = components.queryItems, !queryItems.isEmpty {
-            components.queryItems = queryItems.map { item in
-                guard redaction.sensitiveQueryItems.contains(item.name.lowercased()) else {
-                    return item
-                }
-                return URLQueryItem(
-                    name: item.name,
-                    value: redaction.redactedPlaceholder
-                )
-            }
-        }
-
-        return components.string ?? url.absoluteString
+        APIDiagnosticRedaction.origin(for: url)
     }
 
     /// Handles redact.
     private func redact(headers: [String: String]) -> String {
         let sorted = headers.keys.sorted(by: { $0.lowercased() < $1.lowercased() })
-        let pairs = sorted.map { key -> String in
-            let isSensitive = redaction.sensitiveHeaders.contains(key.lowercased())
-            let value = isSensitive ? redaction.redactedPlaceholder : (headers[key] ?? "")
-            return "\(key)=\(value)"
+        let pairs = sorted.compactMap { key -> String? in
+            let normalized = key.lowercased()
+            guard APIDiagnosticRedaction.safeHeaderNames.contains(normalized) else {
+                return nil
+            }
+            let value = redaction.sensitiveHeaders.contains(normalized)
+                ? redaction.redactedPlaceholder
+                : "<present>"
+            return "\(normalized)=\(value)"
         }
         return "{\(pairs.joined(separator: ", "))}"
     }

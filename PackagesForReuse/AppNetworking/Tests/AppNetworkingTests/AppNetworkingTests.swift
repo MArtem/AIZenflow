@@ -786,8 +786,8 @@ final class AppNetworkingTests: XCTestCase {
         )
     }
 
-    /// Verifies logging interceptor redacts sensitive headers and query values.
-    func testLoggingInterceptorRedactsSensitiveHeadersAndQueryValues() async throws {
+    /// Verifies logging interceptor emits only the URL origin and allowlisted header names.
+    func testLoggingInterceptorOmitsURLDetailsAndUnallowlistedHeaders() async throws {
         let logs = LogRecorder()
         let interceptor = APILoggingInterceptor(
             level: .requestAndResponse,
@@ -814,9 +814,13 @@ final class AppNetworkingTests: XCTestCase {
         let joined = await logs.joined()
         XCTAssertFalse(joined.contains("super-secret"))
         XCTAssertFalse(joined.contains("secret-token"))
-        XCTAssertTrue(joined.contains("token=%3Credacted%3E"))
-        XCTAssertTrue(joined.contains("Authorization=<redacted>"))
-        XCTAssertTrue(joined.contains("X-Trace-Id=trace-123"))
+        XCTAssertTrue(joined.contains("https://example.com"))
+        XCTAssertFalse(joined.contains("/feed"))
+        XCTAssertFalse(joined.contains("token="))
+        XCTAssertFalse(joined.contains("query=swift"))
+        XCTAssertFalse(joined.contains("Authorization"))
+        XCTAssertFalse(joined.contains("X-Trace-Id"))
+        XCTAssertFalse(joined.contains("trace-123"))
     }
 
     /// Verifies file offline queue store recovers from corrupted payload when policy is recover to empty.

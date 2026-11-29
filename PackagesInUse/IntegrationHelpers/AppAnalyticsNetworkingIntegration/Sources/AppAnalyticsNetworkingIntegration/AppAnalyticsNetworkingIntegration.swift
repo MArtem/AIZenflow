@@ -146,9 +146,12 @@ private enum TelemetrySanitizer {
         guard var components = URLComponents(string: value) else {
             return "invalid_url"
         }
-        if !components.path.isEmpty {
-            components.path = "/<redacted-path>"
+        guard components.scheme != nil, components.host != nil else {
+            return "invalid_url"
         }
+        components.user = nil
+        components.password = nil
+        components.path = ""
         components.query = nil
         components.fragment = nil
         return components.string ?? "invalid_url"

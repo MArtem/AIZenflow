@@ -169,7 +169,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p .quality-control-cache/cache
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          profile_path = workspace / ".quality-control/profile.json"
+          profile = json.loads(profile_path.read_text(encoding="utf-8"))
+          cache = Path(profile["sandbox"]["cache"])
+          cache_path = (workspace / cache).resolve()
+          if cache_path == workspace or workspace not in cache_path.parents:
+              raise SystemExit("Quality-control cache path must stay inside the repository")
+          cache_path.mkdir(parents=True, exist_ok=True)
+          PY
           swift run \
             --package-path "${GITHUB_WORKSPACE}/.quality-engine" \
             --scratch-path "${RUNNER_TEMP}/quality-engine-scratch" \

@@ -12,12 +12,12 @@ public actor DownloadFileSystemWorker {
             try manager.createDirectory(at: destination.directory.url, withIntermediateDirectories: true)
             let finalURL = try resolvedDestinationURL(for: destination)
             let workURL = destination.directory.url.appendingPathComponent(".appdownloads-work-\(UUID().uuidString)", isDirectory: false)
-            try data.write(to: workURL)
             defer {
                 if manager.fileExists(atPath: workURL.path) {
                     try? manager.removeItem(at: workURL)
                 }
             }
+            try data.write(to: workURL)
             if manager.fileExists(atPath: finalURL.path) {
                 _ = try manager.replaceItemAt(finalURL, withItemAt: workURL, backupItemName: nil, options: [])
             } else {

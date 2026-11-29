@@ -131,18 +131,31 @@ public struct BackgroundTaskFailureCode: RawRepresentable, Hashable, Codable, Se
     public let rawValue: String
 
     public init(rawValue: String) {
-        let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let allowedCharacters = CharacterSet(charactersIn: "abcdefghijklmnopqrstuvwxyz0123456789._-")
-        let sanitizedScalars = trimmed.unicodeScalars.prefix(64).map { scalar in
-            allowedCharacters.contains(scalar) ? Character(scalar) : "_"
+        let normalized = rawValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch normalized {
+        case "failed", "not_registered", "kind_mismatch", "network":
+            self.rawValue = normalized
+        default:
+            self.rawValue = "failed"
         }
-        let sanitized = String(sanitizedScalars)
-            .trimmingCharacters(in: CharacterSet(charactersIn: "._-"))
-        self.rawValue = sanitized.isEmpty ? "failed" : sanitized
     }
 
     public init(stringLiteral value: StringLiteralType) {
         self.init(rawValue: value)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case rawValue
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(rawValue: try container.decode(String.self, forKey: .rawValue))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(rawValue, forKey: .rawValue)
     }
 }
 
@@ -237,6 +250,7 @@ public enum BackgroundTaskError: Error, Equatable, Sendable, CustomStringConvert
     case alreadyRegistered
     case notRegistered
     case unsupportedTaskKind
+    case unsupportedRequestConstraints
     case nativeSubmissionUnavailable
     case schedulingRejected(BackgroundTaskFailureCode)
     case executionUnavailable
@@ -251,6 +265,8 @@ public enum BackgroundTaskError: Error, Equatable, Sendable, CustomStringConvert
             "not_registered"
         case .unsupportedTaskKind:
             "unsupported_task_kind"
+        case .unsupportedRequestConstraints:
+            "unsupported_request_constraints"
         case .nativeSubmissionUnavailable:
             "native_submission_unavailable"
         case .schedulingRejected(let code):
@@ -314,10 +330,19 @@ public protocol BackgroundTaskScheduling: Sendable {
 }
 
 public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
+    private static let maximumEventCount = 256
+
     private var registrationByIdentifier: [BackgroundTaskIdentifier: BackgroundTaskRegistration]
     private var requestByIdentifier: [BackgroundTaskIdentifier: BackgroundTaskRequest]
     private var eventLog: [BackgroundTaskEvent]
     private let clock: any BackgroundTaskClock
+
+    private func appendEvent(_ event: BackgroundTaskEvent) {
+        eventLog.append(event)
+        if eventLog.count > Self.maximumEventCount {
+            eventLog.removeFirst(eventLog.count - Self.maximumEventCount)
+        }
+    }
 
     public init(clock: any BackgroundTaskClock = SystemBackgroundTaskClock()) {
         self.registrationByIdentifier = [:]
@@ -331,7 +356,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
             throw BackgroundTaskError.alreadyRegistered
         }
         registrationByIdentifier[registration.identifier] = registration
-        eventLog.append(
+        appendEvent(
             BackgroundTaskEvent(
                 kind: .registered,
                 identifier: registration.identifier,
@@ -346,7 +371,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
             return
         }
         requestByIdentifier.removeValue(forKey: identifier)
-        eventLog.append(
+        appendEvent(
             BackgroundTaskEvent(
                 kind: .unregistered,
                 identifier: identifier,
@@ -358,7 +383,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
 
     public func schedule(_ request: BackgroundTaskRequest) async throws {
         guard let registration = registrationByIdentifier[request.identifier] else {
-            eventLog.append(
+            appendEvent(
                 BackgroundTaskEvent(
                     kind: .rejected,
                     identifier: request.identifier,
@@ -370,7 +395,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
             throw BackgroundTaskError.notRegistered
         }
         guard registration.kind == request.kind else {
-            eventLog.append(
+            appendEvent(
                 BackgroundTaskEvent(
                     kind: .rejected,
                     identifier: request.identifier,
@@ -382,7 +407,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
             throw BackgroundTaskError.schedulingRejected("kind_mismatch")
         }
         requestByIdentifier[request.identifier] = request
-        eventLog.append(
+        appendEvent(
             BackgroundTaskEvent(
                 kind: .scheduled,
                 identifier: request.identifier,
@@ -396,7 +421,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
         guard let request = requestByIdentifier.removeValue(forKey: identifier) else {
             return
         }
-        eventLog.append(
+        appendEvent(
             BackgroundTaskEvent(
                 kind: .cancelled,
                 identifier: identifier,
@@ -411,7 +436,7 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
         let requests = Array(requestByIdentifier.values)
         requestByIdentifier.removeAll()
         for request in requests {
-            eventLog.append(
+            appendEvent(
                 BackgroundTaskEvent(
                     kind: .cancelled,
                     identifier: request.identifier,
@@ -450,13 +475,13 @@ public actor ManualBackgroundTaskScheduler: BackgroundTaskScheduling {
     }
 
     public func recordStart(identifier: BackgroundTaskIdentifier, kind: BackgroundTaskKind) async {
-        eventLog.append(
+        appendEvent(
             BackgroundTaskEvent(kind: .started, identifier: identifier, taskKind: kind, occurredAt: clock.now())
         )
     }
 
     public func recordCompletion(identifier: BackgroundTaskIdentifier, kind: BackgroundTaskKind, result: BackgroundTaskResult) async {
-        eventLog.append(
+        appendEvent(
             BackgroundTaskEvent(kind: .completed, identifier: identifier, taskKind: kind, result: result, occurredAt: clock.now())
         )
     }
@@ -541,6 +566,9 @@ public enum BGTaskRequestFactory {
     public static func makeRequest(from request: BackgroundTaskRequest) throws -> BGTaskRequest {
         switch request.kind {
         case .appRefresh:
+            guard !request.requiresNetworkConnectivity, !request.requiresExternalPower else {
+                throw BackgroundTaskError.unsupportedRequestConstraints
+            }
             let nativeRequest = BGAppRefreshTaskRequest(identifier: request.identifier.rawValue)
             nativeRequest.earliestBeginDate = request.earliestBeginDate
             return nativeRequest
