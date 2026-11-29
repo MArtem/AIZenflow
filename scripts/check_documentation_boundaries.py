@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+from static_gate_scope import ScanInputError, read_text_limited
+
 
 PROJECT_SELECTOR_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_-]*)\.(?:xcodeproj|xcworkspace)\b")
 APP_TOKEN_SCAN_EXCLUDED_ROOTS = {"package-vault-docs"}
@@ -59,9 +61,9 @@ def discover_app_tokens(apps: Path) -> tuple[set[str], set[str], set[str], list[
         if manifest.is_symlink() or not manifest.is_file():
             continue
         try:
-            text = manifest.read_text(encoding="utf-8")
-        except (OSError, UnicodeError) as error:
-            failures.append(f"{manifest.relative_to(apps.parent)}: unable to read manifest: {error}")
+            text = read_text_limited(manifest)
+        except ScanInputError as error:
+            failures.append(f"{manifest.relative_to(apps.parent)}: unable to safely read manifest: {error}")
             continue
         selectors = set(PROJECT_SELECTOR_RE.findall(text))
         tokens.update(selectors)
@@ -76,6 +78,26 @@ def is_historical_app_path(path: Path, app_root: Path) -> bool:
 
 def is_reusable_scan_excluded(path: Path, reusable: Path) -> bool:
     return "external-environment" in path.relative_to(reusable).parts
+
+
+def is_contained_without_symlinks(path: Path, root: Path) -> bool:
+    """Reject linked paths and resolved targets outside the declared documentation root."""
+    try:
+        relative = path.relative_to(root)
+        resolved_root = root.resolve(strict=True)
+        resolved = path.resolve(strict=True)
+        resolved.relative_to(resolved_root)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+    current = root
+    if current.is_symlink():
+        return False
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            return False
+    return True
 
 
 def main() -> int:
@@ -107,25 +129,42 @@ def main() -> int:
 
         for manifest_name in ["MANIFEST.md", "DOCUMENT_LIBRARY_GUIDE.md"]:
             manifest = vault / manifest_name
+            if manifest.is_symlink():
+                failures.append(f"{manifest_name}: linked manifest is not allowed")
+                continue
+            if not manifest.exists():
+                continue
+            if not is_contained_without_symlinks(manifest, vault):
+                failures.append(f"{manifest_name}: out-of-root manifest is not allowed")
+                continue
             if manifest.is_file():
                 try:
-                    text = manifest.read_text(encoding="utf-8")
-                except OSError as error:
-                    failures.append(f"{manifest_name}: unable to read: {error}")
+                    text = read_text_limited(manifest)
+                except ScanInputError as error:
+                    failures.append(f"{manifest_name}: unable to safely read: {error}")
                     continue
                 for alias in sorted(project_selector_aliases - app_root_names):
                     if f"apps/{alias}" in text or f"documentation-vault/apps/{alias}" in text:
                         failures.append(f"{manifest_name}: references non-canonical app root apps/{alias}")
 
         reusable = vault / "reusable"
-        if reusable.is_dir():
-            for path in reusable.rglob("*.md"):
+        if reusable.is_symlink():
+            failures.append("reusable: linked documentation root is not allowed")
+        elif reusable.is_dir():
+            for path in reusable.rglob("*"):
                 if is_reusable_scan_excluded(path, reusable):
                     continue
+                if path.is_symlink() or not is_contained_without_symlinks(path, reusable):
+                    failures.append(
+                        f"{path.relative_to(vault)}: linked or out-of-root reusable content is not allowed"
+                    )
+                    continue
+                if not path.is_file() or path.suffix != ".md":
+                    continue
                 try:
-                    text = path.read_text(encoding="utf-8")
-                except (OSError, UnicodeError) as error:
-                    failures.append(f"{path.relative_to(vault)}: unable to read: {error}")
+                    text = read_text_limited(path)
+                except ScanInputError as error:
+                    failures.append(f"{path.relative_to(vault)}: unable to safely read: {error}")
                     continue
                 if path.name in CORE_REUSABLE_NAMES and "baseline" in path.parts:
                     for phrase in CORE_FORBIDDEN_PHRASES:

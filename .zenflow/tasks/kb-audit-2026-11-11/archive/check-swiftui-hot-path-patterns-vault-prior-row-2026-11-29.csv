@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/root-scripts/check_swiftui_hot_path_patterns.py,tracked,text-utf8,.py,2504,0967fe6cb8f08a538fdba463eb56989ea764080981c6fed345de436806756189,69,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

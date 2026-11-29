@@ -1,54 +1,16 @@
 # Reusing AppInputFormatting
 
-## Copy Mode
+## Consumer adoption
 
-Copy the whole `AppInputFormatting` folder into the target project's package area, keeping these files together:
+1. Start with a concrete formatting requirement and select an exact package revision.
+2. Inspect that revision's manifest, dependencies, public declarations, supported platforms, privacy behavior, input limits, failure semantics, and selection-offset unit.
+3. Follow the consuming project's adoption contract for source ownership, integration mode, target membership, and rollback. This guide does not choose SwiftPM, source copying, or a repository destination.
+4. Keep field meaning, validation, localized feedback, accessibility announcements, persistence, analytics, and server/domain policy with the consumer.
+5. If formatting suspends, apply its result only when the field and input revision still match current state; stale results must not overwrite newer input or selection.
+6. Redact raw text and potentially identifying identifiers, patterns, separators, and allow-lists from diagnostics and telemetry.
 
-- `Package.swift`
-- `README.md`
-- `PackageContract.md`
-- `USAGE.md`
-- `Sources/AppInputFormatting`
-- `Tests/AppInputFormattingTests`
-- `Sources/AppInputFormatting/Documentation.docc`
-- `Scripts/verify_package.sh`
+The API examples and limits in package documentation describe intended behavior only. Verify them against the selected revision before adoption.
 
-Do not copy generated `.build`, `.swiftpm`, `Package.resolved`, logs, DerivedData, `.DS_Store`, `__MACOSX`, or `xcuserdata` artifacts.
+## Verification status
 
-## Local SwiftPM Mode
-
-```swift
-.package(path: "../Packages/AppInputFormatting")
-```
-
-Link the `AppInputFormatting` product into the target that owns UI/form/input policy.
-
-## Remote SwiftPM Mode
-
-Publish the package folder as the root of its own Git repository, then use:
-
-```swift
-.package(url: "https://github.com/<org>/AppInputFormatting.git", from: "0.1.0")
-```
-
-SwiftPM cannot consume this package by URL from a nested subfolder of a larger app/documentation repository.
-
-## Host App Responsibilities
-
-The host app owns:
-
-- actual field semantics;
-- localized copy and accessibility announcements;
-- validation and business rules;
-- persistence of field values;
-- analytics/telemetry/redaction policy;
-- UI binding and debounce behavior;
-- deciding which formatters apply to which fields.
-
-## Verification After Copy
-
-The reviewed package verifier is temporarily disabled because its earlier cleanup could remove
-pre-existing package state and `Package.resolved`. Other copies may differ; inspect their exact
-revision and ownership before use. No package verification is implied by this documentation.
-A safe replacement needs a reviewed ownership/containment contract and separately authorized
-scenario verification. Host-app build, test and runtime checks also require current permission.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 6a237ca16544f272740d1104e67684f21f08663aec7c95b206dc5e7828133ea7 is UNAVAILABLE and must not be invoked. It was not executed; this snapshot has no package-verification result. Choose consumer checks through the active task's documentation route and permission gates.

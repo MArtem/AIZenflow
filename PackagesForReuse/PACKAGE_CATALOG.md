@@ -2,21 +2,30 @@
 
 ## Purpose
 
-This catalog is the high-level selector for the reusable package library. Read this file first when deciding which package to adopt, then open the package-specific `README.md` for setup, boundaries and verification.
+This catalog is a high-level selector for reusable packages. Use it to identify a candidate, then follow `CONNECTING_PACKAGES.md` and read the package's `README.md`, `PackageContract.md`, `REUSE.md`, and relevant DocC pages when present. This catalog does not decide whether any consumer adopts a package.
 
-Use the short summary for quick scanning. Use **Expanded Description** to understand what the package actually owns and whether it fits the feature. The package-specific `README.md` remains the implementation and setup source of truth.
+Use the short summary for scanning. Treat **Expanded Description** as intended-scope guidance, not proof that a selected revision implements a capability. Confirm ownership and supported integration modes from the package documentation; the exact selected revision owns its public API and runtime behavior. App-specific entries are not generic adoption recommendations and may be omitted from this mirror.
 
-## Counts
+## Verifier authority
+
+Verifier availability and behavior depend on the selected package revision. Use its current `PackageContract.md` and the active consumer task to determine whether checks are available and authorized. This catalog and historical snapshots are not verification receipts. Disabled or unrun verification is not PASS. An executable verifier may be restored only after exact-file review, an ownership/containment and resource contract, and authorized success/failure scenario verification.
+
+## Historical verifier snapshot — 2026-11-20 (not current authority)
+
+The repository revision for this snapshot was not recorded. The 2026-11-20 review recorded 43 `Scripts/verify_package.sh` entrypoints: 42 explicit disabled stubs and one reporting verification unavailable; at that time, none ran a check. Some per-package README/REUSE files retained historical commands, which were not evidence or permission; the entrypoints then returned nonzero without verification. Consumer copies may differ from that snapshot and must be reviewed at their exact copied revision before use. `cataloged` does not mean `source-verified`. This historical record does not establish current verifier behavior or authorize execution.
+
+## Inventory snapshot
 
 - **Reusable root packages**: 40
 - **Integration helper packages**: 5
-- **Currently active in `./PackagesInUse`**: 21 root packages and 3 integration helper packages
-- **Additional source-only integration snippets**: 1 non-package helper folder (`IntegrationHelpers/CopyFiles`)
-- **Exact snapshot identity**: [`PACKAGE_SNAPSHOT_MANIFEST.json`](PACKAGE_SNAPSHOT_MANIFEST.json)
+- **Inventory basis**: the 2026-11-20 snapshot recorded 40 root and 5 helper paths, with all 45 product-name sets reported as matching the worktree's `Package.swift` files at that time. The repository revision was not recorded. This is historical inventory/product-label evidence only; it does not establish current inventory, implementation, semantic-document parity, verification, or a pinned source revision. Recheck the exact selected revision before adoption.
+- **Package version policy**: local vault entries are source snapshots identified by package content/repository revision; published SwiftPM artifacts must record a tag/version in the consuming app's adoption receipt.
+- **Adoption authority**: the consuming app under `apps/<AppName>/` or its task; this reusable catalog intentionally does not assert active target membership, rollout or rollback state.
+- **Legacy marker meaning**: table `Yes/No` values are retained from an older TchopApp adoption snapshot; its exact source revision and capture date are not recorded here. Treat every value as historical and unknown for current use; it does not authorize or establish adoption by any app.
 
 ## Root Packages
 
-| Package | Active In TchopApp | Products | Short Summary | Expanded Description | Host/App Keeps |
+| Package | Undated legacy TchopApp marker (not current evidence) | Products | Short Summary | Expanded Description | Host/App Keeps |
 | --- | --- | --- | --- | --- | --- |
 | `./PackagesForReuse/AppAnalytics` | Yes | `AppAnalyticsCore, AppAnalytics` | Analytics event modeling/reporting for app features and package integrations. | Use when features or infrastructure need structured analytics events instead of ad-hoc strings. It defines event identity, typed attributes, reporter contracts, and optional app-facing analytics surfaces so navigation/networking/push helpers can emit consistent telemetry. | Host apps own the event taxonomy, sampling/export policy, user/session metadata classification, privacy review, and the decision of which product actions are worth instrumenting. |
 | `./PackagesForReuse/AppAppleAuthentication` | Yes | `AppAppleAuthentication` | Sign in with Apple request, credential and authorization helpers. | Use when an app needs reusable Apple authentication mechanics: authorization requests, credential/result modeling, nonce/state helpers, cancellation/error handling, and testable boundaries around Apple auth flows. | Host apps own account linking, backend token exchange, session persistence, onboarding copy, legal/privacy flows, and user-facing auth errors. |
@@ -57,19 +66,19 @@ Use the short summary for quick scanning. Use **Expanded Description** to unders
 | `./PackagesForReuse/AppUploads` | No | `AppUploads` | Secure generic upload service with URL, size, retry and cancellation policies. | Use when a product needs standalone upload mechanics: HTTPS-by-default URL validation, payload size limits before file reads, multipart/file/data payloads, cancellation preservation, retry sleeper injection, and response limits. | Host apps own upload endpoints, authentication, progress UI, media processing, retry copy, backend response mapping, and privacy policy. |
 | `./PackagesForReuse/AppValidationCore` | No | `AppValidationCore` | Lower-level validation engine and safe validation identifiers. | Use when multiple validation surfaces need typed validation values, safe identifiers, reusable rule evaluation, missing-value detection, duplicate-value rejection, and machine-readable issue codes below a form controller layer. | Host apps own business rules, localized messages, field labels, accessibility phrasing, backend validation, and UI state presentation. |
 | `./PackagesForReuse/AppWidgetSupport` | Yes | `AppWidgetSupport` | Generic widget snapshot storage/support. | Use when widget extensions need reusable snapshot storage, UserDefaults/app-group handoff, encoded payload persistence, and generic widget data transfer mechanics independent of app-specific widget content. | Host apps own widget timelines, payload schema, display policy, privacy, reload scheduling, and exact widget UI. |
-| `./PackagesForReuse/TchopProductLocalizationResources` | Yes | `TchopProductLocalizationResources` | TchopApp-specific localization resources; portable with TchopApp but not generic. | Use with TchopApp-family targets that need the same product strings and resources. It is packaged for portability with the app, not as a neutral infrastructure package for unrelated products. | Host apps outside TchopApp should not adopt this as reusable infrastructure; they should provide their own localization resources or bridge them through AppLocalization. |
+| `./PackagesForReuse/TchopProductLocalizationResources` | Yes | `TchopProductLocalizationResources` | consuming app-specific localization resources; portable with consuming app but not generic. | Use with consuming app-family targets that need the same product strings and resources. It is packaged for portability with the app, not as a neutral infrastructure package for unrelated products. | Host apps outside consuming app should not adopt this as reusable infrastructure; they should provide their own localization resources or bridge them through AppLocalization. |
 
 ## Integration Helpers
 
 Integration helpers intentionally compose two or more root packages while keeping root packages independent. Use them only when both sides are already intentionally adopted.
 
-| Helper | Active In TchopApp | Products | Short Summary | Expanded Description | Host/App Keeps |
+| Helper | Undated legacy TchopApp marker (not current evidence) | Products | Short Summary | Expanded Description | Host/App Keeps |
 | --- | --- | --- | --- | --- | --- |
 | `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNavigationIntegration` | Yes | `AppAnalyticsNavigationIntegration` | Connects AppNavigation events to AppAnalytics reporting. | Use when both AppNavigation and AppAnalytics are adopted and navigation diagnostics should become analytics events through a reusable mapping layer. | Host apps own which navigation events are tracked, event names, user/session metadata, and privacy/sampling policy. |
 | `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNetworkingIntegration` | Yes | `AppAnalyticsNetworkingIntegration` | Connects AppNetworking events/failures to AppAnalytics reporting. | Use when both AppNetworking and AppAnalytics are adopted and transport-level request/failure events should be reported consistently without coupling networking core to analytics core. | Host apps own endpoint redaction, status/error aggregation, sampling, and whether network failures are user/session correlated. |
 | `./PackagesForReuse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration` | Yes | `AppAnalyticsPushNotificationsIntegration` | Connects AppPushNotifications events to AppAnalytics reporting. | Use when both AppPushNotifications and AppAnalytics are adopted and push registration/payload/interaction events need a reusable analytics bridge. | Host apps own notification event taxonomy, payload redaction, campaign attribution, and user consent/privacy policy. |
 | `./PackagesForReuse/IntegrationHelpers/AppErrorsNetworkingIntegration` | No | `AppErrorsNetworkingIntegration` | Maps AppNetworking failures into AppErrors surfaces. | Use when both AppNetworking and AppErrors are adopted and transport/HTTP failures need consistent app-level error mapping while keeping the root packages independent. | Host apps own localized copy, endpoint-specific recovery, support actions, and product severity decisions. |
-| `./PackagesForReuse/IntegrationHelpers/TchopProductLocalizationResourcesAppLocalizationIntegration` | No | `TchopProductLocalizationResourcesAppLocalizationIntegration` | Bridges TchopProductLocalizationResources into AppLocalization. | Use only for TchopApp-family targets that intentionally combine the product-specific string bundle with the generic AppLocalization lookup/provider mechanics. | Unrelated apps should provide their own resource package and bridge instead of depending on Tchop-specific resources. |
+| `./PackagesForReuse/IntegrationHelpers/TchopProductLocalizationResourcesAppLocalizationIntegration` | No | `TchopProductLocalizationResourcesAppLocalizationIntegration` | Bridges TchopProductLocalizationResources into AppLocalization. | Use only for consuming app-family targets that intentionally combine the product-specific string bundle with the generic AppLocalization lookup/provider mechanics. | Unrelated apps should provide their own resource package and bridge instead of depending on consuming app-specific resources. |
 
 ## Selection Rules
 
@@ -77,15 +86,16 @@ Integration helpers intentionally compose two or more root packages while keepin
 2. Prefer one direct package API over app-local wrappers, facades or duplicate managers.
 3. Keep product policy in the app: UI copy, routing, DTO mapping, persistence schema, secrets, privacy and rollout decisions.
 4. Use integration helpers only for cross-package mapping; do not move app policy into helper packages.
-5. Before adding a package to `./PackagesInUse`, verify the vault package and then run app/project verification after source-only wiring.
+5. Before adding a package to `./PackagesInUse`, verify the exact vault revision and record the app-owned adoption/rollback scope. Run app/project verification after source-only wiring only when the current task explicitly authorizes it.
 
 ## Documentation Rule For Future Packages
 
 Every new reusable package must include:
 
-- a package-level `README.md` with summary, solved problem, capabilities, usage, local SwiftPM setup, remote SwiftPM setup, source-only integration notes and verification;
+- a package-level `README.md` with summary, solved problem, capabilities, and usage, documenting each supported integration mode and its prerequisites, plus source-only integration and verification details where applicable;
 - `PackageContract.md` defining ownership and boundaries;
 - `REUSE.md` for copy/adoption guidance;
 - package-local `Scripts/verify_package.sh` where applicable;
 - an entry in this `./PackagesForReuse/PACKAGE_CATALOG.md` with a useful expanded description, not a two-word label;
-- if active in TchopApp, a matching `./PackagesInUse/<PackageName>/README.md` and `./PackagesInUse/PACKAGE_CATALOG.md` entry with the same description quality.
+- if adopted by a consuming app, that app's `./PackagesInUse/<PackageName>/README.md` and
+  `./PackagesInUse/PACKAGE_CATALOG.md` entry should carry the same description quality.

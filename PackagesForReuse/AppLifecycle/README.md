@@ -1,124 +1,25 @@
 # AppLifecycle
 
-## Summary
+## Intended role
 
-Application lifecycle event and state helper mechanisms.
+AppLifecycle is intended to provide reusable lifecycle observation models and state/event mechanics. The package manifest and implementation were not inspected in this documentation-only audit, so its exported APIs, platform support, concurrency behavior, and runtime guarantees are unverified for a selected revision.
 
-## Status In This Repository
+## When to consider it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+Consider the package when multiple consumers need a shared lifecycle contract or consistent observation/state handling. A single view-bound callback may be clearer in the consumer.
 
-## What Problem It Solves
+Do not use lifecycle callbacks as a guarantee that the process can run background refresh, sync, or cleanup. Use separately governed platform scheduling where execution time is required.
 
-- Centralizes lifecycle event modeling.
-- Keeps foreground/background handling testable.
-- Avoids duplicated scene phase translation.
+## Ownership boundary
 
-## What It Does
+The consuming app owns app/scene callback wiring, process-versus-scene scope, refresh and cleanup decisions, background scheduling, session restoration, persistence and retention, navigation, authorization, and user-visible recovery. Package presence does not mean an app uses or should adopt it.
 
-- Lifecycle event/status contracts.
-- Observer/reporter helpers.
-- No-op/testable lifecycle surfaces.
+Lifecycle attributes should be minimal and allowlisted. Do not expose user or session identifiers, credentials, cookies, environment data, raw filesystem paths, or private navigation payloads through events, descriptions, logs, or exports.
 
-## When To Use It
+## Adoption
 
-- features need lifecycle-aware refresh, sync or cleanup behavior.
-- multiple targets observe lifecycle state.
+Select an exact package revision and follow the consuming project's adoption contract. Inspect the manifest, public API, supported platforms, ordering and clock semantics, actor/stream ownership, cancellation, and privacy behavior before relying on them. This guide does not prescribe a package integration mode, repository path, or project-file edit.
 
-## When Not To Use It
+## Verification status
 
-- you need one local `.task` tied to a SwiftUI view.
-- the behavior is product-specific and should stay in app coordination.
-
-## Ownership Boundary
-
-Package owns lifecycle mechanics; host apps own scene wiring, refresh policy, background-task decisions and UX side effects.
-
-## Products And Targets
-
-- **Library products**: `AppLifecycle`
-- **SwiftPM targets**: `AppLifecycle`
-- **Repository path**: `./PackagesForReuse/AppLifecycle`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppLifecycle")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppLifecycle"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppLifecycle`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppLifecycle.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppLifecycle"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppLifecycle`.
-2. Copy/sync it into `./PackagesInUse/AppLifecycle`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppLifecycle
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./Docs/README.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 1e94a14c105eb07b856d4d1348db297b45540aa1dec08a0095173f2a962f1bea is UNAVAILABLE. It prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable fixed scratch cleanup and build/test tail were removed. Do not invoke this snapshot.

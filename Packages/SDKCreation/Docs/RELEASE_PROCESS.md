@@ -25,12 +25,16 @@ Before a package becomes part of the SDK baseline:
 
 ## SDK checkpoint release
 
-Every 5–10 packages, create a checkpoint archive:
+For an explicitly requested SDK release, a checkpoint archive may be created every 5–10 packages:
 
 ```text
 InfrastructureSDK_Checkpoint_01.zip
 InfrastructureSDK_Checkpoint_02.zip
 ```
+
+Checkpoint archives are optional. Create one only when the current task explicitly requests it and
+provides a permitted output path inside the active sandbox; this document does not authorize
+archive creation.
 
 Each checkpoint should include:
 

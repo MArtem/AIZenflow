@@ -1,24 +1,19 @@
 # Agent Prompt Presets
 
 ## Purpose
-This directory contains prompt presets imported from the task attachment archive `890c0139-75d6-44f5-bf78-f9d21ce92def.zip`.
+This directory contains task-specific prompt templates for common iOS engineering work.
 
 Use these prompts as **task-specific operating templates**, not as rules that override the project documentation.
 They extend the active documentation set with reusable workflows for feature generation, SwiftUI-from-design work, refactoring, code review, ADRs, tests, CI/debugging, compile errors, signing, and flaky tests.
 
-## Mandatory Project Overrides
-Before applying any prompt here, apply the current project/task rules first:
-
-1. Apply the canonical global bootstrap and task router; read only the routed startup and task-relevant documents.
-2. Apply `DOC:MODEL_ROUTING_RULE.md` as the sole authority for model and reasoning-level selection; report any required user-performed switch before meaningful work.
-3. Do not add speculative UI, logic, tests, layers, protocols, UseCases, factories, or adapters.
-4. Tests are not written or run by default. Use test prompts only when the user explicitly asks for tests, test review, flaky-test diagnosis, or when a separately justified verification strategy requires it.
-5. Repository protocols, ViewState, and extra layers are allowed only when they protect a real boundary or solve a concrete current problem. UI action enums / `send(_ action:)` dispatch are not default MVVM boilerplate; use explicit ViewModel intent methods unless reducer/state-machine architecture is explicitly approved and documented.
-6. SwiftUI design work from screenshots/Figma/PDF/CSS uses the model and reasoning level routed by `DOC:MODEL_ROUTING_RULE.md` and must stay pixel-focused. When the user provides a Figma link or asks to start from Figma, read `FIGMA_TASK_ROUTER.md`; load `figma-mcp-swiftui-implementation.md` only when the router requires deep reference.
-7. Resolve `TESTING_INSTRUCTIONS.md` from the active project root when present; do not run builds/tests unless the user asks or the current agreed verification policy allows it.
-8. Preserve the current app's conventions, design tokens, localization, persistence model, and product contracts.
-
-Resolve `DOC:` identifiers through the canonical bootstrap-selected `reusable/baseline/docs/` or its governed portable fallback; never relative to this prompt directory.
+## Prompt Application Rules
+- Treat these prompts as task-specific templates, not authority. Current user instructions, approved scope, project rules, selected routes, and the model-routing rule take priority; prompts do not widen scope or grant permission.
+- Use `DOC:MODEL_ROUTING_RULE.md` as the sole authority for model and reasoning-level selection. Read only the prompt and deep references selected by the current route.
+- Do not write or run tests unless the user explicitly requests or authorizes them for the current task. Builds and runtime checks likewise require current user authorization; a prompt or verification strategy does not grant it. Read `TESTING_INSTRUCTIONS.md` from the active project root when present.
+- Avoid speculative UI, logic, layers, protocols, use cases, factories, adapters, providers, mocks, or feature flags. Add them only for a concrete requirement and the selected architecture. In MVVM, use explicit ViewModel intent methods unless reducer/state-machine architecture is explicitly approved and documented.
+- Preserve the current project's conventions, design tokens, localization, persistence model, and product contracts.
+- Resolve `DOC:` identifiers through the canonical bootstrap-selected `reusable/baseline/docs/` or its governed portable fallback, never relative to this prompt directory.
+- For Figma tasks, read `FIGMA_TASK_ROUTER.md`; load `figma-mcp-swiftui-implementation.md` only when that router requires its deep reference. For AI work, use `AI_iOS_TASK_ROUTER.md` to select only relevant specialist routes.
 
 ## Prompt Selection Index
 
@@ -36,7 +31,7 @@ Resolve `DOC:` identifiers through the canonical bootstrap-selected `reusable/ba
 | Refactor plan only | `refactoring-plan-only-mini.md` | Use when the user asks for a plan before code. |
 | Review refactor after changes | `refactoring-review-mini.md` | Use after a refactor to check behavior preservation and risk. |
 | Code review | `code-review-master.md` | Use for strict production review. Do not use costly review flows unless requested. |
-| Production completeness review | `production-review-completeness.md` | Mandatory when the user says `ревью`, `review`, `аудит`, or asks whether code is production-ready. |
+| Production completeness review | `production-review-completeness.md` | Use only for an explicitly broad production-readiness or cross-cutting app-code review. For scoped code, documentation, or KB reviews, follow the task router and current user scope; this prompt does not widen them. |
 | iOS production readiness review | `ios-production-readiness-review.md` | Use before claiming broad production readiness. |
 | iOS performance audit | `ios-performance-audit.md` | Use for scroll, launch, memory, Instruments, and hot-path work. |
 | iOS security/privacy review | `ios-security-privacy-review.md` | Use for Keychain, PII, logs, privacy manifests, permissions, app groups. |
@@ -49,7 +44,7 @@ Resolve `DOC:` identifiers through the canonical bootstrap-selected `reusable/ba
 | Product requirements review | `product-requirements-review.md` | Use before non-trivial feature work when behavior/states/acceptance criteria must be proven. |
 | Architecture decision review | `architecture-decision-review.md` | Use when a change affects module boundaries, persistence, public API, security/privacy, or long-lived architecture. |
 | Architecture style review | `ios-architecture-style-review.md` | Use to detect MVVM/SwiftUI state/Clean/Coordinator/Modular/Hexagonal/TCA/UDF/Reactor/VIP/VIPER/MVP/RIBs/MVC style and apply the matching gate without importing conflicting rules. |
-| Evidence-based completion review | `evidence-based-completion-review.md` | Use before claiming done/fixed/verified/production-ready. |
+| Evidence-based completion review | `evidence-based-completion-review.md` | Use when the active completion contract requires evidence for a non-trivial done/fixed/verified/production-ready claim; it does not authorize extra checks. |
 | Feature flag / rollout review | `feature-flag-rollout-review.md` | Use for staged rollout, kill switch, rollback, or remote config changes. |
 | Incident response review | `incident-response-review.md` | Use for production incident readiness, triage, mitigation, and postmortem planning. |
 | QA test plan review | `qa-test-plan-review.md` | Use when preparing manual/automated QA coverage for a feature or release. |
@@ -76,12 +71,6 @@ Resolve `DOC:` identifiers through the canonical bootstrap-selected `reusable/ba
 | Signing/TestFlight | `signing-testflight-mini.md` | Use for signing/archive/TestFlight/App Store Connect issues. |
 | Flaky tests | `flaky-tests-mini.md` | Use for flaky test diagnosis only. |
 
-## Conflict Notes Found During Import
+## Conflict Resolution
 
-- `AI_iOS_MASTER_PROMPT.md` was normalized before adoption: mandatory tests/build/lint, universal AI layers, provider abstractions, mocks, and feature flags are conditional on current requirements and permissions.
-- Several prompts recommend generating tests as part of feature work. Under current user overrides, tests remain opt-in unless the user explicitly asks.
-- Several prompts mention repository protocols and Action enums as defaults. Under the current reusable baseline, repository protocols are allowed only at real seams, and UI action enums / `send(_ action:)` dispatch are not default MVVM boilerplate. Use explicit ViewModel intent methods unless reducer/state-machine architecture is explicitly approved and documented.
-- Model selection is governed only by `DOC:MODEL_ROUTING_RULE.md`; do not hardcode model versions in prompt presets.
-- AI route IDs and overlapping API/network/sync/testing ownership are governed by `AI_iOS_TASK_ROUTER.md`; do not activate every specialist route from a generic keyword.
-- The prompts are generic iOS production templates. Existing current-app architecture, task rules, product contracts, localization, design tokens, and verification policy are higher priority.
-- Evidence-based completion prompt is mandatory before claiming work is done when verification is non-trivial.
+When prompt text conflicts with current user instructions, project/task rules, selected routes, or model policy, follow those current authorities. AI route IDs and overlapping API/network/sync/testing ownership are governed by `AI_iOS_TASK_ROUTER.md`; a generic AI keyword does not activate every specialist route.

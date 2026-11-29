@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/saved-prompts/README.md,tracked,text-utf8,.md,1380,02309c0884163704749883f257ed612d921840ba2cb512d62c9b7e2f4f48034b,27,UNREAD,"No exact-current-SHA reviewed receipt was recoverable from the active journal or preserved archives, and no identical manifest path had a reviewed receipt. Current fingerprint refreshed; full line-by-line review remains required.",

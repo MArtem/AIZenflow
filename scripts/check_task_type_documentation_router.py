@@ -8,13 +8,13 @@ import re
 import sys
 from pathlib import Path
 
-from resolve_docs_route import is_classified, load_route_registry
+from resolve_docs_route import is_classified, load_route_registry, reject_duplicate_json_keys
 
 
 ROOT = Path(__file__).resolve().parents[1]
-ROUTER = ROOT / "docs" / "TASK_TYPE_DOCUMENTATION_ROUTER.md"
-REGISTRY = ROOT / "docs" / "DOCUMENT_ROUTING_REGISTRY.json"
-TASK_ROUTES = ROOT / "docs" / "TASK_DOCUMENT_ROUTES.json"
+ROUTER_REL = "./docs/TASK_TYPE_DOCUMENTATION_ROUTER.md"
+REGISTRY_REL = "./docs/DOCUMENT_ROUTING_REGISTRY.json"
+TASK_ROUTES_REL = "./docs/TASK_DOCUMENT_ROUTES.json"
 LEVEL_KEYS = ("level0", "level1", "level2", "level3")
 OLD_STARTUP_LIST_PATTERNS = (
     re.compile(r"^1[.)]\s+`?\./docs/README\.md`?", re.MULTILINE),
@@ -35,31 +35,87 @@ SINGLE_SOURCE_SURFACES = (
 def local_path(path: str) -> Path:
     if not path.startswith("./"):
         raise ValueError(f"registry path must start with ./: {path}")
-    return ROOT / path[2:]
+    relative = path[2:]
+    parts = relative.split("/")
+    if not relative or "\\" in relative or any(part in {"", ".", ".."} for part in parts):
+        raise ValueError(f"registry path must be a normalized worktree-relative path: {path}")
+    candidate = ROOT
+    for part in parts:
+        candidate = candidate / part
+        if candidate.is_symlink():
+            raise ValueError(f"registry path traverses a symlink: {path}")
+    try:
+        candidate.resolve(strict=False).relative_to(ROOT)
+    except (OSError, RuntimeError, ValueError) as error:
+        raise ValueError(f"registry path resolves outside the worktree: {path}") from error
+    return candidate
 
 
 def main() -> int:
     failures: list[str] = []
+    try:
+        router_path = local_path(ROUTER_REL)
+        registry_path = local_path(REGISTRY_REL)
+        task_routes_path = local_path(TASK_ROUTES_REL)
+    except ValueError as error:
+        return report([str(error)])
 
-    if not ROUTER.is_file():
-        failures.append("missing docs/TASK_TYPE_DOCUMENTATION_ROUTER.md")
-    if not REGISTRY.is_file():
-        failures.append("missing docs/DOCUMENT_ROUTING_REGISTRY.json")
-    if not TASK_ROUTES.is_file():
-        failures.append("missing docs/TASK_DOCUMENT_ROUTES.json")
+    for path, label in (
+        (router_path, "docs/TASK_TYPE_DOCUMENTATION_ROUTER.md"),
+        (registry_path, "docs/DOCUMENT_ROUTING_REGISTRY.json"),
+        (task_routes_path, "docs/TASK_DOCUMENT_ROUTES.json"),
+    ):
+        if not path.is_file():
+            failures.append(f"missing {label}")
     if failures:
         return report(failures)
 
-    router_text = ROUTER.read_text(encoding="utf-8")
+    router_text = router_path.read_text(encoding="utf-8")
     try:
-        registry = json.loads(REGISTRY.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError) as error:
+        registry = json.loads(
+            registry_path.read_text(encoding="utf-8"),
+            object_pairs_hook=reject_duplicate_json_keys,
+        )
+    except (ValueError, OSError) as error:
         return report([f"invalid routing registry: {error}"])
+    if not isinstance(registry, dict):
+        return report(["routing registry must contain a JSON object"])
+    for level in LEVEL_KEYS:
+        entries = registry.get(level)
+        if not isinstance(entries, list) or not entries:
+            failures.append(f"registry {level} must be a non-empty list")
+        elif any(not isinstance(path, str) for path in entries):
+            failures.append(f"registry {level} must contain only string paths")
+    patterns = registry.get("path_patterns")
+    if not isinstance(patterns, dict):
+        failures.append("registry path_patterns must be an object")
+    else:
+        for key in ("level2", "level3", "archive"):
+            if not isinstance(patterns.get(key), list) or not patterns[key]:
+                failures.append(f"registry path_patterns.{key} must be a non-empty list")
+        for key, values in patterns.items():
+            if (
+                not isinstance(key, str)
+                or not key
+                or not isinstance(values, list)
+                or any(
+                    not isinstance(pattern, str)
+                    or not pattern
+                    or pattern != pattern.strip()
+                    for pattern in values
+                )
+            ):
+                failures.append("registry path_patterns entries must be named lists of non-empty strings")
+                break
+    if failures:
+        return report(failures)
     try:
         task_routes, route_failures = load_route_registry(ROOT)
     except ValueError as error:
         return report([str(error)])
     failures.extend(route_failures)
+    if failures:
+        return report(failures)
 
     assigned: dict[str, str] = {}
     for level in LEVEL_KEYS:
@@ -101,7 +157,11 @@ def main() -> int:
         numbered_level0 = set(
             re.findall(r"^\d+\.\s+`(\./[^`]+)`", level0_match.group("body"), re.MULTILINE)
         )
-        expected_level0 = set(registry.get("level0", []))
+        expected_level0 = {
+            path for path, level in assigned.items() if level == "level0"
+        }
+        if len(re.findall(r"^## Level 0\b", router_text, re.MULTILINE)) != 1:
+            failures.append("router must contain exactly one Level 0 section")
         if numbered_level0 != expected_level0:
             failures.append(
                 "router Level 0 list differs from registry: "
@@ -132,7 +192,11 @@ def main() -> int:
                 failures.append(f"task route {name} has invalid path: {path!r}")
                 continue
             machine_reachable.add(path)
-            candidate = local_path(path)
+            try:
+                candidate = local_path(path)
+            except ValueError as error:
+                failures.append(str(error))
+                continue
             if path in route.get("documents", []) and not candidate.is_file():
                 failures.append(f"task route {name} has missing required document: {path}")
             if candidate.is_file() and not is_classified(path, registry):
@@ -143,20 +207,19 @@ def main() -> int:
                 failures.append(f"{path}: assigned {level} but unreachable from machine task routes")
 
     max_words = registry.get("level0_max_words")
-    if not isinstance(max_words, int) or max_words <= 0:
+    if type(max_words) is not int or max_words <= 0:
         failures.append("registry level0_max_words must be a positive integer")
     else:
         level0_words = 0
         for path in registry.get("level0", []):
-            candidate = local_path(path)
+            try:
+                candidate = local_path(path)
+            except ValueError:
+                continue
             if candidate.is_file():
                 level0_words += len(re.findall(r"\b\w+[\w.-]*\b", candidate.read_text(encoding="utf-8")))
         if level0_words > max_words:
             failures.append(f"Level 0 word budget exceeded: {level0_words} > {max_words}")
-
-    patterns = registry.get("path_patterns")
-    if not isinstance(patterns, dict) or not all(patterns.get(key) for key in ("level2", "level3", "archive")):
-        failures.append("registry path_patterns must define non-empty level2, level3, and archive lists")
 
     single_source_paths = [ROOT / rel for rel in SINGLE_SOURCE_SURFACES]
     split_templates = ROOT / "docs" / "documentation-split" / "reusable" / "templates"
@@ -167,12 +230,18 @@ def main() -> int:
         single_source_paths.extend(task_root.rglob("REUSABLE_PROJECT_DOCUMENTATION.md"))
 
     for path in sorted(set(single_source_paths)):
-        if not path.is_file():
+        try:
+            relative = path.relative_to(ROOT).as_posix()
+            safe_path = local_path(f"./{relative}")
+        except ValueError as error:
+            failures.append(str(error))
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        if not safe_path.is_file():
+            continue
+        text = safe_path.read_text(encoding="utf-8", errors="replace")
         for pattern in OLD_STARTUP_LIST_PATTERNS:
             if pattern.search(text):
-                failures.append(f"{path.relative_to(ROOT)}: duplicates an obsolete numbered startup list")
+                failures.append(f"{relative}: duplicates an obsolete numbered startup list")
                 break
 
     if failures:

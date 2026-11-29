@@ -49,7 +49,10 @@ compiler semantics/readability and the approved project workflow intact.
 - A module boundary is a compile-time/API boundary, not automatically an architecture boundary.
 - Avoid cyclic dependencies and umbrella modules that erase ownership.
 - Distinguish static and dynamic linking, resource bundles, duplicate symbols, runtime search paths, and app-extension-safe APIs.
-- Public binary distribution requires module stability and a compatible library-evolution strategy; source packages have different compatibility economics.
+- For Swift binary frameworks, module stability supports consumption across compiler versions, while
+library evolution supports binary-compatible framework updates. Xcode’s
+`BUILD_LIBRARY_FOR_DISTRIBUTION` enables both; select it according to the actual compatibility
+contract. Source packages have different compatibility economics.
 - Inspect architectures and platform slices in XCFrameworks; Simulator and device slices are not interchangeable.
 
 ## SwiftPM And Dependencies
@@ -136,6 +139,7 @@ and the versioned `ResolvedPackagesStore` schema; a higher-level overview does n
 - [Xcode release notes](https://developer.apple.com/documentation/xcode-release-notes)
 - [Swift Package Manager](https://www.swift.org/documentation/package-manager/)
 - [Distributing binary frameworks as Swift packages](https://developer.apple.com/documentation/xcode/distributing-binary-frameworks-as-swift-packages)
+- [Swift.org: Library evolution in Swift](https://www.swift.org/blog/library-evolution/index.html)
 
 Review after Xcode/SwiftPM releases, dependency or plugin adoption, binary distribution changes, signing changes, or supply-chain advisories.
 
@@ -172,5 +176,6 @@ source-only integration or authorize manifests/plugins, fetching, building, cred
 Commands above are schematic, not established project commands or evidence of successful generation.
 They require current action/path/network authority. The local CLI capability check and source review
 are distinct from actual SBOM generation/build evidence.
-Primary source reviewed2026-10-25:
-[SE-0509](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0509-swift-sboms-via-swiftpm.md).
+Primary sources checked 2026-11-28:
+[SE-0509](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0509-swift-sboms-via-swiftpm.md)
+and [SwiftPM 6.4 release notes](https://docs.swift.org/latest/documentation/packagemanagerdocs/6.4/).

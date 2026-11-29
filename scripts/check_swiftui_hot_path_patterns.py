@@ -11,6 +11,7 @@ from static_gate_scope import (
     FindingCollector,
     MAX_SCAN_BYTES,
     OversizedScanInputError,
+    ScanInputError,
     display_path,
     iter_baseline_gate_files,
     iter_matches_with_lines,
@@ -23,7 +24,7 @@ from static_gate_scope import (
 PATTERNS = [
     ("warning", "GeometryReader usage; verify not in repeated row hot path", re.compile(r"\bGeometryReader\b")),
     ("warning", "PreferenceKey usage; verify scroll/layout update rate", re.compile(r"\bPreferenceKey\b")),
-    ("warning", "Broad animation without obvious value parameter", re.compile(r"\.animation\s*\([^\n)]*\)")),
+    ("warning", "Animation modifier; review value and affected-subtree scope", re.compile(r"\.animation\s*\(")),
     ("review-candidate", "Task lifecycle; verify owner/cancellation/stale-result policy", re.compile(r"\bTask\s*\{")),
 ]
 
@@ -40,6 +41,10 @@ def main() -> int:
             text = read_text_limited(path, MAX_SCAN_BYTES)
         except OversizedScanInputError:
             findings.add(("blocking", "unscanned oversized file", path, 0))
+            blocking_input_failure = True
+            continue
+        except ScanInputError:
+            findings.add(("blocking", "unreadable or unstable file", path, 0))
             blocking_input_failure = True
             continue
         except OSError:

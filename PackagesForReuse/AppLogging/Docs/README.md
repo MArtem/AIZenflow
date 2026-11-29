@@ -1,9 +1,3 @@
-# AppLogging additional docs
+# AppLogging Docs
 
-DocC documentation is source-owned and lives at:
-
-```text
-Sources/AppLogging/Documentation.docc/
-```
-
-This folder is reserved for non-DocC supporting documentation.
+Additional package guidance may live here. Public API documentation is intended to be source-owned under Sources/AppLogging/Documentation.docc/. Confirm that the selected package revision includes and exposes that catalog before relying on it.

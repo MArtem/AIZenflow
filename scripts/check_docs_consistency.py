@@ -50,6 +50,25 @@ CHECKS: list[tuple[str, re.Pattern[str]]] = [
 ]
 
 
+def _is_safe_doc_path(path: pathlib.Path) -> bool:
+    """Require an in-repository path with no symlinked component before reading it."""
+    try:
+        relative = path.relative_to(ROOT)
+        resolved = path.resolve(strict=True)
+        resolved.relative_to(ROOT)
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+    current = ROOT
+    if current.is_symlink():
+        return False
+    for part in relative.parts:
+        current = current / part
+        if current.is_symlink():
+            return False
+    return True
+
+
 def iter_docs() -> list[pathlib.Path]:
     roots = [
         ROOT / "AGENTS.md",
@@ -61,20 +80,26 @@ def iter_docs() -> list[pathlib.Path]:
     ]
     files: list[pathlib.Path] = []
     for root in roots:
+        if root.is_symlink():
+            files.append(root)
+            continue
         if root.is_file():
             files.append(root)
             continue
         if not root.exists():
             continue
         for path in root.rglob("*"):
-            if not path.is_file():
-                continue
             relative_parts = path.relative_to(ROOT).parts
             if any(part in SKIP_PARTS for part in relative_parts):
                 continue
             if _is_task_artifact(relative_parts):
                 continue
             if path in SKIP_FILES:
+                continue
+            if path.is_symlink():
+                files.append(path)
+                continue
+            if not path.is_file():
                 continue
             if path.suffix not in {".md", ".txt"} and path.name != "SKILL.md":
                 continue
@@ -94,14 +119,18 @@ def _is_task_artifact(relative_parts: tuple[str, ...]) -> bool:
 def main() -> int:
     findings: list[str] = []
     for path in iter_docs():
+        rel = path.relative_to(ROOT)
+        if not _is_safe_doc_path(path):
+            findings.append(f"{rel}: symlinked or out-of-root documentation path was not scanned")
+            continue
         try:
             text = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
+        except (OSError, UnicodeError) as error:
+            findings.append(f"{rel}: unreadable or invalid UTF-8; consistency checks could not scan this file ({error})")
             continue
         for label, pattern in CHECKS:
             for match in pattern.finditer(text):
                 line = text.count("\n", 0, match.start()) + 1
-                rel = path.relative_to(ROOT)
                 findings.append(f"{rel}:{line}: {label}")
     if findings:
         print("Documentation consistency check failed:")

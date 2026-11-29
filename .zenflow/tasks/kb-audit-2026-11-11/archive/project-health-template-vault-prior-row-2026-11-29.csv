@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/templates/PROJECT_HEALTH.template.md,tracked,text-utf8,.md,1262,098b343d185fcca25a521dc066fa648fc69e1bdef0f287d63fb177241f09c3d5,39,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

@@ -1,8 +1,8 @@
 # AppErrors Package Contract
 
-## Single-folder standalone status
+## Intended single-folder standalone contract
 
-This folder is a complete Swift Package. It can be copied by itself into another repository and opened/tested as a Swift Package without copying sibling packages from this repository.
+This document defines the intended package contract. The current manifest and implementation were not inspected in this documentation-only audit, so the claims below do not verify that a selected revision is standalone or exports the listed API. Confirm integration-critical claims against that revision before relying on them.
 
 Required contents:
 
@@ -17,7 +17,7 @@ AppErrors/
 
 ## Responsibility
 
-Standalone user-facing error semantics package. It does not import networking or analytics; cross-package error mappings live in IntegrationHelpers.
+The intended package boundary is generic, user-facing error semantics without networking or analytics dependencies. Cross-package mappings belong in consumer composition or a separately governed integration helper.
 
 ## Dependency rule
 
@@ -25,22 +25,10 @@ This package must not contain sibling path dependencies such as `.package(path: 
 
 ## Composition rule
 
-If this package needs to be composed with another root package, that composition must live in a host app target or in an optional integration helper package/file under `Packages/IntegrationHelpers`.
+If this package needs to be composed with another root package, that composition must live in consumer composition or in a separately governed optional integration helper outside this root package.
 
-## Verification
+## Current verification status
 
-From this folder, run:
+Static review on 2026-11-28 of `Scripts/verify_package.sh` at SHA-256 `2c393fb9b8423c353f602923636e9e38b847272b79eeca1f675b0dc443d25f9a` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package-verification result exists. Its unreachable cleanup of package `.swiftpm`/`.build` state and `swift test` tail were removed. Do not invoke this revision.
 
-```bash
-swift test
-```
-
-From the repository package workspace, run:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_foundation_only_packages.sh
-# On macOS/Xcode:
-./Packages/verify_apple_packages_macos.sh
-./Packages/verify_strict_concurrency_macos.sh
-```
+Any future verifier must use a fresh, uniquely owned scratch path outside the package, refuse to reuse an existing target, and remove only the exact path it created after confirming containment. It must fail closed when ownership cannot be proven. A verification run also requires an available reviewed verifier and explicit authorization in the active task.

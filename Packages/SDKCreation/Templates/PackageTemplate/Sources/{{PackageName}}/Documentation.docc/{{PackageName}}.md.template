@@ -1,10 +1,13 @@
 # ``{{PackageName}}``
 
-A single-folder standalone infrastructure package.
+A documentation starting point for `{{PackageName}}`. The generated package's standalone status and
+guarantees must be verified against its actual contents.
 
 ## Overview
 
-Describe the package purpose, design boundaries, concurrency behavior, and usage examples.
+Describe the package purpose and design boundaries. Document actual concurrency, `Sendable`, and
+cancellation behavior; mark unsupported or unverified guarantees as unverified. Keep usage examples
+consistent with the public API.
 
 ## Topics
 

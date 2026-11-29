@@ -1,35 +1,21 @@
 # AppLocalization Usage Guide
 
-## Purpose
+This guide describes consumer responsibilities, not a verified package API. Confirm all declarations and behavior against the exact package revision before use.
 
-`AppLocalization` is a single-folder standalone package. Copy the whole folder when moving this capability into another project.
+## Consumer integration outline
 
-## Use this package for
+1. Identify which consumer owns translated resources and how the selected revision resolves their bundle.
+2. Define supported locales, user preference selection, and an explicit missing-key/fallback policy.
+3. Confirm the selected revision's lookup API, locale resolution, missing-key behavior, and plural/formatting support.
+4. Use locale-aware plural rules and formatters; do not approximate grammar by concatenating strings.
+5. Keep product copy, translation review, preference persistence, and user-facing fallback behavior with the consumer.
 
-- bundle-backed localized lookup and locale override mechanics.
+A lookup result is not proof of translation quality or authorization. Treat interpolation data as untrusted and handle it for the display context.
 
-## Keep in the host app
+## Diagnostics and privacy
 
-- product copy and localization key taxonomy.
+Keys, locale choices, translated strings, lookup failures, and interpolation values can reveal product or user context. Keep keys developer-defined and bounded. Do not log raw translated text or interpolation values; use reviewed, allowlisted diagnostics and keep analytics decisions with the consumer.
 
-## Integration rule
+## Verification status
 
-1. Import `AppLocalization` directly where the reusable API is needed.
-2. Do not add app-local wrappers around package APIs unless there is a concrete lifecycle, test, or target-composition seam.
-3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
-4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
-
-## Verification
-
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh is UNAVAILABLE and must not be invoked. It was not run; this guide records no package-verification result. Select checks through the active task route and permission gates.

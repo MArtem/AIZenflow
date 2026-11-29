@@ -38,7 +38,7 @@ unresolved mechanism question. Apply its negative controls and evidence limits; 
 - Prefer structured concurrency. Use detached tasks only for clear non-main utility work and document why actor inheritance is not wanted.
 - Avoid fire-and-forget work for user-visible operations unless failure is intentionally non-blocking and observable.
 - Do not capture `self` in async work without checking owner lifetime and cancellation.
-- Swift 6 warnings must be treated as future production failures, not cosmetic noise.
+- Treat strict-concurrency warnings as actionable evidence, not cosmetic noise. Assess each diagnostic against the exact compiler version, Swift language mode, strict-concurrency settings, and relevant `@preconcurrency` boundaries. Many violations diagnosed as warnings under strict checking in Swift 5 mode become errors in Swift 6 mode, while `@preconcurrency` can downgrade selected diagnostics; do not label every warning a future production failure. Resolve the underlying ownership/isolation issue when supported by the diagnostic and preserve its provenance.
 - Record compiler version, Swift language mode, strict-concurrency settings, default actor isolation, and upcoming features separately when diagnostics or behavior depend on them.
 - `@MainActor` is valid for UI-facing state when ownership requires it; do not flag it merely because it is MainActor-isolated.
 - Swift 6.2 default MainActor isolation and `@concurrent` are profile-selected toolchain features, not universal defaults. See `./docs/IOS_TOOLCHAIN_PROFILE_STANDARD.md`.

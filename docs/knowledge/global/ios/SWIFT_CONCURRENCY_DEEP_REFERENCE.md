@@ -102,9 +102,10 @@ synchronization. Retry loops need a cancellation exit before sleeping or startin
 
 ### Illustrative Owner Example
 
-This is an explanatory model, **not compiled or executed by this migration**. Verify against the
-actual compiler/language mode and permitted checks before app adoption. UI state is MainActor-owned;
-the Sendable producer must keep expensive synchronous work off that actor through its actual API.
+This is an explanatory model, not evidence of compiler acceptance or app adoption. Verify the exact
+source against the target compiler/language mode and permitted checks before integration. The UI
+state is MainActor-owned; the Sendable producer must keep expensive synchronous work off that actor
+through its actual API.
 The task retains the owner across await: cancel at the agreed lifetime event, not only in deinit.
 One stored current handle does not limit surviving cancelled producers; use cooperative bounded
 work, backpressure or a concurrency limit in a real integration.
@@ -191,8 +192,8 @@ owner deallocation, app adoption or device behavior. Verify the real caller/prod
 publication paths, cancellation UX, invocation-owned cleanup and lifetime/resource bounds. An
 identical duplicate model is not evidence for an app patch. Keep existing errors, public API and
 architecture unless their change is explicitly authorized. Tests/build/runtime remain subject to
-current permissions; unperformed checks remain UNVERIFIED. This slice does not establish a quality
-or token benefit.
+current permissions; unperformed checks remain UNVERIFIED. This reference alone does not establish
+that the mechanism is needed or improves an implementation.
 
 ## Swift 6.x Discipline
 
@@ -223,6 +224,8 @@ evidence choices, not authority to write tests or run builds/runtime. Missing ev
 - [CheckedContinuation: exact-once completion](https://developer.apple.com/documentation/swift/checkedcontinuation)
 - [AsyncStream: buffering and termination](https://developer.apple.com/documentation/swift/asyncstream)
 - [Task cancellation](https://docs.swift.org/latest/documentation/swift/task/cancel%28%29/)
+- [Swift Evolution SE-0493: Async calls in `defer` bodies](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0493-defer-async.md)
+- [Swift Evolution SE-0504: Task cancellation shields](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0504-task-cancellation-shields.md)
 - [Concurrency language model](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/concurrency/)
 - [Migrating to Swift 6](https://www.swift.org/migration/)
 - [Swift migration strategy](https://www.swift.org/migration/documentation/swift-6-concurrency-migration-guide/migrationstrategy/)
@@ -244,8 +247,8 @@ them after language/API changes or an escaped ownership defect.
 
 For callback/stream SDK adoption, test the real registration/cancellation adapter; an actor ledger
 alone proves neither SDK thread safety nor resource release. Do not introduce a general bridge or
-buffering policy without the concrete consumer contract. Current callback/stream rows are reviewed
-recipes, not executed SDK examples.
+buffering policy without the concrete consumer contract. The callback/stream rows are decision
+recipes, not evidence of a particular SDK adapter's runtime behavior.
 
 For the publication example, the small [executable control fixture](examples/PublicationChecks.swift)
 is appended to the exact Illustrative Owner Example code block when verification is authorized.

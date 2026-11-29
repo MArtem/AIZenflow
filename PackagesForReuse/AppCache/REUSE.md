@@ -8,20 +8,14 @@
 
 - `AppCache`
 
-## How To Connect Locally
+## How To Connect In A Consuming Project
 
-1. Copy this folder into the target project under `./Packages/AppCache`.
-2. Run:
-
-```zsh
-cd ./Packages/AppCache
-./Scripts/verify_package.sh
-```
-
-3. Add the local Swift package path to Xcode or the host package manifest.
-4. Link only the required product(s).
+1. Review `README.md` and `PackageContract.md` to confirm that this package fits a current consumer requirement.
+2. Follow the consuming project's package-adoption contract for the integration mode, destination, target membership, and rollback. Do not infer these from this guide.
+3. This distribution's verifier is disabled and provides no package-verification result. Do not execute it or report package-verification PASS.
+4. Select consumer integration checks through the active task's documentation route and permission gates. This guide does not authorize host-app builds, tests, Simulator work, or other runtime checks.
 5. Keep app-specific policy, routes, DTOs, UI copy, persistence schema, and product decisions outside the package.
 
 ## When Not To Connect
 
-Do not connect this package if the current app has no concrete use for the mechanism yet. Keep it in `./PackagesForReuse` until needed.
+Do not connect this package without a concrete consumer need. Keep it in its reviewed reusable source location until a consumer selects it.

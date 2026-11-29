@@ -1,27 +1,19 @@
-# Reuse Guide — AppAnalyticsNetworkingIntegration
+# AppAnalyticsNetworkingIntegration Reuse Guide
 
-## Package Kind
+## Intended role
 
-`integration-helper`
+Use this optional helper only when the consumer intentionally composes compatible AppNetworking and AppAnalytics revisions and has an approved network-telemetry boundary.
 
-## Products
+## Adoption checks
 
-- `AppAnalyticsNetworkingIntegration`
+1. Confirm the selected revisions' products, targets, dependency constraints, and API compatibility.
+2. Keep both root packages usable without this optional helper.
+3. Ensure telemetry observes network outcomes without changing request execution, retry/backoff, cancellation, authentication refresh, offline replay, or error propagation.
+4. Define a narrow, reviewed allowlist of bounded, non-sensitive metrics; exclude raw errors, bodies, headers, tokens, full URLs and their path/query/fragment, identifiers, and free-form server text by default.
+5. Keep event taxonomy, endpoint classification, consent, sampling, destination, data classification, access, retention, and deletion with the consumer.
+6. Inspect the complete diagnostic path to the analytics sink before relying on privacy or transport-isolation claims.
+7. Use verification only when enabled, safe, and authorized. A disabled verifier is unavailable, not a pass.
 
-## How To Connect Locally
+## When not to adopt
 
-1. Copy this folder into the target project under `./Packages/AppAnalyticsNetworkingIntegration`.
-2. Run:
-
-```zsh
-cd ./Packages/AppAnalyticsNetworkingIntegration
-./Scripts/verify_package.sh
-```
-
-3. Add the local Swift package path to Xcode or the host package manifest.
-4. Link only the required product(s).
-5. Keep app-specific policy, routes, DTOs, UI copy, persistence schema, and product decisions outside the package.
-
-## When Not To Connect
-
-Do not connect this package if the current app has no concrete use for the mechanism yet. Keep it in `./PackagesForReuse` until needed.
+Do not adopt the helper when network telemetry is not required, compatible revisions are unavailable, or product-specific authorization, transport, session, retry, or event policy would need to be embedded in it.

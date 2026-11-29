@@ -2,123 +2,79 @@
 
 ## Summary
 
-Form state, field validation and save/load controller mechanics.
+`AppFormValidation` is intended to provide reusable form-validation and form-state primitives: identifiers, redacted values, local rules, async rule boundaries, snapshots, and a serialized controller.
 
-## Status In This Repository
+## Evidence Boundary
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
-
-## What Problem It Solves
-
-- Avoids putting validation state machines in SwiftUI views.
-- Serializes form state operations across async store calls.
-- Keeps validation codes machine-readable.
-
-## What It Does
-
-- Form field/rule identifiers.
-- Form snapshots and controller.
-- Validation failures and rule execution.
+This documentation states the intended package contract. The current manifest and implementation were not inspected in this documentation-only audit, so exports, platform support, state behavior, and privacy guarantees are unverified for a selected revision. Confirm them against that revision before adopting it.
 
 ## When To Use It
 
-- a form needs reusable validation and state mechanics.
-- validation state must survive async load/update/save operations.
+- A consumer needs shared validation codes and form-state behavior across more than one view or module.
+- Form state crosses asynchronous load, update, save, or validation operations.
 
 ## When Not To Use It
 
-- you only need a single local guard statement.
-- localized copy or product validation policy belongs in the app.
+- A single local guard is sufficient.
+- The policy is product-specific, backend-specific, or expressed as user-facing copy.
+- The consumer expects this package to provide durable persistence or networking; those remain consumer-owned boundaries.
+
+## Intended State And Validation Contract
+
+The contract requires form operations to remain serialized across suspending store calls, snapshot revisions to increase monotonically without overflow, and missing snapshots to remain distinct from missing fields. Async validation results must be tied to the input snapshot they evaluated so an older completion cannot overwrite newer field state. Verify the selected revision implements these guarantees before relying on them.
+
+## Intended Privacy Boundary
+
+Field values and raw identifiers must not appear in descriptions, debug descriptions, or logs. Expose stable machine-readable validation codes rather than product copy. Do not send raw field values to analytics, crash metadata, or support payloads by default. The consumer owns localization, field labels, accessibility wording, privacy policy, and product-specific validation limits.
 
 ## Ownership Boundary
 
-Package owns validation mechanics; host apps own field labels, localized messages, product rules and UI presentation.
+The package is intended to own generic validation and state mechanics. The consuming project owns field definitions, business rules, network-backed checks, durable storage, error presentation, and recovery behavior.
 
-## Products And Targets
+## Intended Products And Targets
 
-- **Library products**: `AppFormValidation`
-- **SwiftPM targets**: `AppFormValidation`
-- **Repository path**: `./PackagesForReuse/AppFormValidation`
+- **Library product**: `AppFormValidation`
+- **SwiftPM target**: `AppFormValidation`
+
+These are intended names. Confirm exact product/target membership and API against the selected revision; this audit does not inspect `Package.swift`.
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The example applies only when the consumer explicitly uses the `PackagesForReuse` / `PackagesInUse` layout and its manifest is under `PackagesInUse`. The path is relative to that manifest. Other consumers must follow their own package-adoption contract.
 
 ```swift
 dependencies: [
     .package(path: "../PackagesForReuse/AppFormValidation")
 ],
 targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppFormValidation"
-        ]
-    )
+    .target(name: "YourTarget", dependencies: ["AppFormValidation"])
 ]
 ```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppFormValidation`.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use remote integration only when the authoritative package catalog records the published repository and supported version policy. This template does not authorize publication or a version choice:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppFormValidation.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppFormValidation"
-        ]
-    )
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ]
 ```
 
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
+## Consumer Integration
 
-## Current TchopApp Source-Only Usage
+Adopt only when selected by the current consumer task. Follow the consumer's package-adoption contract for location, target membership, and project-file workflow. Keep product-specific validation and persistence policy outside the reusable package.
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+## Verification Status
 
-1. Keep the reviewed package in `./PackagesForReuse/AppFormValidation`.
-2. Copy/sync it into `./PackagesInUse/AppFormValidation`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppFormValidation
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Static review on 2026-11-28 of `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and provides no package-verification result. The unreachable fixed scratch cleanup and package-test tail were removed. Do not invoke this revision. Reassess only after a new verifier revision is reviewed and the active task authorizes verification.
 
 ## More Documentation
 
-- `./PackageContract.md`
-- `./REUSE.md`
+- `PackageContract.md` defines intended validation, state, and privacy requirements.
+- `REUSE.md` gives consumer-side adoption guidance.
+- `Sources/AppFormValidation/Documentation.docc/AppFormValidation.md` is the source-owned DocC entry point.
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Follow the canonical package-documentation standard and authoritative reusable package catalog. Record consumer adoption in that project's documentation according to its package-adoption contract.

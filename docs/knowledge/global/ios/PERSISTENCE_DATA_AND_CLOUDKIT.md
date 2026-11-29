@@ -172,11 +172,14 @@ keep original fixture bytes immutable and operate only on approved owned copies.
    processes/contexts finish. Record unsupported upgrade paths as gaps, never PASS.
 
 The small [FileMigrationProbe.py](examples/FileMigrationProbe.py) illustrates this process boundary
-with a deliberately simple versioned JSON format and real files. Run seed, migrate and verify in
-separate processes; compare source/previous-target hashes after injected pre-replace failure and
-malformed input. It is not SwiftData/CoreData/CloudKit code, an app migration implementation, a
-production atomic-durability guarantee or coverage of every shipped schema. Actual adoption still
-requires the real store, ModelContainer/SchemaMigrationPlan or Core Data mapping, relationships and
-framework error paths under the project's permissions.
+with a deliberately simple versioned JSON format and real files. Its fixture root must be a strict
+child of `Path.home()/.zenflow/WorktreeScratch/FileMigrationProbe`; initial validation rejects existing
+symlinked path components before fixture data is read or written, but is not race-resistant against
+concurrent path replacement. Run seed, migrate and verify in separate processes;
+compare source/previous-target hashes after injected pre-replace failure and malformed input. It is
+not SwiftData/CoreData/CloudKit code, an app migration implementation, a production atomic-durability
+guarantee or coverage of every shipped schema. Actual adoption still requires the real store,
+ModelContainer/SchemaMigrationPlan or Core Data mapping, relationships and framework error paths
+under the project's permissions.
 
 Primary framework contract: [SchemaMigrationPlan](https://developer.apple.com/documentation/swiftdata/schemamigrationplan).

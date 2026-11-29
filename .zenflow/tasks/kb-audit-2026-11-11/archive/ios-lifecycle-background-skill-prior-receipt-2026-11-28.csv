@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/local-ios-skills/ios-lifecycle-background/SKILL.md,tracked,text-utf8,.md,1373,00ea428d19472b43e081ee2078a7fd9265ebfa585a1ab6aece39db95dfc96374,19,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

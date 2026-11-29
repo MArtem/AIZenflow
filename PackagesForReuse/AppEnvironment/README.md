@@ -2,123 +2,82 @@
 
 ## Summary
 
-Environment/runtime provider for app mode, configuration source and build/runtime context.
+`AppEnvironment` is intended to provide a reusable snapshot of allowlisted build, runtime, and locale context. It is a mechanism package, not an app configuration system, feature-flag system, session manager, or networking environment router.
 
-## Status In This Repository
+## Evidence Boundary
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+This documentation states the intended package contract. The current package manifest and implementation were not inspected in this documentation-only audit, so exports, platform availability, and implemented behavior are unverified. Confirm them against the selected package revision before adopting it.
 
-## What Problem It Solves
+## Intended Package Surface
 
-- Avoids scattered environment checks.
-- Makes dev/staging/production decisions explicit.
-- Keeps environment injection testable.
-
-## What It Does
-
-- Environment snapshot/provider contracts.
-- Default provider helpers.
-- Sendable date/runtime injection surfaces.
+The intended surface includes environment/build classification, allowlisted build information, generic runtime flags, locale context, a composed snapshot, and provider protocols. Verify exact names and availability in the selected revision.
 
 ## When To Use It
 
-- the app has multiple environments or runtime modes.
-- configuration and networking need one environment source.
+- A consumer needs a consistent, injectable snapshot of generic environment/runtime context.
+- Several consumer modules need the same allowlisted build or locale values.
 
 ## When Not To Use It
 
-- environment can be a compile-time constant only.
-- you need product behavior fallback; keep policy in the app.
+- A consumer expects this package to choose API base URLs, feature flags, secrets, sessions, networking routes, or product-specific fallback behavior.
+- Environment is a compile-time constant and a runtime abstraction would add no value.
+
+## Intended Privacy Boundary
+
+The contract limits `AppEnvironmentSnapshot` to explicitly allowlisted fields. It prohibits exposing or storing the full process environment, process arguments, bundle information dictionary, credentials, tokens, cookies, backend secrets, or raw diagnostic dumps. Verify the selected revision enforces these limits before relying on them.
 
 ## Ownership Boundary
 
-Package owns environment mechanics; host apps own environment definitions, secrets, URLs and release policy.
+The package is intended to own generic snapshot and provider mechanics. The consuming project owns environment names and definitions, URLs, secrets, entitlements, release policy, product behavior, and any mapping to networking, analytics, diagnostics, or configuration systems.
 
-## Products And Targets
+## Intended Products And Targets
 
-- **Library products**: `AppEnvironment`
-- **SwiftPM targets**: `AppEnvironment`
-- **Repository path**: `./PackagesForReuse/AppEnvironment`
+- **Library product**: `AppEnvironment`
+- **SwiftPM target**: `AppEnvironment`
+
+Confirm exact product and target membership against the selected package revision; this audit does not inspect `Package.swift`.
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The example applies only when the consumer explicitly uses the `PackagesForReuse` / `PackagesInUse` layout and its `Package.swift` is under `PackagesInUse`. The path is relative to that manifest. Other consumers must follow their own package-adoption contract.
 
 ```swift
 dependencies: [
     .package(path: "../PackagesForReuse/AppEnvironment")
 ],
 targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppEnvironment"
-        ]
-    )
+    .target(name: "YourTarget", dependencies: ["AppEnvironment"])
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppEnvironment`.
+For Xcode, select the location recorded by the consumer's current package-adoption contract.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use remote integration only when the authoritative package catalog records the published repository and supported version policy. This example is a template, not authorization to publish or choose a version:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppEnvironment.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppEnvironment"
-        ]
-    )
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ]
 ```
 
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
+SwiftPM expects `Package.swift` at the consumed repository root; it does not resolve an arbitrary package subfolder automatically.
 
-## Current TchopApp Source-Only Usage
+## Consumer Integration
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+Adopt the package only when the current consumer task selects it. Follow that project's package-adoption contract for location, target membership, and project-file changes. Presence in a reusable vault does not establish adoption.
 
-1. Keep the reviewed package in `./PackagesForReuse/AppEnvironment`.
-2. Copy/sync it into `./PackagesInUse/AppEnvironment`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+## Verification Status
 
-## Basic Usage
-
-```swift
-import AppEnvironment
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and provides no package-verification result. The unreachable fixed-path scratch cleanup and test/build tail were removed. Do not invoke this revision. Reassess only after a new verifier revision is reviewed and the active task authorizes verification.
 
 ## More Documentation
 
-- `./PackageContract.md`
-- `./Docs/README.md`
+- `PackageContract.md` records intended ownership and safety requirements.
+- `REUSE.md` describes the consumer-side adoption boundary.
+- `Sources/AppEnvironment/Documentation.docc/AppEnvironment.md` is the source-owned DocC entry point.
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Follow the canonical package-documentation standard and authoritative package catalog. Record consumer adoption in that project's documentation according to its package-adoption contract.

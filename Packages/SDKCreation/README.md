@@ -1,8 +1,8 @@
 # App Infrastructure SDK — Iteration 00
 
-This archive is the **baseline standard** for building a large set of app-independent iOS infrastructure packages.
+This archive records the **Iteration 00 baseline standard** for building app-independent iOS infrastructure packages.
 
-Iteration 00 created the reusable **package template, rules, policies, verification scripts, and roadmap** that every future package must follow. The current repository has since adopted production runtime packages through `./PackagesForReuse/AppConnectivity`.
+Iteration 00 created the reusable **package template, rules, policies, verification scripts, and roadmap** for that SDK workstream. The original SDK repository later adopted production runtime packages; that repository history does not establish a consumer's current package inventory or adoption state.
 
 ## Goal
 
@@ -33,17 +33,28 @@ InfrastructureSDK_Iteration00/
 
 For every new package:
 
-1. Copy `Templates/PackageTemplate`.
-2. Replace all `{{PackageName}}` placeholders.
+1. Use `Scripts/create_package_from_template.sh <PackageName> <OutputDirectory>` to copy the scaffold and substitute its placeholders. The name must be an accepted ASCII Swift identifier, the destination must not already exist, and the output directory must be outside the source template.
+2. If the generator is not suitable, manually copy `Templates/PackageTemplate` and replace its `{{PackageName}}` placeholders.
 3. Fill in `PackageContract.md` before writing implementation.
-4. Define risk-based verification; create or run tests only when currently authorized, and report missing evidence as a remaining risk.
-5. Run `Scripts/verify_package_structure.sh <PackagePath>`.
-6. Generated `Scripts/verify_package.sh` and the aggregate verifier and archive normalizer currently fail closed. Do not claim verification until a safe workflow is separately authorized and actually run; previously generated scripts may retain unsafe behavior.
-7. If the package needs cross-package integration, create an optional helper using `Templates/IntegrationHelperTemplate`.
+4. Define risk-based verification before calling the package source-verified; fixed test-count quotas are not a completion rule.
+5. Use the structural checker only after confirming that the current task authorizes execution and that the current script revision is safe; a structural result does not establish source behavior.
+6. Current release guidance marks the generated `Scripts/verify_package.sh` lane unavailable because the previous template could remove package-local state and use an uncontrolled temporary directory. Do not claim verification until an ownership-safe workflow is reviewed, authorized, and actually run.
+7. Current release guidance also marks `Scripts/verify_all_packages.sh` and `Scripts/normalize_archive.sh` unavailable pending safe replacements. Previously generated package scripts may retain unsafe behavior; do not execute them without separate review.
+8. If generation fails after creating its destination, the script reports and retains the incomplete output. Inspect it before retrying.
+9. If the package needs cross-package integration, create an optional helper using `Templates/IntegrationHelperTemplate`.
+
+The creation scripts omit test targets and test source files by default. Add the explicit
+`--with-tests` option only when the current task authorizes test creation:
+
+```text
+Scripts/create_package_from_template.sh <PackageName> <OutputDirectory> [--with-tests]
+Scripts/create_integration_helper_from_template.sh <HelperName> <OutputDirectory> [--with-tests]
+```
 
 ## Current roadmap
 
-The planned SDK contains 50 package iterations plus final hardening. See:
+The archive contains a historical 50-iteration roadmap plus final hardening. It is reference data,
+not an automatic commitment to build the next numbered package. See:
 
 ```text
 Catalog/SDK_PACKAGE_ROADMAP_50.md
@@ -52,72 +63,80 @@ Catalog/SDK_PACKAGE_ROADMAP_50.md
 ## Status
 
 ```text
-Iteration: 00
-Status: SDK standard/template created
-Production packages added in this baseline: 5
-Latest production package: AppConnectivity
-Next planned iteration: AppPermissions or another user-approved infrastructure package
+Iteration: 00 (historical snapshot)
+Status: SDK standard/template created (Iteration 00 record)
+Package inventory: 40 reusable roots and 5 integration helpers (historical Iteration 00 snapshot; not a current inventory)
+Adoption status: owned by the consuming app; this reusable baseline does not claim active targets
+Package identity: source revision/content hash or published tag/version must be recorded per adoption
 ```
 
 
 ## source-app adaptation note
 
-This baseline was adopted from `InfrastructureSDK_Iteration00.zip` and hardened to match the current repository contract:
+The Iteration 00 source archive was later adapted. These notes record changes to that SDK baseline; they do not prove current script or package behavior:
 
 - DocC lives under `Sources/<Module>/Documentation.docc/` so docs travel with the source target.
-- Template verification uses temporary or externally supplied SwiftPM build paths and cleans package-local generated state.
-- Creation scripts validate Swift identifier names before writing files.
-- Structure verification checks target folders, source DocC, unresolved placeholders, sibling dependencies, unsafe flags, and archive hygiene.
+- Historical source-app adaptation notes described explicit output/build/cache roots and package-local cleanup. That verifier design was later disabled because path ownership and containment were not proven. This historical note is not safety evidence: current policy marks verifier templates unavailable, and generated copies must not be executed until an ownership-safe replacement has been authorized and scenario-verified.
+- Instructional examples never authorize a permission-sensitive command; the caller records skipped/denied/unavailable execution.
+- The iteration report stated that creation scripts validated Swift identifier names before writing files; verify the current generator revision before relying on this behavior.
+- The intended structure-check scope included target folders, source DocC, unresolved placeholders, sibling dependencies, unsafe flags, and archive hygiene; this does not prove current verifier behavior.
 
 
 ## Multi-target note
 
-Multi-target packages are allowed when the targets are inside the same package folder and remain app-independent. The standalone verifier requires at least one source target, at least one test target, and source-owned DocC, but it does not require every package to have exactly one target named after the package.
+Multi-target packages are allowed when the targets are inside the same package folder and remain app-independent. The documented structural-check contract requires at least one source target and source-owned DocC; tests are optional and require explicit authorization. It does not require every package to have exactly one target named after the package.
+
+## Historical adoption notes
+
+The following entries record changes reported during earlier iterations. They are not current
+package inventory, source behavior, test coverage, or verifier evidence. Check the consuming
+repository's current package revision and obtain authorized, current verification before making
+present-tense claims.
 
 ## Iteration 01 note
 
-`./PackagesForReuse/AppSecureStorage` was adopted as the secure-storage runtime package after additional local hardening:
+AppSecureStorage was recorded as the secure-storage runtime package after additional hardening in that iteration:
 
-- Keychain writes now prefer an in-place update for existing values and reserve delete/add for synchronizable-scope changes.
-- Package verification fails if compiler warnings are emitted.
-- The package is indexed in the active package inventory and root package verification scripts.
+- The iteration report described in-place updates for existing Keychain values and delete/add for synchronizable-scope changes.
+- At that iteration, package verification was configured to fail if compiler warnings were emitted; this does not establish current verifier behavior.
+- The package was indexed in that iteration's package inventory and root verification scripts.
 
 ## Iteration 03 note
 
-`./PackagesForReuse/AppFeatureFlags` was adopted as the feature-flag runtime package after additional local hardening:
+AppFeatureFlags was recorded as the feature-flag runtime package after additional hardening in that iteration:
 
-- Snapshot validation rejects empty keys, dictionary/payload key mismatch, and invalid rollout percentages.
+- At that iteration, snapshot validation was reported to reject empty keys, dictionary/payload key mismatch, and invalid rollout percentages.
 - UserDefaults-backed snapshot and override stores were added so the package is useful without a sibling configuration package.
-- Package verification fails if compiler warnings are emitted.
-- The package is indexed in the active package inventory and root package verification scripts.
+- At that iteration, package verification was configured to fail if compiler warnings were emitted; this does not establish current verifier behavior.
+- The package was indexed in that iteration's package inventory and root verification scripts.
 
 ## Iteration 04 note
 
-`./PackagesForReuse/AppLogging` was adopted as the structured logging package after additional local hardening:
+AppLogging was recorded as the structured logging package after additional hardening in that iteration:
 
-- Swift tools version was normalized to 5.9 for consistency with the current standalone package baseline while keeping strict-concurrency verification in scripts.
-- Package verification fails if compiler warnings are emitted.
-- Documentation now clarifies that `NoopLogger` is the safe default, `MemoryLogger` is primarily for tests/local diagnostics, and public messages require explicit host-app privacy classification.
-- The package is indexed in the active package inventory and root package verification scripts.
+- Swift tools version was normalized to 5.9 for consistency with the standalone-package baseline then in effect while keeping strict-concurrency verification in scripts.
+- At that iteration, package verification was configured to fail if compiler warnings were emitted; this does not establish current verifier behavior.
+- Documentation was updated in that iteration to describe `NoopLogger` as the safe default, `MemoryLogger` as primarily for tests/local diagnostics, and public messages as requiring explicit host-app privacy classification.
+- The package was indexed in that iteration's package inventory and root verification scripts.
 
 ## Iteration 05 note
 
-`./PackagesForReuse/AppObservability` was adopted as the observability package after additional local hardening:
+AppObservability was recorded as the observability package after additional hardening in that iteration:
 
-- Swift tools version was normalized to 5.9 for consistency with the current standalone package baseline while keeping strict-concurrency verification in scripts.
-- URL redaction now removes query/fragment data from absolute URLs, relative paths, and scheme-less URL strings.
-- `measure(...)` records `CancellationError` as `.cancelled`.
-- `ObservabilitySpan.end(...)` is single-shot so duplicate end calls do not emit duplicate events.
-- Package verification fails if compiler warnings are emitted and must not create package-local SwiftPM artifacts.
-- Documentation now clarifies privacy, cancellation, span lifecycle, and caller-owned correlation policy.
-- The package is indexed in the active package inventory and root package verification scripts.
+- Swift tools version was normalized to 5.9 for consistency with the standalone-package baseline then in effect while keeping strict-concurrency verification in scripts.
+- At that iteration, URL redaction was reported to remove query/fragment data from absolute URLs, relative paths, and scheme-less URL strings.
+- At that iteration, `measure(...)` was reported to record `CancellationError` as `.cancelled`.
+- At that iteration, `ObservabilitySpan.end(...)` was reported as single-shot to avoid duplicate events.
+- At that iteration, package verification was configured to fail on compiler warnings and avoid package-local SwiftPM artifacts; this does not establish current verifier behavior.
+- Documentation was updated in that iteration to clarify privacy, cancellation, span lifecycle, and caller-owned correlation policy.
+- The package was indexed in that iteration's package inventory and root verification scripts.
 
 ## Iteration 06 note
 
-`./PackagesForReuse/AppConnectivity` was adopted as the connectivity package after additional local hardening:
+AppConnectivity was recorded as the connectivity package after additional hardening in that iteration:
 
-- Swift tools version was normalized to 5.9 for consistency with the current standalone package baseline while keeping strict-concurrency verification in scripts.
-- Native `NetworkPathConnectivityMonitor.start()` is idempotent while active and `stop()` is documented as terminal because `NWPathMonitor` cancellation is terminal.
-- Package-owned tests cover native monitor start/stop idempotency on Apple platforms, manual/static monitors, transition streams, waiter behavior, cost policy, and privacy-safe diagnostics.
-- Package verification fails if compiler warnings are emitted and must not create package-local SwiftPM artifacts.
-- The package is indexed in the active package inventory and root package verification scripts.
+- Swift tools version was normalized to 5.9 for consistency with the standalone-package baseline then in effect while keeping strict-concurrency verification in scripts.
+- At that iteration, `NetworkPathConnectivityMonitor.start()` was reported as idempotent while active and `stop()` as terminal because `NWPathMonitor` cancellation is terminal; this does not establish current API behavior.
+- Tests at that iteration reportedly covered native monitor start/stop idempotency on Apple platforms, manual/static monitors, transition streams, waiter behavior, cost policy, and privacy-safe diagnostics; this does not establish current test coverage.
+- At that iteration, package verification was configured to fail on compiler warnings and avoid package-local SwiftPM artifacts; this does not establish current verifier behavior.
+- The package was indexed in that iteration's package inventory and root verification scripts.

@@ -1,12 +1,12 @@
 # Production Review Completeness Prompt
 
-Use this prompt when the user says **ревью**, **review**, **code review**, **аудит**, or asks whether a feature/fix is production-ready.
+Use this prompt only when the user explicitly requests a broad production-readiness review of app code or a cross-cutting review across production domains. A scoped code review, documentation/KB audit, or tooling review stays within its approved scope and task route; this prompt does not expand that scope.
 
 ```markdown
-Проведи production-grade review без узкого фокуса.
+Проведи production-grade review в пределах явно утверждённого broad-review scope. Не расширяй ограниченную проверку на несвязанные домены.
 
 Обязательные условия:
-- не ограничивайся текущим багом;
+- если пользователь явно утвердил широкий production review, проверь связанные production-риск-классы; иначе следуй текущему task scope;
 - проверь UI structure, lazy rendering, hot path, state invalidation, data identity, persistence, networking/sync, concurrency, memory/cache/media, navigation side effects, security/privacy, failure states, and verification gaps;
 - отдельно проверь, нет ли opaque wrapper между lazy container и repeated rows;
 - отдельно проверь, нет ли sync media/file/db/network work в SwiftUI body или repeated row render path;
@@ -20,15 +20,10 @@ Use this prompt when the user says **ревью**, **review**, **code review**, 
 ```
 
 ## Required Inputs
-Before review, read:
-
-1. `./docs/README.md`
-2. `./docs/CURRENT_USER_OVERRIDES.md`
-3. `./docs/AGENT_RULES.md`
-4. `./docs/PRODUCTION_REVIEW_COMPLETENESS_GATE.md`
-5. `./docs/PRODUCTION_CODE_REVIEW_CHECKLIST.md`
-6. `./docs/PRODUCTION_QUALITY_GATES.md`
-7. Relevant task/skill docs for the touched area.
+Start with the active bootstrap and task-type router. Read the router-selected Level 0 and
+task-relevant rules, prompts, and skills; include production review gates only when the approved
+scope actually calls for them. Current user instructions and applicable project/task overlays
+remain higher priority than this prompt.
 
 ## Output Contract
 Return:

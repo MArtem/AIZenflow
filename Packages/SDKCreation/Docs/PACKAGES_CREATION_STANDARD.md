@@ -28,7 +28,7 @@ app-specific flags
 Product-specific analytics domains
 ```
 
-## Required root package structure
+## Root package structure
 
 Every package must follow this shape:
 
@@ -39,8 +39,8 @@ PackageName/
 ├── PackageContract.md
 ├── Sources/
 │   └── PackageName/
-├── Tests/
-│   └── PackageNameTests/
+├── Tests/                         # only when test creation is explicitly authorized
+│   └── PackageNameTests/          # generated with --with-tests
 ├── Sources/<Module>/Documentation.docc/
 │   └── PackageName.docc/
 └── Scripts/

@@ -6,18 +6,20 @@
 
 ## Overview
 
-Generic sync entity, mutation, scheduler, conflict, and transport contracts.
+This module area concerns framework-neutral synchronization contracts and orchestration. Confirm the exact products, APIs, dependencies, and behavior in the selected source revision.
 
 ## Ownership
 
-`AppSyncCore` is reusable infrastructure. It must expose mechanisms and stable contracts, not app-specific product decisions.
+The consuming domain owns the local source of truth, entity and DTO mapping, backend semantics, authorization, conflict policy, retry and recovery, persistence schema, and user-visible decisions. A reusable core must not silently take over product-specific policy.
 
-## Boundary Rules
+## Durable mutation boundary
 
-- Feature-specific local/remote stores provide concrete persistence and DTO mapping.
-- UI-observable status storage belongs to `AppSyncObservation`; `AppSyncCore` exposes only the framework-neutral
-  `SyncStatusReporting` contract.
+For offline-capable mutations, define stable operation identity, deduplication, retry, failure, and conflict semantics. Persist the local change and its outbound operation atomically when possible; otherwise specify a recoverable protocol for every interruption boundary. Preserve pending deletes until remote acknowledgment, and make cursor advancement recoverable. Network reachability does not establish request success.
 
-## Testing
+## Observation boundary
 
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+If the selected revision provides a status-reporting contract, keep it framework-neutral in the core. UI-facing storage and presentation belong in a separate observation boundary. Reported status must not replace the authoritative local data or become an authorization decision.
+
+## Verification
+
+Review the exact revision and enabled verifier before relying on any contract. A disabled verifier is unavailable, not a pass. Where authorized, cover replay, interruption, partial failure, cursor behavior, conflict handling, and status consistency.

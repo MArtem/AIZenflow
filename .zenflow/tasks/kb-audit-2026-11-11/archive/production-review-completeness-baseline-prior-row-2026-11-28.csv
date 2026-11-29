@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/docs/agent-prompts/production-review-completeness.md,tracked,text-utf8,.md,2632,e96981a6c299e97c6f762aa23afbba443048445ccbd5096d845eaa975e1e2f85,36,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

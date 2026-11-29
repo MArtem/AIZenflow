@@ -42,7 +42,7 @@ evidence is not a normal PASS.
 | Network/API | Error taxonomy, retry/cancel/idempotency |
 | Offline/sync | Pending/conflict/replay semantics |
 | Security/privacy | Secrets, PII, logs, permissions, privacy manifest |
-| Accessibility | VoiceOver, Dynamic Type, contrast, focus, controls |
+| Accessibility | Review accessible semantics, labels, Dynamic Type, contrast, focus, and controls; follow current verification overrides. Any excluded iPad, physical-device, or actual VoiceOver checks are `OMITTED_BY_USER`, never PASS. |
 | Localization | All visible strings, formatters, RTL/length expansion |
 | Lifecycle/platform | Launch, background, scene, push, widgets/extensions |
 | Observability | Crash/log/analytics/performance signals |

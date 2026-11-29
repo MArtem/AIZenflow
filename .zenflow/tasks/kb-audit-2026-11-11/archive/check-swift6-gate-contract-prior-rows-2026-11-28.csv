@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+KBN,f7f1949e6b3c3b1372a7c9bf24eb1a20d429821d,scripts/check_swift6_gate_contract.py,tracked,text-utf8,.py,8274,b54116607c17918cb068c9c62225da8d7293c821f42cb78a04d828c4cf3e356b,204,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

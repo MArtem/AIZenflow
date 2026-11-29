@@ -1,6 +1,6 @@
 ---
 name: ios-performance-profiler
-description: Profile, benchmark, audit, monitor, diagnose, or improve runtime performance of any iOS app, target, feature, screen, module, or bounded data set. Map real journeys, choose authorized measurements, attribute signals to code, fix within scope, and re-profile comparably. Trigger on “profile”; not an ordinary review without a performance or runtime-evidence question.
+description: Profile, benchmark, audit, monitor, diagnose, or improve runtime performance of any iOS app, target, feature, screen, module, or bounded data set. Map real journeys, choose authorized measurements, attribute signals to code, fix within scope, and re-profile comparably. Trigger when performance profiling, measurement, or runtime-performance evidence is in scope. Do not activate for unrelated “profile” wording (such as an account/profile screen) or an ordinary source review without a performance question.
 ---
 
 # iOS Performance Profiler
@@ -21,8 +21,10 @@ gaps; it does not promise exhaustive combinations or that every issue was found.
 - Resolve project/target, feature and data bounds, environment, time window, deliverable, and
   exclusions from the request and task docs. Ask only when missing facts change safety, ownership,
   coverage, or conclusions.
-- Load the active bootstrap/router, task plan/handoff, project route, evidence rules, and relevant
-  specialist skills. Apply current model routing before material work.
+- Follow active global bootstrap/router startup: read the mandatory Level 0 set once, then load
+  only task-relevant routes. Read the current task plan/handoff when present, the applicable
+  project route and evidence rules, and relevant specialist skills. Apply current model routing
+  before material work.
 - Distinguish planning, authorized review of existing artifacts, and new capture; existing evidence
   does not grant permission for new execution. If capture is unauthorized, return the plan/evidence gaps,
   not a claim that runtime profiling occurred.

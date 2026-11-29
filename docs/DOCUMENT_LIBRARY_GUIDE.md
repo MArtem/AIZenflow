@@ -32,10 +32,10 @@ After startup, read only the docs needed for the actual task scope:
   `./docs/UI_PIXEL_PERFECT_WORKFLOW.md` and `./docs/DESIGN_SYSTEM_GOVERNANCE.md`. Load
   `./docs/agent-prompts/figma-mcp-swiftui-implementation.md` only for the router's explicit
   deep-reference triggers.
-- Saved Codex App prompts: `./docs/saved-prompts/README.md`
+- Saved Codex App prompts: this user/worktree-local collection is excluded from baseline transfer. Use it only when the current environment explicitly provides an authorized collection; do not require `./docs/saved-prompts/README.md` in a new project.
 - Full canonical inventory: `/Users/Artem/.zenflow/worktrees/documentation-vault/MANIFEST.md`
 - iOS production standards: route through `./docs/IOS_AGENT_PROMPT_ROUTER.md`
-- Package/source-only mode: `./docs/PACKAGE_USAGE_SOURCE_ONLY.md`, `./PackagesInUse/README.md`, `./PackagesForReuse/README.md`
+- Package integration: the selected package contract and current consumer-project integration rule. Resolve paths from the project inventory/task route; do not assume a particular package directory or require an app overlay when none is selected.
 
 ## Central Library Areas
 - `/Users/Artem/.zenflow/worktrees/documentation-vault/reusable/`: reusable non-app-specific docs, prompts, skills, templates, package docs, architecture cases, package/manager docs, reusable scripts, and app-neutral knowledge.
@@ -64,13 +64,14 @@ Default to the smallest sufficient document set:
   on an unversioned hidden summary across tasks or reuse one app's cached decisions in another app.
 
 ## Machine-Readable Operations
-- Resolve exact ordered routes with `./scripts/resolve_docs_route.py <route> [<route> ...]`.
-- Measure route words/bytes, overlap, budgets, and reachability with `./scripts/report_documentation_context_cost.py`.
-- Compare canonical exact mirrors and allowed local overlays with `./scripts/check_reusable_baseline_drift.py --canonical-root <baseline-root>`.
+- In worktrees where the baseline policy installs the routing tools, resolve exact ordered routes with `./scripts/resolve_docs_route.py <route> [<route> ...]`.
+- In those worktrees, measure route words/bytes, overlap, budgets, and reachability with `./scripts/report_documentation_context_cost.py`.
+- In those worktrees, compare canonical exact mirrors and allowed local overlays with `./scripts/check_reusable_baseline_drift.py --canonical-root <baseline-root>`.
   It is read-only and emits the canonical baseline revision; record that value (or `unknown`) in
   the PR receipt rather than claiming an unrecorded baseline is current.
 - From the canonical checkout, verify inventory freshness with `python3 scripts/generate_manifest.py --check`; use `--write` only after intentional repository changes.
-- These tools are read-only. They report missing, stale, unexpected, or unclassified files and never synchronize automatically.
+- The route resolver and baseline-drift checker are read-only; they report route or mirror findings and never synchronize files automatically. Before running the context-cost reporter, follow its current tool contract; this guide does not assert its side-effect behavior.
+- `generate_manifest.py --check` only checks freshness. `--write` deliberately updates only `MANIFEST.md` and `MANIFEST_SUMMARY.md`; it does not copy, move, or delete documentation content.
 
 ## Consistency Rule
 When a durable reusable doc/rule/prompt/skill/template changes:
@@ -78,7 +79,7 @@ When a durable reusable doc/rule/prompt/skill/template changes:
 1. update its canonical source under `documentation-vault/reusable/`;
 2. refresh any governed distribution mirror under `reusable/baseline/`;
 3. update the routed index only when discoverability or loading changes;
-4. run docs/vault static checks and mirror/drift validation;
+4. run the required static checks for the affected docs and mirrors, limited by the active task's scope and permissions;
 5. commit and push the canonical repository to `MArtem/AIZenflowDocumentation`.
 
 When an app-specific rule, plan, ADR, exception, prompt, skill, or history changes, update only the matching `documentation-vault/apps/<AppName>/` area.

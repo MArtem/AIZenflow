@@ -18,18 +18,19 @@ This is a neutral app-infrastructure namespace, not a product namespace.
 Avoid:
 
 ```text
-TchopNews
-TchopProfile
+ProductAppNews
+ProductAppProfile
 FeedCardManager
 ProfileRouter
 ```
 
 inside reusable root packages.
 
-Product-specific packages must be clearly marked:
+Product-specific packages belong under the consuming app boundary. If a legacy product package
+must be mirrored for provenance, mark it app-scoped and non-authoritative:
 
 ```text
-TchopProductLocalizationResources
+ProductAppLocalizationResources
 ```
 
 ## Type names
@@ -49,7 +50,7 @@ Avoid app-specific names:
 ```swift
 NewsAnalyticsEvent
 ProfileFeatureFlag
-TchopUserSession
+ProductAppUserSession
 ```
 
 ## Integration helpers

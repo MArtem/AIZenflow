@@ -52,7 +52,7 @@ A change or app version is production-ready only when:
 - Privacy manifests and Info.plist usage descriptions are accurate.
 
 ### Accessibility And Localization
-- VoiceOver, Dynamic Type, contrast, focus order, and hit targets are checked for user-facing UI.
+- Review accessibility semantics, Dynamic Type, contrast, focus order, and hit targets using only checks allowed by current user/project overrides. Do not request excluded iPad, physical-device, or actual VoiceOver checks; record excluded evidence as `OMITTED_BY_USER`, never PASS.
 - User-facing strings are localized.
 - Layout tolerates longer text and larger text sizes.
 

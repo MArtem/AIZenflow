@@ -1,84 +1,37 @@
 # AppPagination Package Contract
 
-## Purpose
+This document describes intended reusable boundaries; it is not a verified package API. Inspect the manifest and selected revision before relying on public APIs, cursor/offset semantics, merge behavior, concurrency, persistence, or failure guarantees.
 
-`AppPagination` provides app-independent pagination primitives and coordination boundaries for Swift applications.
+## Intended role
 
-It owns only pagination mechanics:
+AppPagination is intended to provide reusable pagination values and coordination mechanics. It does not own backend endpoint semantics, DTO mapping, request execution, persistence durability, or user-visible loading and error behavior.
 
-- safe pagination collection identifiers;
-- safe cursor values;
-- page size and index validation;
-- cursor, offset, and page-number request positions;
-- pagination load planning;
-- page/state merge behavior;
-- an in-memory state store;
-- an actor-based paginator boundary.
+## Consumer-owned query and state policy
 
-## Standalone rules
+The consumer owns the meaning and identity of a paginated query, including account/session, filters, sort order, and endpoint parameters. Keep page state scoped to that full query identity. When the query changes or refresh begins, ensure an older in-flight result cannot overwrite newer state.
 
-This package must remain single-folder standalone:
+The consumer also owns deduplication and merge policy where records can change between pages, how missing/expired cursors are recovered, whether previous-page navigation is available, how totals are interpreted, retry/authentication policy, durable storage, and UI recovery. Do not infer an exact backward anchor or ordering guarantee from a generic pagination value.
 
-1. No `.package(path: "../...")` dependencies.
-2. No `.package(url:)` dependencies.
-3. No imports of sibling SDK packages.
-4. No app-specific or product-specific entities.
-5. No feed/news/profile/Tchop-specific logic.
-6. All sources, tests, docs, scripts, and fixtures must stay inside `AppPagination/`.
-7. Multi-target structure is allowed only inside this package folder.
-8. Cross-package integrations must live outside this root package.
+## Cursor, offset, and request safety
+
+Treat cursors and collection identifiers as opaque, untrusted values. Validate supported size/index bounds before requesting. For cursor paging, verify that a response advances in the requested direction; repeated or cyclic cursors can otherwise create unbounded requests. Do not invent progress when the backend supplies no next/previous position.
+
+Before relying on a selected revision, inspect page transitions, refresh behavior, state merge, duplicate handling, empty-page behavior, concurrent requests, cancellation, and stale-result rejection. A cancelled request may already have completed remotely.
+
+## Failure and resource boundaries
+
+Failures from loading, merge, or persistence must not leave a consumer's visible loading state stuck. Preserve the original failure if cleanup also fails, and map transport/persistence failures to consumer-owned recovery behavior.
+
+Bound page size, item count, cursor/identifier length, in-flight requests, and stored pagination state for the product's workload. Pagination primitives do not imply durable persistence or permission to log backend data.
 
 ## Privacy and diagnostics
 
-Pagination collection identifiers and cursors may represent backend identifiers. Public textual descriptions must not expose their values.
+Collection IDs, cursors, query filters, page contents, and backend responses may contain sensitive or high-cardinality data. Do not put raw values into descriptions, logs, analytics, or exports. Use only reviewed, allowlisted diagnostic fields and classify/redact before every sink.
 
-The package must not log or emit:
+## Package layout and verification
 
-- collection identifier values;
-- cursor values;
-- backend response text;
-- request payloads;
-- file paths;
-- application-specific user identifiers.
+Any standalone/dependency-free or DocC layout statement is an intended package constraint and must be checked against the exact revision; it is not evidence that the current folder has that structure.
 
-## Async and execution boundaries
+Verifier availability and behavior depend on the selected revision. This contract is not a verification receipt. Select permitted checks through the active task route and permission gates, then record results against the exact package revision and target.
 
-`AppPagination` does not perform networking, database work, file-system work, or logging by itself.
-
-Async work happens through explicit host-provided boundaries:
-
-- `PaginationPageLoader` for loading pages;
-- `PaginationStateStore` for state persistence.
-
-The default `InMemoryPaginationStateStore` is actor-isolated and contains no hidden blocking I/O.
-
-`AppPaginator` must not leave `isLoading == true` after a loader, merge, or final save failure. It should best-effort restore a non-loading state before rethrowing the original failure.
-
-Cursor pagination responses must prove forward/backward cursor progress. Returning the same cursor that was used for the request is invalid because it can create an infinite pagination loop.
-
-Offset and page-number previous-loading support is intentionally conservative. Exact backward anchors after arbitrary refresh positions are host policy and should not be guessed by the root package.
-
-## DocC ownership
-
-DocC must stay source-owned:
-
-```text
-Sources/AppPagination/Documentation.docc/AppPagination.md
-```
-
-Root-level `.docc` bundles are not allowed.
-
-## Verifier scratch path
-
-`Scripts/verify_package.sh` must use a worktree-local scratch path outside the package folder:
-
-```bash
-WORKTREE_DIR="$(cd "${PACKAGE_DIR}/.." && pwd)"
-SCRATCH_ROOT="${WORKTREE_DIR}/WorktreeScratch/${PACKAGE_NAME}"
-```
-
-The verifier must not use `/tmp`, `${TMPDIR}`, `TMPDIR`, or any external scratch path.
-
-The verifier must clean its scratch path and must not leave `.build`, `.swiftpm`, `Package.resolved`, `.DS_Store`, `__MACOSX`, or `xcuserdata` inside the package folder.
-
-The verifier must fail when SwiftPM emits `warning:` or `error:` output.
+Any future verifier must use a fresh uniquely owned scratch path, refuse to reuse existing state, and remove only the exact path it created after verifying containment and ownership. A future verifier requires review and explicit authorization in the active task.

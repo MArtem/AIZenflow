@@ -1,10 +1,14 @@
 # Iteration 15 Report — AppUploads
 
-## Built
+> **Historical record only.** This report preserves the design and implementation claims recorded during Iteration 15. It is not a current API inventory, implementation review, adoption instruction, or verification result. The statements below were not revalidated against package source in this Knowledge Base audit. No current package verification result is claimed here.
 
-Created `AppUploads`, a standalone Swift Package for upload primitives and execution boundaries.
+## Package scope recorded at the time
 
-## Included API surface
+The iteration reported an `AppUploads` Swift package for upload primitives and execution boundaries.
+
+## API names recorded at the time
+
+The report listed the following names. Confirm each public symbol, target, and contract in the exact source revision before use:
 
 - `UploadID`
 - `SafeUploadName`
@@ -26,16 +30,12 @@ Created `AppUploads`, a standalone Swift Package for upload primitives and execu
 - `FoundationUploadTransport`
 - `UploadService`
 
-## Privacy posture
+## Privacy, concurrency, and transport claims recorded at the time
 
-Descriptions redact IDs, full paths, field values, and file names. Redacted URLs remove query and fragment values.
+The report stated that descriptions redacted identifiers, paths, field values, and filenames, and that query and fragment values were removed from URLs. It also described file reads and multipart encoding as isolated behind an actor, network work as transport-owned, and the default Foundation transport as an actor. These claims are historical and are not evidence of current redaction, executor behavior, cancellation, or transport guarantees.
 
-## Concurrency posture
+## Limitations recorded at the time
 
-Potentially blocking file reads and multipart encoding are handled by `UploadBodyLoadWorker`, an actor boundary. Network execution is behind `UploadTransport`; the default Foundation implementation is also an actor.
+The report stated that the default transport prepared payload data in memory and that large streaming uploads belonged in a host-owned transport or future package. Confirm current memory limits, streaming behavior, temporary-file ownership, and supported targets in the selected revision.
 
-## Limitations
-
-The default Foundation transport prepares payload data before sending. Very large streaming uploads should be handled by a host-app custom `UploadTransport`.
-
-Apple platform SDK branches were not verified with Xcode/macOS in this environment.
+The report also stated that Apple-platform SDK branches had not been verified with Xcode/macOS in that environment. This is historical scope information, not a current verification result.

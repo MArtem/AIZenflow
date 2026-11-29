@@ -1,5 +1,9 @@
 # Integration Helpers Catalog
 
+This is a historical planning catalog, not the current helper inventory or an implementation
+sequence. Use the reusable package catalog for current capabilities and the consuming app's own
+record for adoption. Planned entries do not create a package need or authorize implementation.
+
 This catalog starts empty in Iteration 00.
 
 Future helpers may include:

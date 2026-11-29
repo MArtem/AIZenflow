@@ -2,124 +2,63 @@
 
 ## Summary
 
-Generic cache storage, expiration and cleanup mechanics.
+Generic cache storage, expiration, and cleanup mechanics.
 
-## Status In This Repository
+Capabilities and exact behavior are revision-specific. Confirm the selected revision's API, expiration/corruption semantics, storage behavior, and resource limits before relying on them.
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+## Adoption status
 
-## What Problem It Solves
+This is an optional reusable cache package. Consumers select whether and how to adopt it under their own package-adoption contract.
 
-- Avoids ad-hoc cache files and inconsistent TTL cleanup.
-- Makes cache limits and corruption handling explicit.
-- Provides reusable cache primitives for data/image/network features.
+## What problem it solves
 
-## What It Does
+- Avoids ad-hoc cache files and inconsistent expiration behavior.
+- Makes expiration and corruption handling explicit.
+- Provides reusable cache primitives for data, image, or network features.
+- Do not assume entry-count, per-entry size, or total disk capacity limits; verify the selected revision and bound inputs unless limits are explicitly established.
+
+## What it does
 
 - Key/value cache storage contracts.
-- Expiration/removal helpers.
+- Expiration and removal helpers.
 - Corrupt-entry cleanup behavior.
 
-## When To Use It
+## When to use it
 
-- you need reusable local caching with explicit expiration semantics.
-- cached data can be recomputed or re-fetched.
+- Reusable local caching is needed with explicit expiration semantics.
+- Cached data can be recomputed or fetched again.
 
-## When Not To Use It
+## When not to use it
 
-- data is authoritative user data; use persistence instead.
-- you need encrypted secret storage; use secure storage.
+- Data is authoritative user data; use persistence instead.
+- Data contains secrets; use an appropriately protected secure-storage boundary.
 
-## Ownership Boundary
+## Ownership boundary
 
-Package owns cache mechanics; host apps own data classification, retention policy, privacy requirements and cache domains.
+The package owns cache mechanics. Consumers own data classification, retention, privacy, quota and eviction policy, and cache-domain separation.
 
-## Products And Targets
+## Adoption
 
-- **Library products**: `AppCache`
-- **SwiftPM targets**: `AppCache`
-- **Repository path**: `./PackagesForReuse/AppCache`
+Select an exact package revision. Use the consuming project's package-adoption contract for distribution, integration mode, target membership, rollback, and permitted checks. This guide does not prescribe SwiftPM, repository paths, project-file edits, or source-only integration.
 
-## Local SwiftPM Usage
+## Basic usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppCache")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppCache"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppCache`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppCache.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppCache"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppCache`.
-2. Copy/sync it into `./PackagesInUse/AppCache`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
+Confirm module and product names against the selected revision. For example:
 
 ```swift
 import AppCache
-
-// Use the package APIs from the target that owns product-specific policy.
 ```
 
 ## Verification
 
-From this package folder, run:
+Automated package verification is disabled in this distribution and provides no result. Do not treat invoking `Scripts/verify_package.sh` as a check. Select permitted verification for the exact package revision through the consumer's own package-adoption contract.
 
-```zsh
-./Scripts/verify_package.sh
-```
+## More documentation
 
-For source-only app integration, also run the host app's required verification, usually:
+- `PackageContract.md`
+- `REUSE.md`
+- `USAGE.md`
 
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+## Documentation maintenance
 
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Keep package identity and capability claims aligned with the selected manifest and public API. Keep consumer-specific adoption steps and verification instructions with the consumer's package-adoption contract.

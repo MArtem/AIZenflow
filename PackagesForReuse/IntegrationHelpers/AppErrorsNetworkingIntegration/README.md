@@ -1,123 +1,36 @@
 # AppErrorsNetworkingIntegration
 
-## Summary
+## Purpose
 
-Integration helper mapping AppNetworking failures into AppErrors surfaces.
+An optional integration helper intended to map selected AppNetworking errors into AppErrors abstractions while keeping both root packages decoupled. Confirm the selected revision's products, targets, API contract, and actual mapping before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- A consumer intentionally uses compatible AppNetworking and AppErrors revisions.
+- The consumer wants shared, stable handling for generic network-error categories.
+- Backend-specific interpretation and user-facing policy can remain with the consumer.
 
-> This is an integration helper, not a root domain package. Use it only when both connected packages are intentionally present.
+## When it may not fit
 
-## What Problem It Solves
+- The selected dependency revisions are incompatible or this optional helper would become a root-package requirement.
+- The integration would need to parse product-specific server payloads or own localized support copy.
+- A safe fallback cannot be defined for unknown or malformed errors.
 
-- Keeps error core independent from networking core.
-- Provides optional reusable network-error translation.
+## Error and transport boundaries
 
-## What It Does
+Preserve distinct failure categories when behavior differs. Mapping must not retry, swallow, or replace a failure, change session policy, or treat cancellation as an ordinary failure. Confirm these requirements in the selected revision.
 
-- Networking error to app error adapter.
-- Status/failure category mapping.
+Expose only documented, bounded, non-sensitive categories or metadata. Exclude raw backend messages, response bodies, headers, request URLs and query/fragment, tokens, user content, and raw error descriptions by default. Unknown or malformed server errors need a safe fallback.
 
-## When To Use It
+## Ownership
 
-- an app uses AppNetworking and AppErrors and wants consistent error mapping.
+The helper owns generic error-category mapping. The consumer owns backend-specific interpretation, localized and actionable user copy, retry decisions, support guidance, and logging or telemetry policy. This helper does not define or authorize telemetry collection; an error descriptor is not proof that its contents are safe.
 
-## When Not To Use It
+## Adoption and verification
 
-- backend-specific error parsing belongs in the app.
-- you need to expose raw response bodies.
+Check exact dependency revisions, targets, and API compatibility. Inspect all consumers of the resulting descriptors before relying on privacy or semantic claims. Where authorized, verify category distinctions, safe unknown-error fallback, cancellation preservation, and absence of raw content. A disabled verifier is unavailable, not a pass.
 
-## Ownership Boundary
+## Related documentation
 
-Helper owns generic network-error mapping; host apps own backend-specific messages, support copy and redaction.
-
-## Products And Targets
-
-- **Library products**: `AppErrorsNetworkingIntegration`
-- **SwiftPM targets**: `AppErrorsNetworkingIntegration`
-- **Repository path**: `./PackagesForReuse/IntegrationHelpers/AppErrorsNetworkingIntegration`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/IntegrationHelpers/AppErrorsNetworkingIntegration")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppErrorsNetworkingIntegration"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/IntegrationHelpers/AppErrorsNetworkingIntegration`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppErrorsNetworkingIntegration.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppErrorsNetworkingIntegration"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/IntegrationHelpers/AppErrorsNetworkingIntegration`.
-2. Copy/sync it into `./PackagesInUse/IntegrationHelpers/AppErrorsNetworkingIntegration`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/IntegrationHelpers/AppErrorsNetworkingIntegration` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppErrorsNetworkingIntegration
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)

@@ -1,27 +1,18 @@
-# Reuse Guide — AppAnalyticsNavigationIntegration
+# AppAnalyticsNavigationIntegration Reuse Guide
 
-## Package Kind
+## Intended role
 
-`integration-helper`
+Use this optional helper only when the consumer intentionally composes compatible AppNavigation and AppAnalytics revisions and has an approved navigation-telemetry boundary.
 
-## Products
+## Adoption checks
 
-- `AppAnalyticsNavigationIntegration`
+1. Confirm the selected revisions' products, targets, dependency constraints, and API compatibility.
+2. Keep both root packages usable without this optional helper.
+3. Define a narrow, reviewed allowlist of bounded, non-sensitive navigation fields; exclude route parameters, URLs, query strings, free text, identifiers, payloads, headers, notification copy, and raw errors by default.
+4. Keep event taxonomy, consent, sampling, destination, data classification, retention, and deletion with the consumer.
+5. Inspect the complete event path to its analytics sink before relying on any sanitization claim.
+6. Use verification only when enabled, safe, and authorized. A disabled verifier is unavailable, not a pass.
 
-## How To Connect Locally
+## When not to adopt
 
-1. Copy this folder into the target project under `./Packages/AppAnalyticsNavigationIntegration`.
-2. Run:
-
-```zsh
-cd ./Packages/AppAnalyticsNavigationIntegration
-./Scripts/verify_package.sh
-```
-
-3. Add the local Swift package path to Xcode or the host package manifest.
-4. Link only the required product(s).
-5. Keep app-specific policy, routes, DTOs, UI copy, persistence schema, and product decisions outside the package.
-
-## When Not To Connect
-
-Do not connect this package if the current app has no concrete use for the mechanism yet. Keep it in `./PackagesForReuse` until needed.
+Do not adopt the helper when navigation telemetry is not required, compatible revisions are unavailable, or product-specific authorization, consent, or event policy would need to be embedded in it.

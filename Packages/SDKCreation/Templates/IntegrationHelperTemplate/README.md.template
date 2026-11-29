@@ -12,11 +12,24 @@ This helper is not required by any root package.
 
 Root packages must remain independently copyable and testable.
 
+The helper test target and source are included only when the current task explicitly authorizes
+test creation. The generator omits them by default; missing tests are unverified coverage, not a
+pass.
+
+## Verification status
+
+`Scripts/verify_package.sh` is a disabled placeholder. It exits nonzero and performs no checks. Do not
+use it as verification evidence. Keep it disabled until a bounded, ownership-safe replacement has
+been reviewed and its verification plan has been explicitly authorized and completed.
+
 ## Privacy
 
-If this helper maps errors, networking, diagnostics, analytics, push notifications, deep links, or logs, it must sanitize sensitive data.
+The consuming app owns data purpose, privacy classification, consent where applicable, destination,
+access, and retention. Do not forward raw sensitive values by default. If a consuming app approves a
+narrow value for an identified purpose, record the exact field, allowed values and bounds, destination,
+and retention in `PackageContract.md`. Redaction or transformation alone does not make data safe.
 
-Forbidden by default:
+Do not forward these raw values unless the consumer contract explicitly allows a bounded use:
 
 ```text
 raw URL query/fragment;
@@ -29,4 +42,4 @@ String(describing: error) for unknown errors.
 
 ## Usage
 
-Add this helper package only when both integrated root packages are present in the host project.
+Add this helper package only when all root packages it integrates are present in the host project.

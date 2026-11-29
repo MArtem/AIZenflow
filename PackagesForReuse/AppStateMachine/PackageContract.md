@@ -1,90 +1,28 @@
 # AppStateMachine Package Contract
 
-## Package identity
+## Role and revision scope
 
-- Package name: `AppStateMachine`
-- Root folder: `AppStateMachine/`
-- Primary target: `AppStateMachine`
-- Test target: `AppStateMachineTests`
+The intended role is to provide generic, product-neutral mechanisms for modeling states, events, guarded transitions, snapshots, and explicit persistence or effect boundaries. Confirm the package manifest, public API, supported targets, and actual runtime guarantees in the exact source revision before relying on them. This document defines requirements; it is not implementation or verification evidence.
 
-## Standalone rules
+## Distribution and ownership boundaries
 
-This package must remain a single-folder standalone Swift Package.
+If distributed as a standalone package, it must declare its required dependencies and must not rely on undeclared sibling paths. Any remote dependency must be explicit and compatible with the reuse policy for the selected revision.
 
-Required constraints:
+The reusable package owns generic transition mechanics. The consuming domain owns its state and event taxonomy, authorization, persistence backend and schema, user-facing behavior, and product-specific effects. Keep domain models and policy outside the reusable mechanism.
 
-1. No sibling path dependencies.
-2. No remote package dependencies.
-3. No imports of sibling SDK packages.
-4. No app-specific or product-specific logic.
-5. No product-domain state, event, route, profile, feed, news, or account concepts.
-6. All source, test, documentation, scripts, and fixtures stay inside this package folder.
-7. Multi-target expansion is allowed only if all targets stay inside this package folder.
-8. Cross-package composition belongs to optional integration helpers, not this root package.
+## State and transition correctness
 
-## DocC ownership
+- Assign one clear isolation owner to mutable machine state. Actor isolation protects that state, but does not make a multi-step operation atomic across `await` or prevent actor reentrancy.
+- Define how concurrent events are queued, rejected, merged, or superseded. A transition must evaluate against the state revision it is allowed to change and must not silently commit from a stale snapshot.
+- Define event identity, duplicate delivery, retry, cancellation, and stale-result behavior. Cancellation does not undo a committed state change or external side effect.
+- Make guard, persistence, and effect ordering explicit. Distinguish a rejected transition from an execution or persistence failure; do not report success when durable state was not committed.
+- If an external effect can occur before a durable commit, require idempotency, compensation, or another recovery contract. If state is committed before an effect, define durable pending-effect delivery and replay behavior.
+- Version persisted snapshots and define compatibility, recovery, and migration behavior when durable state is supported.
 
-DocC documentation is source-owned:
+## Time and diagnostics
 
-```text
-Sources/AppStateMachine/Documentation.docc/AppStateMachine.md
-```
+Define whether time-based rules use wall-clock or monotonic time, who owns the clock, and how clock changes affect pending transitions. Keep descriptions and diagnostics data-minimizing: do not expose domain identifiers, state, event, metadata, or host errors unless their classification and purpose allow it.
 
-Root-level DocC catalogs are not allowed.
+## Verification boundary
 
-## Execution and side-effect boundaries
-
-`AppStateMachine` is a state transition mechanism. It does not hide blocking file I/O, database I/O, network calls, analytics, notifications, or telemetry inside its root logic.
-
-Host apps provide side effects through explicit boundaries:
-
-- `StateMachineStore` for durable snapshot persistence;
-- `StateTransitionGuard` for host-owned checks;
-- `StateTransitionAction` for host-owned transition effects;
-- `StateMachineClock` for time source replacement.
-
-The built-in `InMemoryStateMachineStore` is an actor and is intended for standalone runtime use, tests, previews, and host apps that do not need durable persistence.
-
-`StateMachineStore` operations must be throwing. Durable storage failures must propagate to host code; the root package must not convert persistence failure into a normal rejected transition.
-
-`AppStateMachine` must serialize transition execution across awaiting guards and actions. Swift actor reentrancy alone is not enough for state-machine correctness because multiple concurrent events must not evaluate from the same persisted snapshot.
-
-Transition actions execute before the next snapshot is saved. Host actions must be idempotent or compensatable when durable snapshot persistence can fail after the action succeeds.
-
-## Privacy and diagnostics
-
-By default:
-
-- state machine identifiers are not exposed by `description` or `debugDescription`;
-- state identifiers are not exposed by `description` or `debugDescription`;
-- event identifiers are not exposed by `description` or `debugDescription`;
-- guard and action identifiers are not exposed by `description` or `debugDescription`;
-- metadata values are not exposed by `description` or `debugDescription`;
-- action failures are reported without copying backend, system, or host error text.
-
-## Verifier contract
-
-`Scripts/verify_package.sh` must be executable and fail fast.
-
-The verifier must use a worktree-local scratch path outside the package folder:
-
-```text
-WorktreeScratch/AppStateMachine
-```
-
-It must clean that scratch path after verification and must not leave `.build`, `.swiftpm`, `Package.resolved`, `.DS_Store`, `__MACOSX`, or `xcuserdata` inside the package folder.
-
-Required checks include:
-
-- package structure;
-- package name and target name consistency;
-- source-owned DocC path;
-- no sibling path dependencies;
-- no remote package dependencies;
-- no sibling SDK imports;
-- no package-local build or archive artifacts;
-- no unresolved placeholders;
-- forbidden privacy, security, and concurrency patterns in Sources;
-- `swift test`;
-- `swift test -Xswiftc -strict-concurrency=complete`.
-- no `warning:` or `error:` output from SwiftPM verification.
+Inspect the exact package revision and verifier before relying on API or behavior claims. A disabled verifier is unavailable, not a pass; planned checks are not results. Authorized package verification should cover concurrent and reentrant events, duplicate and stale events, cancellation, guard/effect failures, persistence failure around side effects, snapshot compatibility, and diagnostic redaction where those behaviors are supported.

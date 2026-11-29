@@ -1,9 +1,5 @@
-# AppObservability additional docs
+# AppObservability Supporting Documentation
 
-DocC documentation is source-owned and lives at:
+Use this folder for package-level guidance that does not belong in the API reference. Keep API explanations in the documentation format owned by the exact selected package revision.
 
-```text
-Sources/AppObservability/Documentation.docc/
-```
-
-This folder is reserved for non-DocC supporting documentation.
+This audit did not inspect package source or manifest, so the current supporting-document layout and public API coverage are unverified.

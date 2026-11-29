@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/EXTERNAL_SKILL_DEPENDENCIES.md,tracked,text-utf8,.md,10086,a53cf71192e5a9281536de08576d39b340a40caccc4590594a716b6e639a77c7,176,UNREAD,,

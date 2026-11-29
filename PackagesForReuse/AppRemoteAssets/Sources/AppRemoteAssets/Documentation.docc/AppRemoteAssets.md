@@ -1,53 +1,27 @@
-# ``AppRemoteAssets``
+# AppRemoteAssets
 
-Model, validate, load, and plan remote assets without coupling to an app, file store, downloader, image pipeline, logger, or diagnostics package.
+@Metadata {
+    @DisplayName("AppRemoteAssets")
+}
 
 ## Overview
 
-`AppRemoteAssets` is a standalone infrastructure package for remote asset manifests and fetch planning.
+AppRemoteAssets is intended to provide reusable remote-asset metadata validation and fetch planning. Confirm the exact public API, validation rules, transport behavior, concurrency, and resource bounds against the selected package revision.
 
-The package provides:
+## Input and trust
 
-- ``RemoteAssetID``
-- ``RemoteAssetVersion``
-- ``RemoteAssetLocation``
-- ``RemoteAssetDescriptor``
-- ``RemoteAssetManifest``
-- ``RemoteAssetManifestRequest``
-- ``RemoteAssetManifestDataTransport``
-- ``RemoteAssetManifestService``
-- ``RemoteAssetLocalRecord``
-- ``RemoteAssetFetchPlanner``
-- ``RemoteAssetFetchPlan``
+Treat manifests, descriptors, URLs, checksums, and local records as untrusted until validated by the consumer's trust policy. Require HTTPS for production manifest and asset URLs. Bound response size, record count, URL length, and planned work before processing remote data.
 
-It intentionally does not download asset bytes or persist files. Those responsibilities belong to a host app or an optional integration helper.
+## Planning and execution
 
-Manifest and asset URLs are `https`-only by default. Hosts may explicitly allow `http` for concrete local-development or fixture needs.
+A fetch plan describes possible work; it does not perform a download, persist files, or authorize removal of local data. Verify the selected revision's actual behavior. The consumer owns transfer execution, local storage, cache lifecycle, retries, cancellation, and partial-failure recovery unless an explicit package contract assigns those responsibilities elsewhere.
 
-## Loading a manifest
+If byte integrity matters, identify the boundary that validates received bytes against trusted metadata. A checksum value in a manifest is not evidence that transferred bytes have been checked.
 
-```swift
-let request = try RemoteAssetManifestRequest(
-    url: URL(string: "https://example.com/assets/manifest.json")!
-)
-let service = RemoteAssetManifestService(
-    transport: FoundationRemoteAssetManifestDataTransport()
-)
-let manifest = try await service.loadManifest(request)
-```
+## Privacy and failure handling
 
-## Planning fetches
+Asset identifiers, versions, checksums, and URL path/query/fragment components can contain sensitive information. Do not expose them or raw backend payloads in descriptions, user-facing errors, or routine diagnostics. Keep manifest-load, decoding, validation, and transfer failures distinguishable; do not turn an invalid or failed manifest into an empty successful plan.
 
-```swift
-let plan = RemoteAssetFetchPlanner().makePlan(
-    manifest: manifest,
-    localRecords: existingRecords,
-    now: Date()
-)
-```
+## Verification status
 
-A plan can tell the host app to keep an asset, fetch an asset, or remove a local record that no longer appears in the manifest.
-
-## Privacy
-
-Diagnostic descriptions redact asset identifiers, versions, checksum values, URL path details, query components, and fragments. Use explicit app-level tooling outside this package if a product needs richer observability.
+The package verifier is disabled in this distribution and provides no package-verification result. Follow the consumer's approved checks for the exact revision; this page does not authorize execution.

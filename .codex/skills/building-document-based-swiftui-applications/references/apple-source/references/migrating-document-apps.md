@@ -1,7 +1,7 @@
 # Migrating to the Document Protocol
 
 **SDK Version:** 27.0 and later
-**Platforms:** iOS 27, macOS 27, visionOS 27. **Unavailable** on watchOS and tvOS.
+**Platforms:** iOS 27, iPadOS 27, macOS 27, visionOS 27.
 
 ## Table of contents
 - [Migrating from FileDocument](#migrating-from-filedocument)
@@ -13,7 +13,7 @@ Adopt the `Document` protocol to take advantage of direct URL access, Swift conc
 
 ## Migrating from `FileDocument`
 
-`FileDocument` is a value type (struct). The new `Document` protocol uses a reference type (`@Observable final class`), which avoids recreating the model on every change.
+A typical `FileDocument` document is a value type, often a struct. The `Document` protocol requires a reference type. An `@Observable` class lets SwiftUI observe individual properties while preserving the document instance across updates.
 
 ### Concept mapping
 
@@ -24,7 +24,7 @@ Adopt the `Document` protocol to take advantage of direct URL access, Swift conc
 | `fileWrapper(configuration:)` | Separate `DocumentWriter` |
 | `DocumentGroup(newDocument:editor:)` | `DocumentGroup { editor } makeDocument: { configuration, context in }` |
 | `FileWrapper` / `Data` only | `FileWrapper` and custom URL access via `DocumentReader` / `DocumentWriter` |
-| SwiftUI recreates the document on every change | Reference type — stable identity, property-level observation |
+| Value semantics and changes through a document binding | Reference type with property-level observation through `@Observable` |
 
 ### Migration checklist
 
@@ -40,7 +40,9 @@ Adopt the `Document` protocol to take advantage of direct URL access, Swift conc
 
 6. **Update `DocumentGroup`.** Replace `DocumentGroup(newDocument:editor:)` with the closure-based initializer.
 
-7. **Register undo actions.** `FileDocument` didn't require explicit undo registration because SwiftUI tracked changes via value semantics. With a reference type, you must register undo actions for every change — otherwise autosave won't trigger.
+7. **Register undo actions for user-facing changes.** With `FileDocument`, SwiftUI tracks value changes through the document binding and manages undo automatically. With `Document`, register undo actions with the active `UndoManager`; without registered actions, SwiftUI won't trigger autosave.
+
+For this UTF-8 example, both versions reject missing file contents and invalid UTF-8 as a read error. Keep the same failure behavior when migrating; replacing invalid bytes or treating them as empty text can overwrite the original document with altered or empty content on a later save.
 
 ### Before (`FileDocument`)
 
@@ -55,11 +57,11 @@ struct OldTextDocument: FileDocument {
     }
 
     init(configuration: ReadConfiguration) throws {
-        if let data = configuration.file.regularFileContents {
-            text = String(data: data, encoding: .utf8) ?? ""
-        } else {
-            text = ""
+        guard let data = configuration.file.regularFileContents,
+              let decodedText = String(data: data, encoding: .utf8) else {
+            throw CocoaError(.fileReadCorruptFile)
         }
+        text = decodedText
     }
 
     func fileWrapper(
@@ -86,6 +88,7 @@ struct MyApp: App {
 @Observable
 final class TextDocument: Document {
     static let readableContentTypes = [UTType.plainText]
+    static let writableContentTypes = [UTType.plainText]
 
     var text: String
 
@@ -97,11 +100,11 @@ final class TextDocument: Document {
         configuration: sending ReadConfiguration
     ) -> sending FileWrapperDocumentReader<String> {
         FileWrapperDocumentReader(configuration) { fileWrapper in
-            guard let data =
-                fileWrapper.regularFileContents else {
+            guard let data = fileWrapper.regularFileContents,
+                  let text = String(data: data, encoding: .utf8) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return String(decoding: data, as: UTF8.self)
+            return text
         }
     }
 
@@ -158,7 +161,7 @@ struct MyApp: App {
 }
 ```
 
-> **Important:** With `FileDocument`, SwiftUI detected changes via value comparison. With `Document`, you must register undo actions — without them, autosave won't trigger.
+> **Important:** With `FileDocument`, SwiftUI tracks mutations through the document binding and manages undo through value semantics. With `Document`, register undo actions for user-facing changes; without registered actions, SwiftUI won't trigger autosave.
 
 ## Migrating from `ReferenceFileDocument`
 
@@ -206,11 +209,11 @@ final class OldTextDocument: ReferenceFileDocument {
     }
 
     required init(configuration: ReadConfiguration) throws {
-        if let data = configuration.file.regularFileContents {
-            text = String(data: data, encoding: .utf8) ?? ""
-        } else {
-            text = ""
+        guard let data = configuration.file.regularFileContents,
+              let decodedText = String(data: data, encoding: .utf8) else {
+            throw CocoaError(.fileReadCorruptFile)
         }
+        text = decodedText
     }
 
     func snapshot(contentType: UTType) throws -> String {
@@ -220,7 +223,7 @@ final class OldTextDocument: ReferenceFileDocument {
     func fileWrapper(
         snapshot: String, configuration: WriteConfiguration
     ) throws -> FileWrapper {
-        let data = snapshot.data(using: .utf8) ?? Data()
+        let data = Data(snapshot.utf8)
         return FileWrapper(regularFileWithContents: data)
     }
 
@@ -241,6 +244,7 @@ final class OldTextDocument: ReferenceFileDocument {
 @Observable
 final class TextDocument: Document {
     static let readableContentTypes = [UTType.plainText]
+    static let writableContentTypes = [UTType.plainText]
 
     var text: String
 
@@ -252,11 +256,11 @@ final class TextDocument: Document {
         configuration: sending ReadConfiguration
     ) -> sending FileWrapperDocumentReader<String> {
         FileWrapperDocumentReader(configuration) { fileWrapper in
-            guard let data =
-                fileWrapper.regularFileContents else {
+            guard let data = fileWrapper.regularFileContents,
+                  let text = String(data: data, encoding: .utf8) else {
                 throw CocoaError(.fileReadCorruptFile)
             }
-            return String(decoding: data, as: UTF8.self)
+            return text
         }
     }
 
@@ -311,10 +315,10 @@ struct TextDocumentView: View {
 - **URL access:** Custom readers/writers receive the file URL directly — no more being limited to `FileWrapper`.
 - **Progress:** Custom readers/writers receive `Subprogress` for reporting progress on long operations.
 - **File coordination:** `URLDocumentConfiguration.makeFileCoordinator()` provides coordinated access at any time, not just during read/write.
-- **Undo is mandatory for autosave.** With `FileDocument`, SwiftUI tracked changes via value comparison. With the new protocol, explicit undo registration is required — autosave depends on the undo stack.
+- **Undo is mandatory for autosave.** With `FileDocument`, SwiftUI tracks value mutations through the document binding and manages undo automatically. With `Document`, explicit undo registration is required for user-facing changes; without registered actions, SwiftUI won't trigger autosave.
 
 ## What NOT to do
 
-- Do NOT claim `ReferenceFileDocument` or `FileDocument` are deprecated — they are not. The new APIs are preferred for new code when the deployment target permits.
+- Do NOT claim `ReferenceFileDocument` and `FileDocument` are not deprecated. As of SDK 27, Apple marks both protocols deprecated. They remain available for existing code, but Apple says they are no longer supported for new document types. Use `Document`, `ReadableDocument`, or `WritableDocument` for new types when the deployment targets support those APIs. See Apple's [migration guide](https://developer.apple.com/documentation/swiftui/updating-your-document-based-app), [`FileDocument` reference](https://developer.apple.com/documentation/swiftui/filedocument), and [`ReferenceFileDocument` reference](https://developer.apple.com/documentation/swiftui/referencefiledocument) (checked 2026-11-28).
 - Do NOT mix `ObservableObject` conformance with `@Observable` on the same type.
 - Do NOT perform heavy serialization in `snapshot(contentType:)` — it runs on the main actor.

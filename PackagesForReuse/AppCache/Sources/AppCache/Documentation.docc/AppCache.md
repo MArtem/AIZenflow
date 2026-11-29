@@ -6,7 +6,7 @@
 
 ## Overview
 
-Memory and file-backed generic cache support.
+Memory and file-backed generic cache support. The exact API, expiration, filesystem, and resource behavior must be verified against the selected package revision.
 
 ## Ownership
 
@@ -16,6 +16,7 @@ Memory and file-backed generic cache support.
 
 - Do not cache full-resolution media in UI rows.
 - Cache expiry and storage policy must be explicit.
+- File cleanup must be confined to cache-owned entries, avoid symbolic-link traversal, and leave unrelated files or directories untouched. Use a dedicated cache directory and verify the selected revision's actual behavior.
 
 ## Testing
 

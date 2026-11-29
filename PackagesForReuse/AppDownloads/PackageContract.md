@@ -1,5 +1,7 @@
 # AppDownloads Package Contract
 
+This document defines the intended package contract. The current package manifest and implementation were not inspected in this documentation-only audit, so the requirements and behavior below are not evidence that a selected package revision implements them. Confirm each integration-critical claim against the selected revision before relying on it.
+
 ## Package identity
 
 - Package folder: `AppDownloads`
@@ -71,9 +73,23 @@ Potentially blocking file system work must remain behind dedicated actors. `Down
 
 Swift task cancellation must not be collapsed into generic transport failure.
 
+## Directory ownership and cleanup
+
+Standard directory resolvers place downloads under a dedicated `AppDownloads` child directory.
+Cleanup of standard roles is permitted only under the dedicated `AppDownloads` child directory.
+A custom directory is an explicit host-owned cleanup scope; callers must pass a directory
+exclusively owned by downloaded files. Do not pass Documents, a shared container root, or another
+mixed-use directory. Cleanup considers only direct regular-file children, skips symbolic links,
+and rejects a missing or symbolic-link directory safely (a missing directory is an empty scope).
+
 ## Size and memory baseline
 
-The default Foundation transport stores response data in memory before persistence. Host apps must set `maximumAllowedBytes` for any untrusted or potentially large download. Large streaming, resumable, or background downloads require a host-owned transport or a dedicated future package.
+The default Foundation transport consumes response bytes incrementally and enforces
+`maximumAllowedBytes` while receiving them, before adding more data to its in-memory result. The
+returned `Data` remains in memory up to that limit. The limit is optional; hosts must set it for
+untrusted or potentially large downloads. Custom transports must enforce the same limit during
+receipt. Resumable or background downloads require a host-owned transport or a dedicated future
+package.
 
 ## Host app responsibilities
 
@@ -86,17 +102,14 @@ The host app owns:
 - deciding whether downloaded data may be retained;
 - integrating with logging, diagnostics, analytics, background tasks, or connectivity packages.
 
-## Verifier contract
+## Verifier status
 
-`Scripts/verify_package.sh` must be executable and fail fast. It must check package structure, package identity, standalone constraints, source-owned DocC, forbidden source patterns, package-local artifacts, regular tests, and strict concurrency tests.
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `f3a2ea12d18f16e5acb91f2f2c9456dbc333056d87ec6a27cc1967060152e024` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package-verification result exists. Its unreachable fixed scratch cleanup and test/build tail were removed. Do not invoke this revision; reassess only after a new verifier revision is reviewed and the active task authorizes verification.
 
-The verifier must use a worktree-local scratch path outside the package folder:
+## Required verifier contract
 
-```bash
-WORKTREE_DIR="$(cd "${PACKAGE_DIR}/.." && pwd)"
-SCRATCH_ROOT="${WORKTREE_DIR}/WorktreeScratch/${PACKAGE_NAME}"
-```
+If a future reviewed package revision restores the verifier, it must be executable and fail fast. It must check package structure, package identity, standalone constraints, source-owned DocC, forbidden source patterns, package-local artifacts, regular tests, and strict concurrency tests.
 
-The scratch directory must be removed after verification.
+Scratch storage must be outside the package and inside the consuming worktree. Each verifier run must create a fresh, unique directory it exclusively owns; it must refuse to reuse a pre-existing path. Cleanup may remove only the exact canonical directory created by that run after confirming it remains beneath the owned scratch root. If ownership or containment cannot be proven, fail closed and leave the directory untouched.
 
-Verification must fail when SwiftPM output emits compiler `warning:` or `error:` lines.
+Verification must fail when SwiftPM output emits compiler `warning:` or `error:` lines. The contract does not itself grant permission to run package verification.

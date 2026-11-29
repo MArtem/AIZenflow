@@ -1,46 +1,40 @@
 # AppLocalization Package Contract
 
-## Single-folder standalone status
+This document describes intended reusable boundaries. The package manifest and implementation were not inspected in this documentation-only audit. Public APIs, bundle/resource lookup, locale selection, fallback behavior, pluralization and formatting support, platform availability, and runtime guarantees must be verified against the exact selected revision.
 
-This folder is a complete Swift Package. It can be copied by itself into another repository and opened/tested as a Swift Package without copying sibling packages from this repository.
+## Intended role
 
-Required contents:
+AppLocalization is intended to provide reusable localization lookup mechanics. It does not own a product's translated content, language coverage, terminology, voice, or localization decisions.
 
-```text
-AppLocalization/
-  Package.swift
-  README.md
-  PackageContract.md
-  Sources/
-  Tests/
-```
+## Consumer-owned localization policy
 
-## Responsibility
+The consuming product owns:
 
-Standalone localization lookup mechanism. Product strings/resources must live in separate product/app packages.
+- supported locales and language-preference selection/persistence;
+- translation keys, source copy, translated resources, review, and release cadence;
+- fallback order and user-facing behavior when a translation or resource is missing;
+- grammatical, plural, gender, and terminology decisions for its content;
+- locale-aware formatting policy for dates, numbers, units, calendars, and time zones;
+- ownership and packaging of product resources.
 
-## Dependency rule
+A generic lookup result is not evidence that the chosen locale, text, or resource is correct for the user. Do not infer identity, nationality, or authorization from a locale value.
 
-This package must not contain sibling path dependencies such as `.package(path: "../AppNetworking")`. Source and test files must not import modules owned by sibling root packages.
+## Lookup and resource requirements
 
-## Composition rule
+Before relying on a selected revision, inspect its public declarations and resource/target layout. Confirm how it selects a locale, resolves a bundle, handles missing keys, and applies fallback. Keep fallback behavior explicit and review that it cannot silently present misleading product content. Do not assume the consuming app's main bundle or a particular package resource bundle is selected automatically.
 
-If this package needs to be composed with another root package, that composition must live in a host app target or in an optional integration helper package/file under `Packages/IntegrationHelpers`.
+Use locale-aware plural rules and formatters supported by the selected revision or the consumer's platform layer. Do not approximate grammatical forms with string concatenation. Treat interpolation values as untrusted data and handle them for the display context.
 
-## Verification
+## Privacy and diagnostics
 
-From this folder, run:
+Localization keys, locale choices, lookup failures, translated values, and interpolation data can reveal product or user context. Keep keys developer-defined and bounded; do not construct lookup keys from user input or secrets. Do not log raw translated text or interpolation values. Emit only reviewed, allowlisted diagnostics, and do not send localization events to analytics or remote telemetry without a separate consumer-owned data contract.
 
-```bash
-swift test
-```
+## Package composition
 
-From the repository package workspace, run:
+Keep product copy, translation catalogs, locale selection UX, and product-specific fallback policy with the consumer unless a separately reviewed package revision and ownership contract explicitly provide otherwise. Package presence does not establish consumer adoption.
 
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_foundation_only_packages.sh
-# On macOS/Xcode:
-./Packages/verify_apple_packages_macos.sh
-./Packages/verify_strict_concurrency_macos.sh
-```
+## Verification status
+
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 604bbad652beaf9dac8fac3e890833e990bcaa2c9b36b9d9fa76f974bdb38345 is UNAVAILABLE. Static review confirms it prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable deletion of pre-existing package .swiftpm/.build state and Swift test tail were removed.
+
+Any future verifier must use a fresh uniquely owned scratch path, refuse to reuse existing state, and remove only the exact path it created after verifying containment and ownership. A future verifier requires review and explicit authorization in the active task.

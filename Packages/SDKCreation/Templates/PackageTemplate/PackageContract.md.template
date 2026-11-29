@@ -1,17 +1,19 @@
 # {{PackageName}} Contract
 
-## Standalone guarantee
+## Standalone boundary
 
-`{{PackageName}}` is intended to be a 100% single-folder standalone Swift Package.
+This template is intended to start a single-folder standalone Swift Package. It does not verify
+that a generated or modified package meets this boundary.
 
 ```text
 [ ] No sibling path dependencies
 [ ] No sibling package imports
 [ ] No app-specific product logic
-[ ] No raw sensitive telemetry
-[ ] Tests included
+[ ] No raw sensitive data forwarded by default
+Tests: <INCLUDED with evidence | NOT AUTHORIZED — UNVERIFIED | NOT APPLICABLE with reason>
 [ ] Docs included
-[ ] Local verify script included
+Verifier status: <UNAVAILABLE — DISABLED | AVAILABLE with contract, authorization, and evidence |
+                 NOT APPLICABLE with reason>
 ```
 
 ## Responsibility
@@ -41,6 +43,10 @@ Main types:
 
 ## Platform support
 
+The values below are template defaults, not product requirements or compatibility guarantees.
+Confirm each minimum against consumer targets, APIs used, and package dependencies; record any
+unsupported platforms or conditional requirements.
+
 ```text
 iOS: 17+
 macOS: 14+
@@ -49,17 +55,15 @@ watchOS: 10+
 visionOS: 1+
 ```
 
-Adjust if the package requires Apple-only frameworks.
-
 ## Concurrency contract
 
 Document:
 
 ```text
-- actor isolation;
-- Sendable assumptions;
-- cancellation behavior;
-- thread-safety guarantees.
+- actual actor isolation and Sendable constraints, with evidence;
+- cancellation behavior and resource ownership;
+- thread-safety guarantees only where established;
+- behavior that remains unverified.
 ```
 
 ## Privacy contract
@@ -67,15 +71,16 @@ Document:
 Document:
 
 ```text
-- sensitive data handled;
-- redaction behavior;
-- telemetry emitted;
-- what is forbidden.
+- data purpose and privacy classification, owned by the consumer;
+- exact approved fields and bounds; no raw sensitive values by default;
+- destination, consent where applicable, access, and retention;
+- telemetry/logging sinks and redaction limits; transformation alone is not proof of safety.
 ```
 
 ## Testing contract
 
-Package tests must cover:
+When test creation is explicitly authorized, package tests should cover cases relevant to the
+package contract:
 
 ```text
 - happy path;
@@ -84,3 +89,6 @@ Package tests must cover:
 - privacy boundaries if relevant;
 - concurrency/cancellation if relevant.
 ```
+
+Without authorization, do not create or run tests. Record test coverage as unverified rather than
+claiming the contract has been test-verified.

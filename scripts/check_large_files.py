@@ -30,13 +30,13 @@ def main() -> int:
     if not scanned:
         raise SystemExit("No eligible files for this scoped scan.")
     if findings.total:
-        print("Large files over 5MB:")
+        print("Large files over 5 MiB:")
         for item in findings.items:
             if item[0] == "unreadable":
                 print(f"- [blocking] unable to inspect file: {display_path(item[1])}")
             else:
                 _, path, size = item
-                print(f"- [blocking] {display_path(path)}: {size / 1024 / 1024:.1f} MB")
+                print(f"- [blocking] {display_path(path)}: {size / 1024 / 1024:.1f} MiB")
         print(findings.summary())
         return 1
 

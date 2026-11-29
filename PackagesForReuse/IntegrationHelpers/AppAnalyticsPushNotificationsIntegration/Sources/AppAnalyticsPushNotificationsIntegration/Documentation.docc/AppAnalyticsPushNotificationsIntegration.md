@@ -4,7 +4,7 @@ Optional cross-package integration helper.
 
 ## Purpose
 
-Maps push notification lifecycle events into analytics without logging raw notification titles or body text.
+Maps push notification lifecycle events into analytics without exporting raw device tokens, raw registration-error details, notification titles or body text, or route components.
 
 ## Root package isolation
 
@@ -16,4 +16,4 @@ AppAnalytics + AppPushNotifications
 
 ## Privacy
 
-The helper intentionally emits sanitized values only. Do not add raw request/response bodies, headers, notification copy, or raw error descriptions to telemetry output.
+The helper emits only event names, fixed authorization/registration values, a `route` presence marker, and allowlisted failure categories (`network`, `timeout`, `unknown`). Do not add token length/value, route components, notification copy, or arbitrary error descriptions to telemetry output.

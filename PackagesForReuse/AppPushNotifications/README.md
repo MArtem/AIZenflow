@@ -20,6 +20,8 @@ Reusable vault package stored under `./PackagesForReuse`; not connected to `Tcho
 - Notification payload event models.
 - Registration/failure reporting helpers.
 
+The default UserDefaults store writes only authorization and registration status. APNs tokens, raw registration errors, and notification payloads remain in the store instance process memory. Event collectors may receive sensitive raw values and must remain trusted local sinks unless a separate safe mapping is applied.
+
 ## When To Use It
 
 - apps register for APNs and need reusable push plumbing.
@@ -100,19 +102,9 @@ import AppPushNotifications
 
 ## Verification
 
-From this package folder, run:
+Package verification is currently `UNAVAILABLE`: `Scripts/verify_package.sh` exits before running checks because ownership of its fixed scratch-cleanup target has not been established. Do not run it as a check or report a verification pass.
 
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+For source-only TchopApp integration, follow the current TchopApp documentation route and permission gates. This package page does not authorize host-app builds, tests, Simulator work, or other runtime checks.
 
 ## More Documentation
 

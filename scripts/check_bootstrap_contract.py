@@ -20,6 +20,7 @@ REQUIRED_FILES = [
     "GLOBAL_RULES_PORTABLE_SNAPSHOT.md",
     "PROJECT_DOCUMENTATION.md",
     "PROJECT_HEALTH.md",
+    "TESTING_INSTRUCTIONS.md",
     "docs/README.md",
     "docs/CURRENT_USER_OVERRIDES.md",
     "docs/AGENT_RULES.md",
@@ -112,58 +113,98 @@ ADOPTION_PATH_FIELDS = (
     "PR review form path",
 )
 AUTOMATIC_TRIGGER_EXCEPTION = "Automatic workflow trigger exception"
-AUTOMATIC_WORKFLOW_TRIGGERS = frozenset(
-    {
-        "branch_protection_rule",
-        "check_run",
-        "check_suite",
-        "create",
-        "delete",
-        "deployment",
-        "deployment_status",
-        "discussion",
-        "fork",
-        "gollum",
-        "issue_comment",
-        "issues",
-        "merge_group",
-        "page_build",
-        "project",
-        "project_card",
-        "project_column",
-        "public",
-        "pull_request",
-        "pull_request_target",
-        "push",
-        "registry_package",
-        "release",
-        "repository_dispatch",
-        "schedule",
-        "status",
-        "watch",
-        "workflow_call",
-        "workflow_run",
-    }
+EXCEPTION_RECORD_FIELDS = (
+    "Status",
+    "Automatic triggers",
+    "Authority",
+    "Reason",
+    "Why this is acceptable locally",
+    "Scope",
+    "Expiry",
+    "Expiration or review trigger",
+    "Revisit condition",
 )
+
+def field_values(text: str, field: str) -> list[str]:
+    prefix = f"- {field}:"
+    values = []
+    fence_character: str | None = None
+    fence_length = 0
+    inside_html_comment = False
+    for source_line in text.splitlines():
+        if fence_character is not None:
+            closing = re.match(r"^ {0,3}(`+|~+)[ \t]*$", source_line)
+            if (
+                closing is not None
+                and closing.group(1)[0] == fence_character
+                and len(closing.group(1)) >= fence_length
+            ):
+                fence_character = None
+                fence_length = 0
+            continue
+
+        line = source_line
+        while True:
+            if inside_html_comment:
+                end = line.find("-->")
+                if end < 0:
+                    line = ""
+                    break
+                line = line[end + 3 :]
+                inside_html_comment = False
+
+            start_comment = line.find("<!--")
+            if start_comment < 0:
+                break
+            end_comment = line.find("-->", start_comment + 4)
+            if end_comment < 0:
+                line = line[:start_comment]
+                inside_html_comment = True
+                break
+            line = line[:start_comment] + line[end_comment + 3 :]
+
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+        if opening is not None:
+            marker = opening.group(1)
+            fence_character = marker[0]
+            fence_length = len(marker)
+            continue
+
+        if line.startswith(prefix):
+            value = line.removeprefix(prefix).strip().strip("`")
+            values.append(value)
+    return values
 
 
 def field_value(text: str, field: str) -> str | None:
-    prefix = f"- {field}:"
-    for line in text.splitlines():
-        if line.startswith(prefix):
-            value = line.removeprefix(prefix).strip().strip("`")
-            return value or None
-    return None
+    values = field_values(text, field)
+    return values[0] if len(values) == 1 and values[0] else None
 
 
 def is_filled(value: str | None) -> bool:
     if value is None:
         return False
     normalized = value.lower()
-    rejected = {"<fill>", "tbd", "todo", "to do", "n/a", "not applicable", "none", "not configured", "not yet created", "unavailable"}
-    return normalized not in rejected and not (
-        normalized.startswith("<") and normalized.endswith(">")
-    )
+    rejected = {
+        "<fill>",
+        "tbd",
+        "todo",
+        "to do",
+        "n/a",
+        "not applicable",
+        "none",
+        "not configured",
+        "not yet created",
+        "unavailable",
+        "unknown",
+        "pending",
+        "unverified",
+        "not confirmed",
+        "not determined",
+    }
+    return normalized not in rejected and not normalized.startswith(
+        ("pending ", "unknown ", "unverified ", "not confirmed ", "not determined ")
+    ) and not (normalized.startswith("<") and normalized.endswith(">"))
 
 
 def is_valid_trigger_exception(value: str | None) -> bool:
@@ -173,37 +214,74 @@ def is_valid_trigger_exception(value: str | None) -> bool:
 def workflow_trigger_names(text: str) -> set[str]:
     """Read trigger names from the YAML `on` section without a nonstandard dependency."""
     lines = text.splitlines()
-    for index, line in enumerate(lines):
-        match = re.match(r"^(\s*)on\s*:\s*(.*)$", line)
-        if match is None:
-            continue
-        base_indent = len(match.group(1))
-        inline_value = match.group(2).strip()
-        if inline_value:
-            return set(re.findall(r"[A-Za-z_]+", inline_value))
+    matches = [
+        (index, match)
+        for index, line in enumerate(lines)
+        if (match := re.match(r"^on\s*:\s*(.*)$", line)) is not None
+    ]
+    if len(matches) != 1:
+        return set()
 
-        triggers: set[str] = set()
-        trigger_indent: int | None = None
-        for child in lines[index + 1 :]:
-            if not child.strip() or child.lstrip().startswith("#"):
-                continue
-            child_indent = len(child) - len(child.lstrip())
-            if child_indent <= base_indent:
-                break
-            child_match = re.match(r"^\s*([A-Za-z_]+)\s*:", child)
-            if child_match and trigger_indent is None:
-                trigger_indent = child_indent
-            if child_match and child_indent == trigger_indent:
-                triggers.add(child_match.group(1))
-        return triggers
-    return set()
+    index, match = matches[0]
+    inline_value = re.sub(r"\s+#.*$", "", match.group(1)).strip()
+    if inline_value:
+        scalar = re.fullmatch(r"(?:[A-Za-z_]+|'[A-Za-z_]+'|\"[A-Za-z_]+\")", inline_value)
+        if scalar is not None:
+            return {inline_value.strip("'\"")}
+        sequence = re.fullmatch(r"\[([^\[\]{}]*)\]", inline_value)
+        if sequence is None:
+            return set()
+        values = [item.strip() for item in sequence.group(1).split(",")]
+        if not values or any(
+            re.fullmatch(r"(?:[A-Za-z_]+|'[A-Za-z_]+'|\"[A-Za-z_]+\")", item) is None
+            for item in values
+        ):
+            return set()
+        triggers = [item.strip("'\"") for item in values]
+        return set(triggers) if len(triggers) == len(set(triggers)) else set()
+
+    triggers: set[str] = set()
+    trigger_indent: int | None = None
+    for child in lines[index + 1 :]:
+        if not child.strip() or child.lstrip().startswith("#"):
+            continue
+        if child.startswith("\t"):
+            return set()
+        child_indent = len(child) - len(child.lstrip())
+        if child_indent == 0:
+            break
+        child_match = re.match(r"^ +([A-Za-z_]+)\s*:", child)
+        if trigger_indent is None:
+            if child_match is None:
+                return set()
+            trigger_indent = child_indent
+        elif child_indent < trigger_indent:
+            return set()
+        if child_indent == trigger_indent:
+            if child_match is None:
+                return set()
+            trigger = child_match.group(1)
+            if trigger in triggers:
+                return set()
+            triggers.add(trigger)
+    return triggers
 
 
 def contained_file(root: Path, relative: str) -> tuple[Path | None, str | None]:
     """Return a regular project-owned file without following a symlink boundary."""
-    path = root / relative
-    if path.is_symlink():
-        return None, f"{relative} must not be a symlink"
+    parts = relative.split("/")
+    if (
+        not relative
+        or relative.startswith("/")
+        or "\\" in relative
+        or any(part in {"", ".", ".."} for part in parts)
+    ):
+        return None, f"{relative} must be a normalized relative path"
+    path = root
+    for part in parts:
+        path = path / part
+        if path.is_symlink():
+            return None, f"{relative} must not traverse symlink components"
     try:
         resolved = path.resolve(strict=True)
         resolved.relative_to(root)
@@ -216,6 +294,73 @@ def contained_file(root: Path, relative: str) -> tuple[Path | None, str | None]:
     return resolved, None
 
 
+def is_github_workflow_path(relative: str) -> bool:
+    parts = relative.removeprefix("./").split("/")
+    return (
+        len(parts) == 3
+        and parts[:2] == [".github", "workflows"]
+        and Path(parts[-1]).suffix in {".yml", ".yaml"}
+    )
+
+
+def validate_automatic_trigger_exception(
+    root: Path, relative: str, expected_triggers: set[str]
+) -> list[str]:
+    resolved, failure = contained_file(root, relative)
+    if failure:
+        return [f"quality-control adoption BLOCKED: automatic workflow trigger exception {failure}"]
+    assert resolved is not None
+
+    text = resolved.read_text(encoding="utf-8", errors="replace")
+    duplicates = [field for field in EXCEPTION_RECORD_FIELDS if len(field_values(text, field)) > 1]
+    if duplicates:
+        return [
+            "quality-control adoption BLOCKED: automatic workflow trigger exception repeats "
+            f"{', '.join(duplicates)}"
+        ]
+    if len(field_values(text, "Reason")) + len(field_values(text, "Why this is acceptable locally")) > 1:
+        return ["quality-control adoption BLOCKED: automatic trigger exception repeats its reason"]
+    if len(field_values(text, "Expiry")) + len(field_values(text, "Expiration or review trigger")) > 1:
+        return ["quality-control adoption BLOCKED: automatic trigger exception repeats its expiry"]
+
+    status = field_value(text, "Status")
+    if status is None or status.lower() != "accepted":
+        return ["quality-control adoption BLOCKED: automatic trigger exception must have `Status: accepted`"]
+
+    required_values = {
+        "Authority": field_value(text, "Authority"),
+        "Reason": field_value(text, "Reason") or field_value(text, "Why this is acceptable locally"),
+        "Scope": field_value(text, "Scope"),
+        "Expiry": field_value(text, "Expiry") or field_value(text, "Expiration or review trigger"),
+        "Revisit condition": field_value(text, "Revisit condition"),
+    }
+    missing = [field for field, value in required_values.items() if not is_filled(value)]
+    declared_value = field_value(text, "Automatic triggers")
+    if not is_filled(declared_value):
+        missing.append("Automatic triggers")
+    if missing:
+        return [
+            "quality-control adoption BLOCKED: automatic trigger exception missing or unfilled "
+            f"{', '.join(missing)}"
+        ]
+
+    assert declared_value is not None
+    declared = [item.strip().strip("[]` ") for item in declared_value.split(",")]
+    if (
+        not declared
+        or any(not re.fullmatch(r"[A-Za-z_]+", item) for item in declared)
+        or len(declared) != len(set(declared))
+        or set(declared) != expected_triggers
+    ):
+        expected = ", ".join(sorted(expected_triggers))
+        actual = ", ".join(declared)
+        return [
+            "quality-control adoption BLOCKED: automatic trigger exception must list exactly "
+            f"the workflow's automatic triggers (expected: {expected}; found: {actual})"
+        ]
+    return []
+
+
 def validate_static_gate_adoption(root: Path) -> list[str]:
     resolved, failure = contained_file(root, ADOPTION_RECORD)
     if failure == f"missing required file: {ADOPTION_RECORD}":
@@ -225,6 +370,9 @@ def validate_static_gate_adoption(root: Path) -> list[str]:
     assert resolved is not None
 
     text = resolved.read_text(encoding="utf-8", errors="replace")
+    duplicates = [field for field in ADOPTION_RECORD_FIELDS if len(field_values(text, field)) > 1]
+    if duplicates:
+        return [f"quality-control adoption BLOCKED: {ADOPTION_RECORD} repeats {', '.join(duplicates)}"]
     values = {field: field_value(text, field) for field in ADOPTION_RECORD_FIELDS}
     missing = [field for field in ADOPTION_FIELDS if not is_filled(values[field])]
     if missing:
@@ -246,36 +394,41 @@ def validate_static_gate_adoption(root: Path) -> list[str]:
             value = values[field]
             assert value is not None
             candidate = value.removeprefix("./")
+            if field == "Manual GitHub workflow path" and not is_github_workflow_path(candidate):
+                failures.append(
+                    "quality-control adoption BLOCKED: Manual GitHub workflow path must point "
+                    "to a .yml or .yaml file under .github/workflows"
+                )
+                continue
             _, failure = contained_file(root, candidate)
             if failure:
                 failures.append(f"quality-control adoption BLOCKED: {field} {failure}")
 
         workflow_value = values["Manual GitHub workflow path"]
         assert workflow_value is not None
-        workflow_path, workflow_failure = contained_file(root, workflow_value.removeprefix("./"))
-        if workflow_failure is None:
-            assert workflow_path is not None
-            workflow_text = workflow_path.read_text(encoding="utf-8", errors="replace")
-            triggers = workflow_trigger_names(workflow_text)
-            if "workflow_dispatch" not in triggers:
-                failures.append("quality-control adoption BLOCKED: manual workflow lacks workflow_dispatch")
-            has_automatic_trigger = bool(triggers & AUTOMATIC_WORKFLOW_TRIGGERS)
-            trigger_exception = values[AUTOMATIC_TRIGGER_EXCEPTION]
-            assert trigger_exception is not None
-            if has_automatic_trigger and trigger_exception.lower() == "none":
-                failures.append(
-                    "quality-control adoption BLOCKED: automatic workflow trigger lacks an explicit exception"
-                )
-            if not has_automatic_trigger and trigger_exception.lower() != "none":
-                failures.append(
-                    "quality-control adoption BLOCKED: automatic workflow trigger exception is stale"
-                )
-            if has_automatic_trigger and trigger_exception.lower() != "none":
-                _, exception_failure = contained_file(root, trigger_exception.removeprefix("./"))
-                if exception_failure:
-                    failures.append(
-                        "quality-control adoption BLOCKED: automatic workflow trigger exception "
-                        f"{exception_failure}"
+        workflow_relative = workflow_value.removeprefix("./")
+        if is_github_workflow_path(workflow_relative):
+            workflow_path, workflow_failure = contained_file(root, workflow_relative)
+            if workflow_failure is None:
+                assert workflow_path is not None
+                workflow_text = workflow_path.read_text(encoding="utf-8", errors="replace")
+                triggers = workflow_trigger_names(workflow_text)
+                if "workflow_dispatch" not in triggers:
+                    failures.append("quality-control adoption BLOCKED: manual workflow lacks workflow_dispatch")
+                automatic_triggers = triggers - {"workflow_dispatch"}
+                trigger_exception = values[AUTOMATIC_TRIGGER_EXCEPTION]
+                assert trigger_exception is not None
+                if automatic_triggers and trigger_exception.lower() == "none":
+                    failures.append("quality-control adoption BLOCKED: automatic workflow trigger lacks an explicit exception")
+                elif not automatic_triggers and trigger_exception.lower() != "none":
+                    failures.append("quality-control adoption BLOCKED: automatic workflow trigger exception is stale")
+                elif automatic_triggers:
+                    failures.extend(
+                        validate_automatic_trigger_exception(
+                            root,
+                            trigger_exception.removeprefix("./"),
+                            automatic_triggers,
+                        )
                     )
         return failures
     if status == "DEFERRED":

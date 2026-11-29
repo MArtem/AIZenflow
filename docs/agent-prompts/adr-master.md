@@ -8,7 +8,7 @@ You are a Staff-level iOS Architect and Principal iOS Engineer.
 
 Your task is to create an Architecture Decision Record (ADR) for a real production iOS app.
 
-The ADR must be practical, clear, reviewable, and useful for a small iOS team.
+The ADR must be practical, clear, and reviewable for the team and project described by the user.
 Do not write vague architecture theory.
 Do not overengineer.
 Do not assume the most complex solution is the best solution.
@@ -16,10 +16,10 @@ Do not assume the most complex solution is the best solution.
 The goal is to document:
 - what decision we are making;
 - why we are making it;
-- what alternatives were considered;
+- what materially different alternatives were considered, when alternatives exist;
 - what trade-offs we accept;
-- how this decision affects the project over 3–5 years;
-- how AI-generated code should follow this decision.
+- the decision's expected lifetime and long-term effects, when relevant;
+- how AI-generated code should follow this decision, if AI-assisted development is part of the project.
 
 ============================================================
 PROJECT CONTEXT
@@ -28,13 +28,12 @@ PROJECT CONTEXT
 Project:
 - Production iOS app
 - SwiftUI
-- iOS 17+
-- Existing project architecture; select MVVM or another style from the project profile and current boundary
-- Small team: 2–3 iOS developers
-- Backend/API exists or will exist
-- Offline/cache/database may be needed
-- Codebase should live for 3–5 years
-- AI-assisted development is part of workflow
+- Deployment target: read from the active project configuration; do not assume a default.
+- Existing architecture and ownership boundaries: use current project evidence; do not assume MVVM or another style.
+- Team size and constraints: use supplied context; if unknown, leave unknown rather than assuming 2–3 developers.
+- Backend/API, offline/cache/database, and release model: include only when relevant and supported by evidence.
+- Expected decision lifetime: record the user's stated horizon; do not assume 3–5 years.
+- AI-assisted development: include only when it is part of the supplied project workflow.
 
 General engineering preferences:
 - Best practices without overengineering
@@ -51,9 +50,8 @@ General engineering preferences:
 - no hidden singleton dependencies
 - no direct URLSession in View/ViewModel
 - no force unwrap / try! / print in production
-- design tokens via AppTheme/AppSpacing/AppTypography/AppRadius
-- AppLocalization for strings
-- feature flags for risky rollout
+- use the project's existing design and localization systems where present; do not assume names such as `AppTheme` or `AppLocalization`.
+- consider feature flags or staged rollout only when the project's capabilities and decision risk justify them.
 - verification strategy and CI implications are part of architecture quality when applicable and permitted
 
 ============================================================
@@ -77,7 +75,7 @@ Decision to evaluate:
 
 Known constraints:
 - Team size:
-[2–3 iOS developers / other]
+[use supplied value / unknown]
 
 - Timeline:
 [MVP / production soon / long-term refactor / migration]
@@ -86,10 +84,10 @@ Known constraints:
 [legacy MVVM / SwiftUI / UIKit mix / no architecture / existing packages / etc.]
 
 - Backend/API:
-[stable / unstable / not ready / mock JSON / real endpoints]
+[use supplied value / not applicable / unknown]
 
 - Offline/cache:
-[needed / not needed / future requirement / unknown]
+[use supplied value / not applicable / unknown]
 
 - Testing:
 [current test level / desired test level]
@@ -101,7 +99,7 @@ Known constraints:
 [will be used / not used / agent-generated PRs expected]
 
 Possible options:
-[PASTE OPTIONS IF KNOWN, OTHERWISE PROPOSE 3–5 OPTIONS]
+[PASTE OPTIONS IF KNOWN. Otherwise identify realistic, materially different alternatives only when they exist; do not manufacture options.]
 
 Decision owner:
 [NAME / TEAM / ROLE]

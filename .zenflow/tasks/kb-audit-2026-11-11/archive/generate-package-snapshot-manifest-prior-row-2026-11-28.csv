@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+KBN,f7f1949e6b3c3b1372a7c9bf24eb1a20d429821d,scripts/generate_package_snapshot_manifest.py,tracked,text-utf8,.py,10282,ffb208e5b0f17e07fdf90343ac5b85a1d625e6e0afd2eb41c85b106667127464,255,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

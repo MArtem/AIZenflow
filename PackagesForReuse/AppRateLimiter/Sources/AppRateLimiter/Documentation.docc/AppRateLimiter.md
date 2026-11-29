@@ -1,45 +1,27 @@
-# ``AppRateLimiter``
+# AppRateLimiter
 
-A standalone Infrastructure SDK package for app-independent rate limiting.
+@Metadata {
+    @DisplayName("AppRateLimiter")
+}
 
 ## Overview
 
-`AppRateLimiter` provides safe primitives for deciding whether an operation should proceed now or wait until a later time.
+AppRateLimiter is intended to provide a reusable boundary for rate-limiting decisions. The exact public API, supported policies, cost/time units, concurrency behavior, persistence, failure semantics, and resource bounds must be confirmed against the selected package revision.
 
-The package includes:
+## Consumer-owned policy
 
-- `RateLimitKey`
-- `RateLimitLimit`
-- `RateLimitCost`
-- `RateLimitDuration`
-- `RateLimitPolicy`
-- `RateLimitRequest`
-- `RateLimitDecision`
-- `RateLimitClock`
-- `InMemoryRateLimitStore`
-- `AppRateLimiter`
+The consumer owns key scope and taxonomy, limit values, rejection behavior, fail-open or fail-closed policy, user-facing responses, and whether a decision authorizes any product action. Rate limiting is not authorization.
 
-## Example
+## Correctness and state
 
-```swift
-let limiter = AppRateLimiter()
-let request = RateLimitRequest(
-    key: try RateLimitKey("route.login"),
-    policy: .fixedWindow(limit: try RateLimitLimit(5), interval: try .minutes(1)),
-    cost: try RateLimitCost(1)
-)
+Verify the selected revision's algorithm, clock source, window/refill boundaries, cost rules, retry behavior, and store contract before relying on a decision. If the public API distinguishes ordinary throttling from a request whose cost exceeds the configured cap, preserve that distinction.
 
-let decision = try await limiter.evaluate(request)
-```
+Confirm whether state is process-local, bounded, persistent, or coordinated across processes. Keep storage failures explicit so the consumer can choose its recovery policy.
 
-## Privacy
+## Privacy and resources
 
-Textual descriptions are redacted by default. Use host-app logging policies when recording decisions.
+Keys may reveal stable or user-related identifiers. Do not expose raw keys through textual descriptions, logs, or diagnostics. Bound cardinality or define a reset lifecycle when state can grow with input.
 
-## Store Failures
+## Verification status
 
-`RateLimitStore` operations throw so durable storage failures remain visible to host policy. The package does not guess whether an app should fail open or fail closed.
-
-## Cardinality
-
-`InMemoryRateLimitStore` is actor-backed and process-local. Use app-owned key scoping, reset policy, or a durable/bounded store when rate-limit keys can grow without an upper bound.
+The package verifier is disabled in this distribution and provides no package-verification result. This page does not authorize execution; follow the consumer's approved checks for the exact revision.

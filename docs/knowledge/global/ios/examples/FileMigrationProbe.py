@@ -15,10 +15,18 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("--fail-before-replace", action="store_true")
     args = parser.parse_args()
-    root = args.root.absolute()
-    # The user's approved fixture sandbox, never a production store or symlink.
-    if ".zenflow" not in root.parts or root.is_symlink() or root.resolve() != root:
-        raise ValueError("explicit real fixture root inside .zenflow required")
+    root = Path(os.path.abspath(args.root))
+    # Keep fixture writes under an owned scratch subtree, never at a project or production root.
+    approved_parent = Path.home() / ".zenflow" / "WorktreeScratch" / "FileMigrationProbe"
+    normalized_approved_parent = Path(os.path.abspath(approved_parent))
+    resolved_approved_parent = approved_parent.resolve()
+    resolved_root = root.resolve()
+    if (
+        resolved_approved_parent != normalized_approved_parent
+        or resolved_root != root
+        or resolved_approved_parent not in resolved_root.parents
+    ):
+        raise ValueError("fixture root must be a real child of the approved .zenflow scratch directory")
     marker = root / ".kb-migration-probe"
     legacy = {"version": 1, "folders": ["f1"],
               "notes": [{"id": "n1", "folder": "f1", "text": "Preserve me"}]}

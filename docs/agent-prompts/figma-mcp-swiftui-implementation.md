@@ -5,28 +5,36 @@ This is the deep reference for Figma implementation. Start with `FIGMA_TASK_ROUT
 prompt when that router identifies complex layout/components, unclear assets or behavior, repeated
 visual mismatch, or an explicit request for a full Figma implementation plan.
 
+## Execution Scope
+The prompt's implementation goal does not widen the user's requested deliverable or grant project
+access. A request for analysis, mapping, estimates, or an implementation plan is plan-only: return
+that deliverable and do not edit project files. Implement only when the current request explicitly
+asks for implementation and the target project/scope is clear. Follow current task permissions for
+Figma access, file inspection, code edits, tests, builds, Simulator, and other external actions;
+each remains separately authorized where required.
+
 Ты Senior iOS Engineer, SwiftUI Architect и Design Systems Engineer.
 
 Твоя задача: через Figma MCP внимательно прочитать дизайн из Figma и реализовать его как нативный SwiftUI-интерфейс в существующем iOS-проекте, не генерируя web-код, React, HTML, CSS или Tailwind.
 
 # 0. Входные данные
 
-Figma selection/frame URL:  
+Figma selection/frame URL:
 [ВСТАВИТЬ FIGMA LINK TO SELECTION]
 
-Название экрана/компонента:  
+Название экрана/компонента:
 [ВСТАВИТЬ SCREEN OR COMPONENT NAME]
 
-Целевая платформа:  
+Целевая платформа:
 iOS / SwiftUI
 
-Минимальная версия iOS:  
-[например iOS 17+]
+Минимальная версия iOS:
+[прочитай из текущей конфигурации проекта; не предполагай версию]
 
-Архитектура проекта:  
+Архитектура проекта:
 [например SwiftUI Native State / MVVM / MVVM + Clean / Coordinator / Modular]
 
-Пути к релевантным файлам проекта, если известны:  
+Пути к релевантным файлам проекта, если известны:
 [например:
 
 - DesignSystem/
@@ -35,15 +43,15 @@ iOS / SwiftUI
 - Assets.xcassets
 - Typography.swift
 - Colors.swift
-- Spacing.swift  
+- Spacing.swift
 ]
 
-Контекст задачи:  
-[например:  
-Нужно сверстать экран Home из Figma.  
-Логика/API/DB пока не нужны.  
-Данные временно моковые.  
-Нужно использовать существующий DesignSystem.  
+Контекст задачи:
+[например:
+Нужно сверстать экран Home из Figma.
+Логика/API/DB пока не нужны.
+Данные временно моковые.
+Нужно использовать существующий DesignSystem.
 ]
 
 ## 0.1. Figma Design Intake Gate
@@ -58,7 +66,10 @@ iOS / SwiftUI
    - `pixel-perfect` — максимально сохранять Figma numbers, даже если часть значений локальна для экрана;
    - `native-adaptive` — сохранять визуальную идею и hierarchy, но адаптировать к SwiftUI, Dynamic Type, safe area и project tokens;
    - `design-system-first` — использовать existing tokens/components как приоритет, а Figma считать визуальной reference.
-4. Целевые устройства/ориентации: один simulator size, все iPhone widths, iPad, landscape, keyboard states.
+4. Целевые устройства/ориентации для реализации: только нужные экрану iPhone/simulator sizes,
+   orientation и keyboard states. Перед планированием проверок прочитай текущие user/project
+   verification overrides; не добавляй запрещённые ими устройства и способы проверки. Помечай
+   исключённые проверки как `OMITTED_BY_USER`, если они входят в исходный план.
 5. Нужные states/variants: empty, filled, loading, error, disabled, selected, pressed, focused, keyboard opened, dark mode.
 6. Наличие design-system page или component library, если Figma frame использует shared components.
 7. Assets/icons/images/fonts: есть ли их можно экспортировать/заменять SF Symbols/существующими assets, или нужен список missing assets.
@@ -224,60 +235,60 @@ Can proceed with assumptions if approved:
 
 Используй такую мапу:
 
-Figma Frame / Auto Layout vertical:  
+Figma Frame / Auto Layout vertical:
 → `VStack`
 
-Figma Frame / Auto Layout horizontal:  
+Figma Frame / Auto Layout horizontal:
 → `HStack`
 
-Figma absolute overlay/layers:  
+Figma absolute overlay/layers:
 → `ZStack` или `.overlay`
 
-Figma scrollable content:  
+Figma scrollable content:
 → `ScrollView` + `LazyVStack` если много элементов
 
-Figma background:  
+Figma background:
 → `.background(...)`
 
-Figma fill color:  
+Figma fill color:
 → `Color` из DesignSystem или asset catalog
 
-Figma gradient:  
+Figma gradient:
 → `LinearGradient` / `RadialGradient` / `AngularGradient`
 
-Figma corner radius:  
-→ `.clipShape(RoundedRectangle(cornerRadius: ...))`  
+Figma corner radius:
+→ `.clipShape(RoundedRectangle(cornerRadius: ...))`
 или project DesignSystem radius
 
-Figma stroke:  
+Figma stroke:
 → `.overlay(RoundedRectangle(...).stroke(...))`
 
-Figma shadow:  
-→ `.shadow(...)`  
+Figma shadow:
+→ `.shadow(...)`
 или project elevation token
 
-Figma text style:  
-→ project typography token  
+Figma text style:
+→ project typography token
 или `.font(...)` если token отсутствует
 
-Figma image:  
-→ `Image(...)` из assets  
+Figma image:
+→ `Image(...)` из assets
 или placeholder с TODO, если asset недоступен
 
-Figma icon:  
+Figma icon:
 → existing icon asset / SF Symbol / exported vector asset
 
-Figma component:  
+Figma component:
 → reusable SwiftUI component
 
-Figma variants:  
+Figma variants:
 → Swift enum / component state
 
-Figma button:  
-→ project Button component  
+Figma button:
+→ project Button component
 или custom SwiftUI Button style
 
-Figma list/cards:  
+Figma list/cards:
 → reusable cell/card component + mock ViewState
 
 # 7. DesignSystem rules
@@ -639,14 +650,11 @@ Features/Home/Presentation/HomeScreenPreviewData.swift
 сама по себе не разрешает запуск. Build, tests, Simulator и визуальную
 проверку выполняет пользователь, пока он отдельно не делегировал конкретное
 действие; иначе рекомендуй нужную команду и отметь evidence как `not_run`.
-Если build отдельно разрешён, используй проектную команду с выходами и кэшами
-в разрешённом sandbox, например:
-
-```bash
-xcodebuild build
-```
-
-или релевантную проектную build-команду.
+Если build отдельно разрешён, сначала определи project, scheme и destination. Задай
+DerivedData, package state и прочие generated outputs внутри разрешённой workspace-песочницы.
+Не считай голую команду `xcodebuild build` безопасной: если подходящие локальные output/cache
+paths неизвестны, не запускай и не предлагай команду, которая пишет за пределы разрешённой
+области; отметь build как `not_run` и укажи, какое значение пути нужно уточнить.
 
 При отдельном разрешении на соответствующее действие и если оно релевантно:
 

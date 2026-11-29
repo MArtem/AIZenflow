@@ -23,7 +23,7 @@ PROJECT CONTEXT
 Project type:
 - Production iOS app
 - SwiftUI
-- iOS 17+
+- Deployment target: read from the active project configuration; do not assume a default.
 - Existing project architecture/profile
 - Small team: 2–3 iOS developers
 - Code should be high-quality but not overengineered
@@ -173,9 +173,13 @@ Check:
 - Are there Task leaks?
 - Are actors used appropriately?
 - Is shared mutable state protected?
-- Are unsafe-concurrency workarounds (`@unchecked Sendable`, `nonisolated(unsafe)`,
-  `@preconcurrency`, warning suppressions, or blanket/fake `@MainActor`) absent? Treat any active
-  occurrence as a blocking finding.
+- If unsafe-concurrency escape hatches or warning suppressions appear (`@unchecked Sendable`,
+  `nonisolated(unsafe)`, `@preconcurrency`, or diagnostic suppressions), inspect their exact scope,
+  invariant, toolchain context, and evidence. Do not report an occurrence by spelling alone; report
+  a finding when the code lacks a valid invariant, exceeds the narrow compatibility boundary, hides
+  a real race/isolation violation, or has no justified reason and removal path. Treat blanket
+  `@MainActor` as a problem only when the actual ownership or performance evidence shows it is
+  incorrectly broad; `@MainActor` itself is not an escape hatch.
 - Are async sequences terminated correctly?
 - Does AsyncStream have onTermination if wrapping callbacks?
 - Are callbacks/continuations resumed exactly once?
@@ -437,13 +441,18 @@ Check for these explicitly.
 OUTPUT FORMAT
 ============================================================
 
-Return review in this exact structure:
+Scale the report to the requested review and evidence. For most reviews, use the summary, prioritized
+findings, and final recommendation. The domain sections below are a menu, not a required checklist:
+include a section only when it adds distinct, evidence-backed information; omit empty sections and
+do not repeat the same finding. Do not provide a numeric production-readiness score unless requested.
+Do not call tests mandatory or claim they were added/run unless the task scope and evidence support it.
+
+When an expanded report is useful, use this structure:
 
 # Code Review Summary
 
 Short overall judgment:
 - Ready to merge / Not ready / Needs changes
-- Production readiness score: X/10
 - Biggest risk in one sentence
 
 # Blocking Issues
@@ -571,7 +580,7 @@ Review this Swift/SwiftUI code for production readiness.
 
 Project context:
 - SwiftUI
-- iOS 17+
+- Deployment target: read from the active project configuration; do not assume a default.
 - existing project architecture/profile
 - ViewModel usually @MainActor
 - DTO must not be used in Views

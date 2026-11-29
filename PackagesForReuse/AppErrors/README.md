@@ -2,124 +2,82 @@
 
 ## Summary
 
-Generic app error contracts, mapping and user-facing/reporting boundaries.
+`AppErrors` is intended to provide reusable error semantics and safe presentation boundaries for consumer projects. It does not own feature recovery or backend-specific parsing.
 
-## Status In This Repository
+## Evidence Boundary
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+This documentation states the intended package contract. The current package manifest and implementation were not inspected in this documentation-only audit, so product membership, exports, and implemented behavior are unverified. Confirm them against the selected package revision before adopting it.
 
-## What Problem It Solves
+## Intended Package Surface
 
-- Prevents raw errors from leaking into UI.
-- Provides consistent support diagnostics and localized-message boundaries.
-- Separates generic error mapping from feature-specific recovery.
-
-## What It Does
-
-- App error model.
-- Error mapper/manager contracts.
-- User message/reporting surfaces.
+The intended surface covers reusable error descriptors and categories, severity/reporting metadata, message-catalog boundaries, and error-manager contracts. Source-specific networking or backend mappings belong in separately governed adapters or consumer composition.
 
 ## When To Use It
 
-- you need consistent error mapping across modules.
-- UI should receive safe user-facing messages.
+- Several consumer modules need consistent error categories and presentable descriptors.
+- UI needs a safe error representation instead of a raw transport or system error.
 
 ## When Not To Use It
 
-- you need backend-specific parsing; use an adapter package or app layer.
-- you want to log raw sensitive errors.
+- A consumer needs backend-specific response parsing or feature-specific recovery.
+- A flow can use a simpler local error type without shared policy.
+- A caller intends to expose or transmit raw error details without a privacy review.
+
+## Intended Safety Boundary
+
+Do not display raw errors or forward their descriptions, URLs, headers, response bodies, credentials, or user data to logs, analytics, crash metadata, or support payloads by default. Convert errors to an approved descriptor and keep localization, support escalation, redaction, telemetry, and recovery policy consumer-owned. Verify exact fields and guarantees against the selected package revision.
 
 ## Ownership Boundary
 
-Package owns generic error mechanics; host apps own localized copy, support IDs, redaction, telemetry policy and feature recovery behavior.
+The package is intended to own generic error descriptors and mapping mechanisms. The consuming project owns final localized copy, support identifiers, privacy and telemetry decisions, backend adapters, and feature-specific recovery.
 
-## Products And Targets
+## Intended Products And Targets
 
 - **Library products**: `AppErrorsCore`, `AppErrors`
 - **SwiftPM targets**: `AppErrorsCore`, `AppErrors`
-- **Repository path**: `./PackagesForReuse/AppErrors`
+
+Names are intended only; confirm exact products, targets, and re-exports in the selected revision. This audit does not inspect `Package.swift`.
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The example applies only to a consumer using the `PackagesForReuse` / `PackagesInUse` layout with its manifest under `PackagesInUse`. Paths are relative to that manifest. Confirm the selected product name and target membership before use.
 
 ```swift
 dependencies: [
     .package(path: "../PackagesForReuse/AppErrors")
 ],
 targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppErrorsCore"
-        ]
-    )
+    .target(name: "YourTarget", dependencies: ["AppErrorsCore"])
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppErrors`.
+Other consumers must follow their own package-adoption contract.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use a remote dependency only when the authoritative package catalog records the repository and supported version policy. This template does not authorize publication or a version choice:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppErrors.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppErrorsCore"
-        ]
-    )
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ]
 ```
 
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
+## Consumer Integration
 
-## Current TchopApp Source-Only Usage
+Adopt the package only when selected by the consumer's current task and package-adoption contract. Keep source-specific mapping and product policy outside the reusable core.
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+## Verification Status
 
-1. Keep the reviewed package in `./PackagesForReuse/AppErrors`.
-2. Copy/sync it into `./PackagesInUse/AppErrors`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppErrorsCore
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Static review on 2026-11-28 of `Scripts/verify_package.sh` at SHA-256 `2c393fb9b8423c353f602923636e9e38b847272b79eeca1f675b0dc443d25f9a` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and provides no package-verification result. The unreachable cleanup of package `.swiftpm`/`.build` state and `swift test` tail were removed. Do not invoke this revision. Reassess only after a new verifier revision is reviewed and the active task authorizes verification.
 
 ## More Documentation
 
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
+- `PackageContract.md` records intended package boundaries.
+- `REUSE.md` gives the consumer-side adoption boundary.
+- `USAGE.md` describes intended integration shape.
+- Source-owned DocC lives under `Sources/<Target>/Documentation.docc/`.
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Follow the canonical package-documentation standard and authoritative package catalog. Record consumer adoption in that project's documentation according to its own package-adoption contract.

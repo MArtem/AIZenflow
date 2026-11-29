@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/.codex/skills/uikit-app-modernization/references/apple-source/references/uiscreen-task.md,tracked,text-utf8,.md,59599,25ba8b89caf7534ae9d72653f0b586588c03d215af10bdcf927e6b93656a436b,631,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

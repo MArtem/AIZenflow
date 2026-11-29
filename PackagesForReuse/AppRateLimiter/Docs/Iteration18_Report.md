@@ -1,5 +1,7 @@
 # Iteration 18 Report — AppRateLimiter
 
+> Historical iteration record. No completion date, package revision, toolchain version, or captured terminal output is recorded. The expected final line below is not a recorded PASS. This report does not establish current verifier availability or authorize execution, and its implementation claims were not revalidated in this documentation-only audit. Use the current package README and active task permissions for current work.
+
 ## Built
 
 Created `AppRateLimiter`, a standalone package for rate limiting primitives and an actor-backed in-memory implementation.
@@ -24,15 +26,17 @@ Created `AppRateLimiter`, a standalone package for rate limiting primitives and 
 
 The package has no path dependencies, no remote dependencies, and no sibling SDK imports.
 
-## Verification
+## Historical verifier command reference
 
-Run from package root:
+The command and expected output below are retained from the original iteration report only. They are not current verifier status or execution permission.
+
+Command reference:
 
 ```bash
 ./Scripts/verify_package.sh
 ```
 
-Expected final line:
+Expected final line in the original report (not captured output):
 
 ```text
 ✅ AppRateLimiter verification passed
@@ -40,4 +44,4 @@ Expected final line:
 
 ## Known verification limitation
 
-The package was verified with the available Swift toolchain in this environment. Separate Xcode/macOS validation is still recommended before publishing to Apple-platform apps.
+The original report claims verification with the Swift toolchain available in that environment. Separate current Xcode/macOS validation would require its own authorized run before publishing to Apple-platform apps.

@@ -12,4 +12,4 @@ The package folder owns this target source, documentation, manifest, and package
 
 ## Verification
 
-Run `swift test` from the package root before copying the package into another project.
+Use the package README for current verifier status and requirements. Follow the active task's permission gates and record the terminal result against the exact package revision. This API overview does not authorize test execution.

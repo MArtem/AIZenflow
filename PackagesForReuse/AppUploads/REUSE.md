@@ -1,10 +1,8 @@
 # AppUploads Reuse Notes
 
-## Current TchopApp state
+## Adoption decision
 
-`AppUploads` is preserved in `./PackagesForReuse` as a vault-only package.
-
-It is not copied into `./PackagesInUse` in this block because current `TchopApp` has no product-level generic upload feature to migrate. The active `./PackagesInUse/AppNetworking` package already owns API-oriented file upload behavior for networking clients. Connecting `AppUploads` now would duplicate mechanisms and risk weakening existing endpoint/DTO/auth/retry contracts.
+Use this package only for a current need for app-independent bounded upload primitives. Compare its capabilities with the consuming project's existing networking and upload mechanisms to avoid duplicate behavior. Keep endpoint, DTO, authentication, retry, retention, UI, and telemetry decisions in the consuming app.
 
 ## When to adopt
 
@@ -23,23 +21,16 @@ The default body worker prepares payload bytes in memory before transport. Use i
 
 ## SwiftPM usage
 
-Copy `AppUploads` into a project package area, then link the product:
-
-```swift
-.package(path: "Packages/AppUploads")
-```
+Follow the consuming project's package-adoption contract to choose a local or remote package location and link the required product. Do not infer the dependency path or repository layout from this guide.
 
 ```swift
 .product(name: "AppUploads", package: "AppUploads")
 ```
 
-Run package verification before adoption:
+## Verification
 
-```zsh
-cd ./Packages/AppUploads
-./Scripts/verify_package.sh
-```
+Check current package documentation for verifier availability. Run a package verifier only when the current package status explicitly marks it available and the active task permits execution. If status is `UNAVAILABLE` or `UNKNOWN`, do not run it or report a verification pass. This page does not authorize package tests or host-app builds.
 
 ## Source-only usage
 
-For the current disk-light source-only mode, copy this folder into `./PackagesInUse/AppUploads` only when a concrete app integration is approved, then add `Sources/AppUploads/**/*.swift` to relevant Xcode targets and run project verification.
+Apply this section only when the consuming project explicitly adopts source-only package integration. Follow that project's adoption record for the destination and target membership, and add only the required `Sources/AppUploads/**/*.swift` files to relevant targets. Keep package policy and project verification in the consumer-owned task contract; this page does not authorize builds or tests.

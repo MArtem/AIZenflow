@@ -1,37 +1,13 @@
-# ``AppPermissions``
+# AppPermissions
 
-Normalize permission state and permission request flows in a standalone, app-independent package.
+Intended reusable models and coordination for platform permission state and requests.
 
 ## Overview
 
-`AppPermissions` gives host apps a stable model for checking and requesting permissions without coupling that logic to a specific product, feature, screen, analytics system, or navigation flow.
+This page describes intended scope only. Confirm actual APIs, permission families, partial-access handling, request outcomes, platform providers, and target configuration requirements against the selected revision.
 
-Use `PermissionManaging` for app code, `ManualPermissionManager` for tests/previews, and `SystemPermissionManagerFactory` when native Apple permission providers are available.
+The consumer owns request timing, rationale and user-facing copy, feature authorization, fallback, entitlements, and privacy usage descriptions. A permission grant is not product authorization and does not guarantee a protected action will succeed.
 
-## Topics
+## State and privacy
 
-### Core Types
-
-- ``PermissionKind``
-- ``PermissionState``
-- ``PermissionSnapshot``
-- ``PermissionRequestOutcome``
-- ``PermissionManaging``
-- ``PermissionProviding``
-
-### Managers
-
-- ``ManualPermissionManager``
-- ``StaticPermissionManager``
-- ``CompositePermissionManager``
-
-### Readiness
-
-- ``PermissionReadinessEvaluator``
-- ``PermissionReadinessDecision``
-- ``PermissionRequestPolicy``
-
-### Info.plist Support
-
-- ``PermissionUsageDescriptions``
-- ``PermissionUsageDescriptionRequirement``
+Permission state can change outside the app. Recheck current state before capability use, and distinguish the current state from the outcome of a request. Treat permission choices and platform errors as sensitive. Use bounded diagnostic categories rather than raw error text or user-facing copy.

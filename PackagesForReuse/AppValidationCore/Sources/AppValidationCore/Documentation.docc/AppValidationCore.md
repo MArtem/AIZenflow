@@ -1,46 +1,27 @@
 # ``AppValidationCore``
 
-Reusable validation primitives for standalone Swift packages and applications.
+@Metadata {
+    @DisplayName("AppValidationCore")
+}
 
 ## Overview
 
-`AppValidationCore` contains the low-level validation layer used to describe values, rules, issues, severities, and rule sets without coupling to any UI or app-specific domain.
+This package area concerns reusable, product-neutral validation rule evaluation and issue aggregation. Exact APIs, built-in rules, missing-value behavior, supported targets, and concurrency guarantees depend on the selected source revision and must be verified there.
 
-The package intentionally does not store forms, write files, send network requests, or log diagnostics.
+## Input and rule boundaries
 
-Bulk validation validates every configured rule set. Missing configured values are evaluated as `.missing` instead of being skipped, and duplicate value IDs are rejected before rule evaluation. Built-in type-specific rules report missing or wrong-kind values as validation issues using the configured code and severity.
+Treat user-provided, imported, restored, and backend values as untrusted. Define accepted source, type, size, count, duration, dimensions, and encoding where relevant, and bound rule count and expensive processing. Validation is not sanitization, authorization, or a substitute for checks at the trust boundary that performs a consequential action.
 
-## Topics
+Define missing, malformed, unsupported, and cross-field semantics explicitly. Keep generic rules free of hidden persistence, network, file, logging, and analytics effects. Product-specific remote checks need an owning integration with explicit authorization, timeout, cancellation, retry, and failure behavior.
 
-### Identifiers
+## Asynchronous results
 
-- ``SafeValidationIdentifier``
-- ``ValidationSetID``
-- ``ValidationValueID``
-- ``ValidationRuleID``
-- ``ValidationCode``
+Define the owner and cancellation trigger for asynchronous evaluation. Associate each result with the input or context revision that produced it, and prevent stale results from replacing newer state. `async` alone does not prove background execution or freshness.
 
-### Values
+## Privacy and presentation
 
-- ``ValidationValue``
-- ``ValidationValueKind``
-- ``NamedValidationValue``
-- ``ValidationContext``
+Values may contain personal or secret data. Do not expose raw values, field content, or unsanitized host errors in descriptions or diagnostics. Keep localized and accessible messages, field labels, and decisions about whether an issue blocks an action in the consuming presentation and domain layers.
 
-### Issues and results
+## Verification
 
-- ``ValidationIssue``
-- ``ValidationSeverity``
-- ``ValidationResult``
-
-### Rules and engine
-
-- ``ValidationRule``
-- ``ValidationRuleInput``
-- ``BuiltInValidationRule``
-- ``ValidationRuleSet``
-- ``AppValidationCoreEngine``
-
-### Failures
-
-- ``ValidationFailure``
+Review the exact source revision and enabled verifier before relying on a behavior claim. A disabled verifier is unavailable, not a pass. Where authorized, verify input limits, missing and malformed values, duplicate/cross-field handling, async cancellation and stale-result rejection, failure propagation, and diagnostic redaction.

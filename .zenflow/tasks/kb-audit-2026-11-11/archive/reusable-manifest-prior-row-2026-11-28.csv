@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/REUSABLE_MANIFEST.md,tracked,text-utf8,.md,1682,f9017566d2645ed5a53026a8c410b1d7bb4ef820b54156c360a02e14927d6123,28,UNREAD,,

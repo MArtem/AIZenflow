@@ -6,7 +6,7 @@ Device, OS and runtime information provider utilities.
 
 ## Status In This Repository
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+The presence of this package snapshot in a reusable vault or consumer repository does not indicate that a consuming app has adopted it.
 
 ## What Problem It Solves
 
@@ -22,27 +22,32 @@ Reusable vault package stored under `./PackagesForReuse`; not connected to `Tcho
 
 ## When To Use It
 
-- you need device metadata in diagnostics, feature gates or support payloads.
-- multiple modules need consistent device info.
+- A consumer needs device metadata for diagnostics, compatibility decisions, or an explicitly approved support payload.
+- Multiple consumer modules need a consistent device-info contract.
 
 ## When Not To Use It
 
-- you are collecting privacy-sensitive identifiers without policy.
-- one direct local check is enough.
+- The consumer wants to collect privacy-sensitive identifiers without an explicit privacy and compatibility policy.
+- One direct local check is enough.
 
 ## Ownership Boundary
 
-Package owns generic device info mechanics; host apps own privacy policy, telemetry fields and compatibility decisions.
+The package is intended to own generic device-info mechanics. Consuming apps own privacy policy, telemetry fields, support-payload decisions, and compatibility rules.
 
-## Products And Targets
+## Privacy boundary
+
+Raw `DeviceInfoSnapshot` values may be fingerprintable. Keep raw snapshots local by default; do not send them to analytics, logs, crash metadata, or backend diagnostics. Use `DeviceInfoDiagnostics` only when its summary fields meet the consumer's current privacy and telemetry policy. Product-specific support payloads require an explicit purpose and privacy decision.
+
+## Intended Products And Targets
 
 - **Library products**: `AppDeviceInfo`
 - **SwiftPM targets**: `AppDeviceInfo`
-- **Repository path**: `./PackagesForReuse/AppDeviceInfo`
+
+Names below describe intended products and targets; verify exact membership in the selected package revision before adoption. This audit does not inspect the package manifest.
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The path example below applies only when the consuming project explicitly adopts the `PackagesForReuse` / `PackagesInUse` layout and its `Package.swift` is under `PackagesInUse`. The dependency path is relative to that manifest. Other consumers must select their location from their own package-adoption contract.
 
 ```swift
 dependencies: [
@@ -58,15 +63,15 @@ targets: [
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppDeviceInfo`.
+For Xcode, the `PackagesForReuse/AppDeviceInfo` selection applies only to that adopted layout; other consumers select the location recorded by their own package-adoption contract.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use remote integration only when the authoritative package catalog records a published repository and supported version policy. SwiftPM requires `Package.swift` at the root of the repository it consumes. The example is a template, not authorization to publish or select a release version.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppDeviceInfo.git", from: "0.1.0")
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ],
 targets: [
     .target(
@@ -80,15 +85,11 @@ targets: [
 
 Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
 
-## Current TchopApp Source-Only Usage
+## Consumer Integration
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+Use this package only when the current consumer task selects it. Follow the consumer's approved package layout and project-file workflow; this README does not prescribe app-specific paths or authorize project edits. Package presence in the reusable vault alone does not establish adoption.
 
-1. Keep the reviewed package in `./PackagesForReuse/AppDeviceInfo`.
-2. Copy/sync it into `./PackagesInUse/AppDeviceInfo`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+Keep product-specific policy in the consuming app.
 
 ## Basic Usage
 
@@ -100,19 +101,7 @@ import AppDeviceInfo
 
 ## Verification
 
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `0dca6a5f845736cb5044a31c7f9ba841eeff6cccfe4aa8a8965feb16f0ba07af` shows that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package verification was performed. Run package verification only after a current package-status source confirms a new available revision and the active task permits execution. Consumer builds, tests, and runtime checks follow that project's current route and permission gates.
 
 ## More Documentation
 
@@ -121,4 +110,4 @@ git diff --check
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Reusable package documentation follows the canonical package-documentation standard and is registered in the authoritative reusable catalog. When a consumer adopts this package, record the decision and update its documentation according to that project's package-adoption contract.

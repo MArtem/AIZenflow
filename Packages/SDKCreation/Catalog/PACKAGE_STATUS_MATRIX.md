@@ -1,5 +1,10 @@
 # Package Status Matrix
 
+This is a historical SDK planning matrix. It does not assert current app adoption, package
+release readiness, or the next implementation step. Use the reusable package catalog for
+capabilities and the consuming app's adoption receipt for exact revision, target membership and
+rollback state.
+
 | Iteration | Package | Status | Notes |
 |---:|---|---|---|
 | 0 | SDK Standard / Package Template | Complete | This archive |

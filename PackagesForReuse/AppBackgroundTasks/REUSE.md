@@ -1,11 +1,17 @@
-# AppBackgroundTasks Reuse Note
+# AppBackgroundTasks Reuse Guide
 
-`AppBackgroundTasks` is preserved as a vault-only package in this worktree.
+## Consumer ownership
 
-## Current TchopApp state
+Treat this package as an optional reusable boundary. The consumer owns the job purpose, scheduling policy, target configuration and entitlements, lifecycle ownership, failure recovery, and user-facing behavior unless the selected package revision explicitly assigns a responsibility elsewhere.
 
-`TchopApp` does not currently register or submit native background tasks, and adding background refresh/processing jobs would require product decisions, entitlements, Info.plist identifiers, scheduling policy, failure policy, and manual QA.
+## Adoption checks
 
-## Adopt when needed
+1. Choose the platform-supported execution model for the concrete job and verify its current contract.
+2. Define how work responds to cancellation, expiration, retries, duplicate delivery, and process termination; make operations idempotent when the selected execution model can repeat them.
+3. Bound work so it can stop safely and persist required progress at the appropriate ownership boundary.
+4. Do not promise an exact execution time; confirm scheduling conditions against the current platform contract.
+5. Select the exact package revision and verify its API and target requirements.
 
-Copy this package into `./PackagesInUse` or connect it through SwiftPM only when a host app has a concrete background job requirement. Keep native `BGTaskScheduler` registration/submission in host app or an explicit integration helper because it depends on entitlements and app lifecycle policy.
+## Verification
+
+Automated package verification is unavailable in this distribution because the package verifier is intentionally disabled. It provides no verification result.

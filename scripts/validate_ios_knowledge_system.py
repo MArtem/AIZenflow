@@ -3,10 +3,11 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from datetime import date
 from pathlib import Path
+
+from resolve_docs_route import load_json, relative_path
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,36 +27,54 @@ REQUIRED_DOMAIN_KEYS = {
 
 
 def local_path(value: str) -> Path:
-    if not value.startswith("./"):
-        raise ValueError(f"path must start with ./: {value}")
-    return ROOT / value[2:]
+    return relative_path(ROOT, value)
 
 
 def main() -> int:
     failures: list[str] = []
     try:
-        registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
-        routes = json.loads(ROUTES_PATH.read_text(encoding="utf-8"))["routes"]
-    except (OSError, KeyError, json.JSONDecodeError) as error:
+        registry = load_json(REGISTRY_PATH)
+        route_registry = load_json(ROUTES_PATH)
+    except ValueError as error:
         return report([f"cannot load registry or routes: {error}"])
+    routes = route_registry.get("routes")
+    if not isinstance(routes, dict) or any(not isinstance(name, str) or not name for name in routes):
+        return report(["TASK_DOCUMENT_ROUTES.json routes must be an object with non-empty string keys"])
 
-    if registry.get("schema_version") != 1:
+    if type(registry.get("schema_version")) is not int or registry["schema_version"] != 1:
         failures.append("schema_version must be 1")
     maturity_values = registry.get("maturity_values")
-    if not isinstance(maturity_values, list) or set(maturity_values) != ALLOWED_MATURITY or len(maturity_values) != len(ALLOWED_MATURITY):
+    if (
+        not isinstance(maturity_values, list)
+        or any(not isinstance(value, str) for value in maturity_values)
+        or set(maturity_values) != ALLOWED_MATURITY
+        or len(maturity_values) != len(ALLOWED_MATURITY)
+    ):
         failures.append("maturity_values must contain each supported value exactly once")
 
     scope_policy = registry.get("scope_policy")
-    if not isinstance(scope_policy, str) or not local_path(scope_policy).is_file():
+    if not isinstance(scope_policy, str):
         failures.append("scope_policy must reference an existing local file")
+    else:
+        try:
+            scope_policy_path = local_path(scope_policy)
+        except ValueError as error:
+            failures.append(f"scope_policy is invalid: {error}")
+        else:
+            if not scope_policy_path.is_file():
+                failures.append("scope_policy must reference an existing local file")
 
-    verification = registry.get("verification", {})
-    try:
-        date.fromisoformat(verification["last_primary_source_review"])
-    except (KeyError, TypeError, ValueError):
-        failures.append("verification.last_primary_source_review must be an ISO date")
-    if not verification.get("toolchain_reference"):
-        failures.append("verification.toolchain_reference is required")
+    verification = registry.get("verification")
+    if not isinstance(verification, dict):
+        failures.append("verification must be an object")
+    else:
+        try:
+            date.fromisoformat(verification["last_primary_source_review"])
+        except (KeyError, TypeError, ValueError):
+            failures.append("verification.last_primary_source_review must be an ISO date")
+        toolchain_reference = verification.get("toolchain_reference")
+        if not isinstance(toolchain_reference, str) or not toolchain_reference.strip():
+            failures.append("verification.toolchain_reference must be a non-empty string")
 
     domains = registry.get("domains")
     if not isinstance(domains, list) or not domains:
@@ -63,10 +82,15 @@ def main() -> int:
 
     seen: set[str] = set()
     for index, domain in enumerate(domains):
-        label = domain.get("id", f"index {index}") if isinstance(domain, dict) else f"index {index}"
         if not isinstance(domain, dict):
-            failures.append(f"{label}: domain must be an object")
+            failures.append(f"index {index}: domain must be an object")
             continue
+        domain_id = domain.get("id")
+        if not isinstance(domain_id, str) or not domain_id.strip():
+            failures.append(f"index {index}: domain id must be a non-empty string")
+            label = f"index {index}"
+        else:
+            label = domain_id
         missing_keys = REQUIRED_DOMAIN_KEYS - set(domain)
         if missing_keys:
             failures.append(f"{label}: missing keys {sorted(missing_keys)}")
@@ -75,10 +99,14 @@ def main() -> int:
             failures.append(f"duplicate domain id: {label}")
         seen.add(label)
         maturity = domain["maturity"]
-        if maturity not in ALLOWED_MATURITY:
+        if not isinstance(maturity, str) or maturity not in ALLOWED_MATURITY:
             failures.append(f"{label}: unsupported maturity {maturity}")
+            continue
         is_deferred = maturity == "deferred"
-        if is_deferred != (domain["tier"] == "deferred-platform"):
+        tier = domain["tier"]
+        if not isinstance(tier, str) or not tier.strip():
+            failures.append(f"{label}: tier must be a non-empty string")
+        if is_deferred != (tier == "deferred-platform"):
             failures.append(f"{label}: deferred maturity and tier must be used together")
         route = domain["route"]
         if is_deferred:
@@ -99,8 +127,13 @@ def main() -> int:
                     continue
                 if not candidate.is_file():
                     failures.append(f"{label}: missing {collection} path {value}")
-        if not isinstance(domain["review_triggers"], list) or not domain["review_triggers"]:
-            failures.append(f"{label}: at least one review trigger is required")
+        review_triggers = domain["review_triggers"]
+        if (
+            not isinstance(review_triggers, list)
+            or not review_triggers
+            or any(not isinstance(trigger, str) or not trigger.strip() for trigger in review_triggers)
+        ):
+            failures.append(f"{label}: at least one non-empty review trigger is required")
         if not is_deferred and maturity in {"operational", "complete"}:
             if not domain["operating_documents"]:
                 failures.append(f"{label}: {maturity} domain needs an operating document")

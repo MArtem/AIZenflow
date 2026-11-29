@@ -55,7 +55,9 @@ public protocol Sleeper: Sendable {
 
 ## Verification
 
-Each package should support a strict concurrency verification mode where possible:
+When package test/build execution is explicitly authorized, support a strict concurrency
+verification mode where possible. This command is an example, not permission to run it. Set
+`BUILD_DIR` to an explicit permitted location inside the active sandbox before execution:
 
 ```bash
 swift test --build-path "$BUILD_DIR" -Xswiftc -strict-concurrency=complete

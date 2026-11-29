@@ -1,67 +1,25 @@
 # ``AppTaskQueue``
 
-Standalone task queue primitives for Swift apps and libraries.
+@Metadata {
+    @DisplayName("AppTaskQueue")
+}
 
 ## Overview
 
-`AppTaskQueue` provides a small, app-independent foundation for queuing and executing local tasks.
+This package area concerns reusable deferred task-queue mechanics. Exact APIs, task states, limits, storage behavior, and execution guarantees depend on the selected source revision and must be verified there.
 
-The package intentionally separates mechanism from application policy:
+## Identity and payloads
 
-- `AppTaskEnqueueRequest` describes work to enqueue.
-- `AppQueuedTask` represents immutable queue state.
-- `AppTaskQueueStore` is the persistence boundary.
-- `InMemoryAppTaskQueueStore` is the included actor-backed implementation.
-- `AppTaskQueueService` owns state transitions.
-- `AppTaskExecutor` owns host-app execution work.
-- `AppTaskQueueRunner` reserves one due task and applies the executor result.
+Define stable task identity, duplicate enqueue, deduplication, replay, payload schema, encoding, and accepted size before using a queue. Treat payloads and identifiers as potentially sensitive. Enforce payload limits before storage or execution and redact diagnostics by default.
 
-`AppTaskQueueStore` implementations own durable backend atomicity. The included in-memory store is actor-serialized, but a file/database/cloud-backed store must prevent duplicate reservation if multiple runners or processes can see the same queue.
+## Storage and reservation
 
-Terminal success/failure requires explicit reservation first. Queued tasks can be cancelled or removed, but they are not completed until a runner/service has claimed execution ownership.
+An in-memory store is not durable, and a store protocol alone does not establish persistence or recovery. For durable use, define commit and crash-recovery behavior. Reservation must be atomic across all runners and processes that can observe the queue. If leases or expiry are used, specify renewal, ownership, stale results, and recovery after process death.
 
-## Topics
+## Execution, cancellation, and retry
 
-### Identity
+Assume at-least-once execution unless the store and external effects prove stronger semantics end to end. Make effects idempotent or deduplicated. Define cancellation and process-death behavior without implying rollback of an effect that already occurred. Retry attempts and delays must be bounded, with explicit attempt counting, clock, backoff, terminal-failure, and exhaustion rules.
 
-- ``AppTaskID``
-- ``AppTaskKind``
+## Privacy and verification
 
-### Payloads
-
-- ``AppTaskPayload``
-
-### Queue Model
-
-- ``AppTaskEnqueueRequest``
-- ``AppQueuedTask``
-- ``AppQueuedTaskState``
-- ``AppTaskPriority``
-- ``AppTaskSchedule``
-- ``AppTaskRetryPolicy``
-
-### Store and Service
-
-- ``AppTaskQueueStore``
-- ``InMemoryAppTaskQueueStore``
-- ``AppTaskQueueService``
-- ``AppTaskQueueSnapshot``
-
-### Execution
-
-- ``AppTaskExecutor``
-- ``AppTaskExecutionContext``
-- ``AppTaskExecutionDecision``
-- ``AppTaskQueueRunner``
-- ``AppTaskRunReport``
-- ``AppTaskRunOutcome``
-
-### Time
-
-- ``AppTaskQueueClock``
-- ``SystemAppTaskQueueClock``
-- ``FixedAppTaskQueueClock``
-
-### Failures
-
-- ``AppTaskQueueFailure``
+Do not expose payload content, secrets, or raw host errors in descriptions or diagnostics. Review the exact selected revision and its enabled verifier before relying on guarantees. Where authorized, verify duplicate enqueue and replay, concurrent reservation, cancellation, crash recovery, retry exhaustion, payload limits, and effect failure boundaries.

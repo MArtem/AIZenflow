@@ -1,53 +1,69 @@
 # AppInputFormatting Usage
 
-## Format With Built-In Formatters
+The examples below illustrate the intended API shape recorded in package documentation. This audit did not inspect the package implementation or compile examples. Confirm every type, initializer, protocol requirement, and behavior against the exact revision selected by a consumer before copying or relying on them.
+The selection-offset unit is revision-specific; verify it before converting to platform text ranges.
 
-```swift
-let fieldID = try InputFieldID("phone")
-let digitsID = try InputFormatterID("digits")
-let groupID = try InputFormatterID("group")
+## Format with built-in formatters
 
-let digits = try BuiltInInputFormatter(id: digitsID, kind: .allowDecimalDigits)
-let grouped = try BuiltInInputFormatter(id: groupID, kind: .grouped(groupSize: 3, separator: " "))
-let pipeline = try InputFormattingPipeline(
-    id: try InputFormatterID("phone.pipeline"),
-    formatters: [digits, grouped]
-)
+    let fieldID = try InputFieldID("field.example")
+    let digitsID = try InputFormatterID("digits")
+    let groupID = try InputFormatterID("group")
 
-let snapshot = try InputSnapshot(fieldID: fieldID, text: "+1 (555) 123", selection: .caret(at: 12))
-let result = try await pipeline.format(snapshot)
-```
+    let digits = try BuiltInInputFormatter(
+        id: digitsID,
+        kind: .allowDecimalDigits
+    )
+    let grouped = try BuiltInInputFormatter(
+        id: groupID,
+        kind: .grouped(groupSize: 4, separator: " ")
+    )
+    let pipeline = try InputFormattingPipeline(
+        id: try InputFormatterID("example.pipeline"),
+        formatters: [digits, grouped]
+    )
 
-## Use Store-Backed Plans
+    let snapshot = try InputSnapshot(
+        fieldID: fieldID,
+        text: "12345678",
+        selection: .caret(at: 8)
+    )
+    let result = try await pipeline.format(snapshot)
 
-```swift
-let store = InMemoryInputFormattingStore()
-try await store.save(formatter: digits)
-try await store.save(formatter: grouped)
-try await store.save(plan: try InputFormattingPlan(fieldID: fieldID, formatterIDs: [digitsID, groupID]))
+## Use store-backed plans
 
-let engine = AppInputFormattingEngine(store: store)
-let result = try await engine.format(snapshot)
-```
+This continues the built-in formatter example above and reuses its declarations.
 
-## Custom Formatter
-
-```swift
-struct PrefixFormatter: InputFormatter {
-    let id: InputFormatterID
-
-    func format(_ snapshot: InputSnapshot) async throws -> InputFormattingResult {
-        let text = "ID-" + snapshot.text
-        let selection = try InputTextSelection.caret(at: text.count)
-        return try InputFormattingResult(
-            fieldID: snapshot.fieldID,
-            text: text,
-            selection: selection,
-            appliedFormatterCount: 1,
-            revision: snapshot.revision
+    let store = InMemoryInputFormattingStore()
+    try await store.save(formatter: digits)
+    try await store.save(formatter: grouped)
+    try await store.save(
+        plan: try InputFormattingPlan(
+            fieldID: fieldID,
+            formatterIDs: [digitsID, groupID]
         )
-    }
-}
-```
+    )
 
-Custom formatters must preserve privacy rules and avoid logging raw input text.
+    let engine = AppInputFormattingEngine(store: store)
+    let result = try await engine.format(snapshot)
+
+If formatting suspends, apply the result only when the field and snapshot revision are still current. A stale result must not replace newer text or selection.
+
+## Custom formatter
+
+    struct PrefixFormatter: InputFormatter {
+        let id: InputFormatterID
+
+        func format(_ snapshot: InputSnapshot) async throws -> InputFormattingResult {
+            let text = "ID-" + snapshot.text
+            let selection = try InputTextSelection.caret(at: text.count)
+            return try InputFormattingResult(
+                fieldID: snapshot.fieldID,
+                text: text,
+                selection: selection,
+                appliedFormatterCount: 1,
+                revision: snapshot.revision
+            )
+        }
+    }
+
+A custom formatter must follow the selected revision's contract and must not log raw input or potentially identifying formatter configuration.

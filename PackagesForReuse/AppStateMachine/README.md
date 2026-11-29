@@ -1,124 +1,32 @@
 # AppStateMachine
 
-## Summary
+## Purpose
 
-Generic async state-machine runtime with guarded transitions and persistence hooks.
+A reusable capability area for modeling product-neutral states, events, guarded transitions, and explicit persistence or side-effect boundaries. Treat concrete APIs and behavior as revision-bound; confirm them in the exact package source revision before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- A domain has explicit states and events with transition rules that benefit from one named owner.
+- Concurrent or asynchronous transitions need a documented ordering and failure contract.
+- Persistence and external effects can remain explicit at the consuming-domain boundary.
 
-## What Problem It Solves
+## When it may not fit
 
-- Makes state transitions explicit and serializable.
-- Prevents reentrancy races across awaiting guards/actions.
-- Surfaces durable-store failures.
+- The behavior is ordinary local UI state and a state-machine abstraction would add indirection without clarifying ownership or transitions.
+- Domain states, events, authorization, and transition rules are not yet defined.
+- The selected revision cannot meet the domain's concurrency, persistence, recovery, or privacy requirements.
 
-## What It Does
+## Ownership boundary
 
-- State/event/transition models.
-- Async guards/actions.
-- Snapshot persistence and revision handling.
+The reusable mechanism may own transition evaluation and generic snapshots. The consuming domain owns state and event meaning, authorization, persisted schema and migration, event idempotency, product effects, recovery policy, and user-visible behavior.
 
-## When To Use It
+## Adoption checklist
 
-- a domain has clear states/events and transition rules.
-- side effects need ordered transition execution.
+Before integration, inspect the selected revision's manifest, targets, APIs, and failure behavior. Define who owns mutable state; how concurrent, duplicate, stale, and cancelled events behave; when guards, durable commits, and external effects occur; how retries and partial failure recover; how snapshots evolve; and what diagnostics may contain. Actor isolation alone does not prove serialization across suspension points.
 
-## When Not To Use It
+Use verification only when the selected revision provides an enabled, safe verifier and the task authorizes the relevant checks. A disabled verifier or planned check is not a result.
 
-- the app has simple UI state and a state machine would add ceremony.
-- transitions are not yet product-defined.
+## Related documentation
 
-## Ownership Boundary
-
-Package owns state-machine mechanics; host apps own state model, transition table, side-effect idempotency and persistence policy.
-
-## Products And Targets
-
-- **Library products**: `AppStateMachine`
-- **SwiftPM targets**: `AppStateMachine`
-- **Repository path**: `./PackagesForReuse/AppStateMachine`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppStateMachine")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppStateMachine"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppStateMachine`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppStateMachine.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppStateMachine"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppStateMachine`.
-2. Copy/sync it into `./PackagesInUse/AppStateMachine`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppStateMachine
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)

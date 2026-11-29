@@ -1,125 +1,32 @@
 # AppWidgetSupport
 
-## Summary
+## Purpose
 
-Widget snapshot storage and generic widget data handoff support.
+A reusable capability area for storing minimal snapshots that an app and its widget extension share. Confirm concrete APIs and storage guarantees in the exact package source revision before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- An app and widget need a small, versioned snapshot that can be read without the containing app process running.
+- Shared-data ownership, freshness, privacy, coordination, and recovery can be defined by the consuming product.
 
-## What Problem It Solves
+## When it may not fit
 
-- Avoids app-specific payloads inside reusable widget package.
-- Centralizes UserDefaults/app-group snapshot storage.
-- Makes widget data writes and clears testable.
+- The widget requires live app-process state, unbounded data, or product-specific timeline behavior from the storage layer.
+- The consumer cannot handle missing, stale, corrupt, or incompatible snapshots.
+- The selected revision's storage semantics do not meet the required cross-process consistency or data-protection needs.
 
-## What It Does
+## Ownership boundary
 
-- Generic widget snapshot store.
-- UserDefaults/app-group storage helpers.
-- Save/load/clear operations.
+The consumer owns the App Group identifier and target entitlements, snapshot schema and account separation, data classification, retention, cleanup, timeline and reload policy, widget UI, localization, and deep links. An App Group is a shared-container boundary; membership alone does not define authorization or schema compatibility.
 
-## When To Use It
+Keep snapshots minimal and versioned. Define reader/writer coordination and a safe fallback for missing, stale, corrupt, or unsupported data. WidgetKit controls timeline refresh scheduling; reload requests do not guarantee exact display timing. See Apple's [WidgetKit timeline guidance](https://developer.apple.com/documentation/widgetkit/timelineprovider) and [App Groups configuration](https://developer.apple.com/documentation/xcode/configuring-app-groups).
 
-- an app/widget extension shares snapshots through app group storage.
-- widget payload needs generic storage mechanics.
+## Adoption checklist
 
-## When Not To Use It
+Inspect the selected revision's manifest, targets, APIs, supported storage mechanisms, and failure behavior. Confirm shared-container membership, schema versioning, account separation, size limits, atomicity or recovery protocol, privacy, and cleanup. Keep timeline, placeholder, snapshot, configuration, and presentation policy in the widget target. A disabled verifier or design statement is not a verification result.
 
-- you need widget UI/timeline policy; keep it in widget/app code.
-- there is no widget extension.
+## Related documentation
 
-## Ownership Boundary
-
-Package owns widget storage mechanics; host apps own snapshot payload type, timeline reload policy, widget UI and app-group identifier.
-
-## Products And Targets
-
-- **Library products**: `AppWidgetSupport`
-- **SwiftPM targets**: `AppWidgetSupport`
-- **Repository path**: `./PackagesForReuse/AppWidgetSupport`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppWidgetSupport")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppWidgetSupport"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppWidgetSupport`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppWidgetSupport.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppWidgetSupport"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppWidgetSupport`.
-2. Copy/sync it into `./PackagesInUse/AppWidgetSupport`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppWidgetSupport
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)
+- [USAGE.md](./USAGE.md)

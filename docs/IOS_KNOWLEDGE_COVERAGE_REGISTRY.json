@@ -7,14 +7,14 @@
   "verification": {
     "freshness_status": "PARTIAL_SCOPED_REVIEW",
     "review_date_status": "VERIFIED_SCOPED_PRIMARY_REVIEW",
-    "review_evidence_limit": "Primary-source claim review on2026-10-20–21 plus preserved semantic audit and independent breadth review satisfy the existing declared mandatory documentation core. Freshness remains scoped, not an exhaustive audit of every API. FETCHED, a URL/date or an abstract alone is not semantic proof. The inherited2026-09-10date remains an unverified historical claim. Project toolchain/adoption and runtime/release evidence remain separate.",
+    "review_evidence_limit": "Primary-source claim review on 2026-10-20–21 plus preserved semantic audit and independent breadth review satisfy the existing declared mandatory documentation core. Freshness remains scoped, not an exhaustive audit of every API. FETCHED, a URL/date or an abstract alone is not semantic proof. The inherited 2026-09-10 date remains an unverified historical claim. Project toolchain/adoption and runtime/release evidence remain separate.",
     "last_primary_source_review": "2026-10-21",
     "toolchain_reference": "Xcode 27 (27A266a), Swift 6.4, iOS/iPadOS 27.0.1 (24A446)",
     "primary_sources": ["https://developer.apple.com/news/releases/?id=09142026a", "https://developer.apple.com/documentation/xcode-release-notes/xcode-27-release-notes?changes=latest_minor", "https://www.swift.org/blog/swift-6.4-released/", "https://developer.apple.com/documentation/ios-ipados-release-notes"],
     "stable_baseline_rule": "Beta/RC-specific guidance remains labelled; this release reference does not replace a project's actual toolchain without an explicit adoption decision.",
     "historical_review_date_claim": "2026-09-10",
     "historical_review_date_status": "UNVERIFIED_HISTORICAL_CLAIM",
-    "review_scope": "Existing declared mandatory documentation core across18domains; source review scoped to named claims and conditional contracts, not exhaustive API freshness or app/runtime validation.",
+    "review_scope": "Existing declared mandatory documentation core across 18 domains; source review scoped to named claims and conditional contracts, not exhaustive API freshness or app/runtime validation.",
     "toolchain_reference_status": "REFERENCE_PROFILE; NOT_LATEST_OR_PROJECT_ADOPTION",
     "coverage_evidence_record": "AIZenflowDocumentation/tasks/kb-unification-2026-10-09/audit-2026-10-11/acceptance-2026-10-20: core-claim-coverage-receipt.json and independent-review-maturity-eligible.json; evidence location only, no automatic task-state loading or permission grant"
   },

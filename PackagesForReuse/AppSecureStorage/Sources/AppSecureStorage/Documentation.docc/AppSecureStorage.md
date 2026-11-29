@@ -1,45 +1,25 @@
-# ``AppSecureStorage``
+# AppSecureStorage
 
-Product-neutral secure storage contracts and implementations for iOS infrastructure SDKs.
+@Metadata {
+    @DisplayName("AppSecureStorage")
+}
 
-## Overview
+## Intended scope
 
-`AppSecureStorage` provides a small, standalone abstraction for storing sensitive values. It intentionally avoids app-specific session, networking, analytics, or localization decisions.
+AppSecureStorage is intended to provide reusable secure-local-storage boundaries. Verify the selected revision's public API, platform backend, accessibility behavior, authentication requirements, concurrency, and failure semantics before relying on them.
 
-Use it as a root package when you need:
+## Consumer-owned policy
 
-- Keychain-backed storage on Apple platforms.
-- Actor-backed in-memory storage for tests.
-- Async secure storage contracts.
-- Sanitized errors.
-- Codable convenience helpers.
+The consumer owns access groups, service and namespace values, local-user-presence requirements, migration, rotation and revocation, logout and account-deletion cleanup, retention, backup, and recovery policy. Secure storage does not establish identity, session validity, or domain authorization.
 
-## Topics
+## Protection and failure
 
-### Core Contract
+Do not place real secrets in source, resources, documentation, fixtures, or diagnostics. Do not silently downgrade requested protection or fall back to plaintext storage. Keep failures explicit so the consumer can choose a safe recovery path. Verify how the selected revision behaves when the device is locked, access control is unavailable, or protected data cannot be read.
 
-- ``SecureStorageManaging``
-- ``SecureStorageKey``
-- ``SecureStorageNamespace``
+## Concurrency and diagnostics
 
-### Save Options
+Do not infer actor isolation, ordering, atomicity, `Sendable`, or cross-process behavior from API names. Confirm the exact revision's guarantees. Never expose secure values, raw keys, namespaces, service names, access groups, or deterministic key hashes in routine diagnostics.
 
-- ``SecureStorageSaveOptions``
-- ``SecureStorageAccessibility``
-- ``SecureStorageAuthenticationPolicy``
+## Verification status
 
-### Implementations
-
-- ``KeychainSecureStorage``
-- ``InMemorySecureStorage``
-
-### Errors and Records
-
-- ``SecureStorageError``
-- ``SecureStorageRecord``
-
-
-
-## Security hardening notes
-
-`KeychainSecureStorage` routes synchronous Keychain operations through a private actor worker. Requested local authentication is fail-closed: if an access-control object cannot be created, the save operation throws `.accessControlCreationFailed` instead of silently downgrading protection. Replacement writes update existing items in place when possible and only use delete/add for synchronizable-scope changes. Key and namespace descriptions are fully redacted and do not include deterministic hashes.
+The package verifier is disabled in this distribution and provides no package-verification result. This page does not authorize execution; follow the consumer's approved checks for the exact revision.

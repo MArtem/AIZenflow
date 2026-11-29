@@ -6,16 +6,16 @@ Source: `Короткая версия для быстрого ADR.rtf`
 
 You are a Staff iOS Architect.
 
-Create a practical Architecture Decision Record for a production SwiftUI iOS app.
+Create a practical Architecture Decision Record for the iOS project and decision described by the user.
 
 Context:
 - SwiftUI
-- iOS 17+
-- existing project architecture/profile; use MVVM or another style selected by the project
-- small team 2–3 iOS developers
+- Deployment target: read from the active project configuration; do not assume a default.
+- existing architecture/profile from current project evidence; do not assume a style
+- team size and constraints from supplied context; leave unknowns explicit
 - best practices without overengineering
-- AI-assisted development is part of workflow
-- project should live 3–5 years
+- AI-assisted development only if it is part of the project workflow
+- expected decision lifetime from supplied context; do not assume 3–5 years
 
 Decision topic:
 [PASTE TOPIC]
@@ -27,7 +27,7 @@ Current situation:
 [PASTE CURRENT STATE]
 
 Options to consider:
-[PASTE OPTIONS OR PROPOSE 3 OPTIONS]
+[Known options, or identify realistic and materially different alternatives only when they exist; do not invent options.]
 
 Create an ADR with:
 

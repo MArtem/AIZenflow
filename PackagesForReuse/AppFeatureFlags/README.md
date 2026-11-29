@@ -2,124 +2,77 @@
 
 ## Summary
 
-Feature flag definition, evaluation and storage mechanics.
+`AppFeatureFlags` is intended to provide reusable evaluation primitives for optional runtime behavior, local overrides, and staged rollout cohorts. It does not own a consumer's flag catalog or source of remote configuration.
 
-## Status In This Repository
+## Evidence Boundary
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
-
-## What Problem It Solves
-
-- Keeps feature-gating decisions explicit.
-- Separates reusable flag evaluation from rollout policy.
-- Avoids scattered boolean defaults.
-
-## What It Does
-
-- Flag identifiers and values.
-- Evaluation/store contracts.
-- Default/in-memory helpers.
+This documentation states the intended package contract. The current manifest and implementation were not inspected in this documentation-only audit, so exports, platform availability, persistence behavior, and evaluation semantics are unverified. Confirm them against the selected package revision before adoption.
 
 ## When To Use It
 
-- you need reusable feature gates or staged rollout controls.
-- flags must be testable and centrally listed.
+- A consumer needs a consistent, testable way to evaluate optional product behavior or rollout cohorts.
+- The consumer owns the flag definitions, evaluation context, and rollout source.
 
 ## When Not To Use It
 
-- you are using flags as permanent architecture forks.
-- the behavior is not optional/rollable.
+- A flag would control authorization, entitlement enforcement, payment access, or another security boundary. Client-side flags can be stale or modified; enforce access with an authoritative server or platform policy.
+- A behavior is permanent and does not need runtime rollout or override.
+- A consumer expects this package to fetch remote configuration or own product-specific flag keys.
+
+## Intended Privacy And Persistence Boundary
+
+Use only a privacy-approved, opaque stable cohort key when deterministic bucketing is needed. Do not expose `FeatureFlagContext.stableIdentifier` through evaluation diagnostics or export it to telemetry by default. Apply the consumer's privacy policy before using any account-derived identifier.
+
+Treat persisted snapshots and local overrides as non-secret, potentially stale state. Consumers must define their namespace, environment/account scope, precedence, expiry, and reset behavior. Do not persist credentials or sensitive user data in flags or contexts. Verify the selected revision implements the intended boundaries before relying on them.
 
 ## Ownership Boundary
 
-Package owns flag mechanics; host apps own flag catalog, rollout source, kill-switch policy, analytics and cleanup dates.
+The package is intended to own generic keys/values, snapshot validation, local evaluation, override, rollout, and variant mechanisms. The consuming project owns the flag catalog, remote source, security/authorization decisions, kill-switch policy, user-facing behavior, telemetry, and cleanup dates.
 
-## Products And Targets
+## Intended Products And Targets
 
-- **Library products**: `AppFeatureFlags`
-- **SwiftPM targets**: `AppFeatureFlags`
-- **Repository path**: `./PackagesForReuse/AppFeatureFlags`
+- **Library product**: `AppFeatureFlags`
+- **SwiftPM target**: `AppFeatureFlags`
+
+These are intended names; confirm product/target membership and exported APIs in the selected revision. This audit does not inspect `Package.swift`.
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The example applies only when the consumer explicitly uses the `PackagesForReuse` / `PackagesInUse` layout and its manifest is under `PackagesInUse`. The path is relative to that manifest. Other consumers must follow their own package-adoption contract.
 
 ```swift
 dependencies: [
     .package(path: "../PackagesForReuse/AppFeatureFlags")
 ],
 targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppFeatureFlags"
-        ]
-    )
+    .target(name: "YourTarget", dependencies: ["AppFeatureFlags"])
 ]
 ```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppFeatureFlags`.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use remote integration only when the authoritative package catalog records the published repository and supported version policy. This template is not authorization to publish or choose a version:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppFeatureFlags.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppFeatureFlags"
-        ]
-    )
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ]
 ```
 
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
+## Consumer Integration
 
-## Current TchopApp Source-Only Usage
+Adopt only when selected by the current consumer task. Follow that project's package-adoption contract for location, target membership, and project-file changes. Keep flag policy and remote configuration ownership in the consumer.
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+## Verification Status
 
-1. Keep the reviewed package in `./PackagesForReuse/AppFeatureFlags`.
-2. Copy/sync it into `./PackagesInUse/AppFeatureFlags`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppFeatureFlags
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Static review on 2026-11-28 of `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and provides no package-verification result. The unreachable fixed scratch cleanup and test tail were removed. Do not invoke this revision. Reassess only after a new verifier revision is reviewed and the active task authorizes verification.
 
 ## More Documentation
 
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./Docs/README.md`
+- `PackageContract.md` records intended ownership, privacy, and validation requirements.
+- `REUSE.md` gives consumer-side adoption guidance.
+- `Sources/AppFeatureFlags/Documentation.docc/AppFeatureFlags.md` is the source-owned DocC entry point.
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Follow the canonical package-documentation standard and authoritative reusable package catalog. Record consumer adoption in that project's documentation according to its package-adoption contract.

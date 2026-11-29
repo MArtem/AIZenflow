@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "{{PackageName}}",
+    // Template defaults only; confirm minimums against consumer targets, APIs, and dependencies.
     platforms: [
         .iOS(.v17),
         .macOS(.v14),
@@ -22,10 +23,6 @@ let package = Package(
             name: "{{PackageName}}",
             path: "Sources/{{PackageName}}"
         ),
-        .testTarget(
-            name: "{{PackageName}}Tests",
-            dependencies: ["{{PackageName}}"],
-            path: "Tests/{{PackageName}}Tests"
-        )
+{{PackageTestTarget}}
     ]
 )

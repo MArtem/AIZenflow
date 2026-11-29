@@ -10,7 +10,7 @@ Analyze this iOS error log and find the real root cause.
 
 Project:
 - Swift / SwiftUI
-- iOS 17+
+- Deployment target: read from the active project configuration; do not assume a default.
 - Xcode project
 - SPM possible
 - CI possible
@@ -22,7 +22,9 @@ Rules:
 - Separate primary error from cascading noise.
 - Prefer minimal safe fix.
 - Do not disable tests/lint/signing to make CI green unless clearly justified.
-- Provide exact commands and file changes.
+- Treat commands and code changes as suggestions unless they were authorized and actually applied.
+- Respect the current task's permission and sandbox boundaries; label verification as NOT RUN when it was not run.
+- Do not suggest cache deletion/reset by default. Require direct evidence, authorization and a scoped path for destructive cleanup; never target global user caches.
 
 Input:
 Error type:
@@ -45,9 +47,9 @@ Analyze:
 5. Minimal safe fix
 6. Robust fix
 7. Exact patch if possible
-8. Local verification commands
-9. CI verification steps
-10. Regression test/check to add
+8. Permission-compatible local verification guidance; label unrun checks NOT RUN
+9. CI verification steps and status, without claiming an unobserved result
+10. Regression test/check recommendation, subject to task authorization
 11. Confidence level
 12. Missing info if any
 

@@ -1,37 +1,23 @@
-# AppErrorsNetworkingIntegration Integration Helper Contract
+# AppErrorsNetworkingIntegration Contract
 
-## Status
+## Role and revision scope
 
-This is an optional integration helper, not a root infrastructure package. Root packages remain 100% single-folder standalone without this helper.
+This optional integration helper is intended to map network error categories and explicitly approved safe metadata into AppErrors abstractions. Confirm actual products, targets, dependency constraints, and API behavior in the selected source revision. This contract states requirements; it does not prove implementation or verification.
 
-## Requires
+## Package independence and compatibility
 
-AppErrors + AppNetworking
+AppErrors and AppNetworking must remain usable without this helper. Confirm compatible dependency versions and target composition for the selected revisions; do not infer compatibility from package names or repository layout.
 
-## Purpose
+## Error-semantics boundary
 
-Maps networking errors and rich HTTP failures into app-facing error descriptors without raw error leakage.
+Preserve distinct transport, authentication, authorization, validation, rate-limit, server, decoding, timeout, and cancellation outcomes when behavior differs. Mapping must not retry, swallow, or replace the original failure, change authentication/session policy, or turn cancellation into an ordinary failure. Unknown or malformed server errors must produce a safe, stable fallback rather than exposing raw content.
 
-## Copy modes
+## Data and ownership boundary
 
-1. **Copy-file mode:** copy the matching file from `Packages/IntegrationHelpers/CopyFiles/` into a host app/integration target that already imports the required root packages.
-2. **Helper-package mode:** use this folder as a small Swift Package when the required root packages are available beside it or when its manifest is adapted to Git URL dependencies.
+Expose only documented, bounded, non-sensitive error categories or metadata. Exclude raw backend messages, response bodies, headers, request URLs and query/fragment, tokens, user content, and `String(describing: error)` from user-facing descriptors and diagnostics by default. Any proposed value needs a documented purpose and privacy classification.
 
-## Privacy rule
+The helper owns generic, revision-bound error-category mapping. The consumer owns backend-specific interpretation, localized and actionable user copy, retry decisions, support guidance, and logging or telemetry policy. This helper does not define or authorize telemetry collection. Do not treat an error descriptor as proof that underlying values were sanitized.
 
-Helpers must not send raw backend bodies, HTTP headers, token-bearing URLs, notification copy, or raw `String(describing: error)` into analytics/telemetry.
+## Verification and evidence
 
-## Verification
-
-From this folder, run:
-
-```bash
-swift test
-```
-
-From the package workspace, run:
-
-```bash
-./Packages/verify_integration_helpers.sh
-./Packages/verify_single_folder_standalone.sh
-```
+Inspect the exact dependency revisions, error types, mapping behavior, and all consumers of the resulting descriptors before relying on a privacy or semantic guarantee. Where authorized, verify distinct outcomes, safe handling of unknown/malformed errors, cancellation preservation, and absence of raw content. A disabled verifier is unavailable, not a pass; use verification only when enabled, safe, and authorized for the task.

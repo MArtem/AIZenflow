@@ -1,20 +1,24 @@
 # Production Review Completeness Gate
 
 ## Purpose
-This gate prevents narrow reviews that only check the latest bug or the most obvious implementation risk.
+This gate provides cross-cutting completeness checks for an explicitly broad production-readiness
+review of app code.
 
-When the user asks for **review**, **ревью**, **code review**, **аудит**, or asks whether code is production-ready, the agent must run this gate before saying that everything is correct.
+Use this gate only when the user explicitly requests a broad production-readiness review of app code
+or a cross-cutting review across production domains. The words **review**, **ревью**, **code review**,
+or **аудит** alone do not activate it. Documentation/KB and tooling audits follow their selected task
+route and approved scope.
 
 ## Trigger Rule
-The word **ревью** from the user means:
+When this broad-review scope is explicit:
 
-1. Do not perform a narrow review only around the current bug.
-2. Run the full production-grade review prompt from `./docs/agent-prompts/production-review-completeness.md`.
-3. Apply `./docs/PRODUCTION_CODE_REVIEW_CHECKLIST.md` and `./docs/PRODUCTION_QUALITY_GATES.md`.
-4. If any area cannot be proven safe from code/static evidence, report it as a **remaining risk** or ask the user a question.
+1. Run the production-review prompt from `./docs/agent-prompts/production-review-completeness.md` within the approved scope.
+2. Apply `./docs/PRODUCTION_CODE_REVIEW_CHECKLIST.md` and `./docs/PRODUCTION_QUALITY_GATES.md` to relevant app-code areas.
+3. Do not expand into unrelated apps or domains; follow current user and task restrictions.
+4. If a relevant area cannot be proven safe from permitted evidence, report it as a **remaining risk** or ask the user a question.
 
 ## Mandatory Completeness Checks
-Before responding with “всё ок”, “clean”, “готово”, “production-ready”, or equivalent, verify these areas:
+For an activated broad production review, verify these relevant areas before making a clean or production-ready claim:
 
 ### UI Structure
 - Repeated rows in big scrollable screens follow `ScrollView -> LazyVStack/List -> ForEach -> RowView`.
@@ -73,7 +77,7 @@ Before responding with “всё ок”, “clean”, “готово”, “pr
 - If verification was not run, state it explicitly as remaining risk.
 
 ## Required Review Output
-Every production review must include:
+Every broad production review under this gate must include:
 
 1. **Scope**: files/folders inspected and exclusions.
 2. **Checklist result**: each mandatory area marked checked, not applicable with reason, or remaining risk.

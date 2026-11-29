@@ -1,124 +1,32 @@
 # AppTaskQueue
 
-## Summary
+## Purpose
 
-Durable task queue, reservation, retry and payload-limit mechanics.
+A reusable capability area for generic local task-queue mechanics with explicit storage and execution boundaries. It does not imply that a particular revision provides durable storage or exactly-once execution. Confirm APIs and behavior in the exact source revision before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- Several task kinds need a common queue lifecycle, reservation, or retry policy.
+- Work must be deferred and its ownership, execution, and failure states can be defined.
+- The consumer can provide a store and executor that satisfy its durability and recovery needs.
 
-## What Problem It Solves
+## When it may not fit
 
-- Provides reusable queued-work semantics.
-- Makes reservation/completion rules explicit.
-- Separates task queue engine from host storage atomicity.
+- One short-lived operation is enough and a queue would obscure its lifecycle.
+- The domain has not defined task identity, duplicate handling, retryable failures, or recovery.
+- The required durability, reservation, or cross-process guarantees are unavailable in the selected revision or backing store.
 
-## What It Does
+## Ownership boundary
 
-- Queued task models.
-- Retry policy.
-- Reservation/complete/fail contracts.
+The consuming domain owns task kinds, payload schema and migration, durable storage, scheduler and lifecycle policy, authorization, external effects, recovery, and user-facing errors. A task-queue mechanism must not silently perform product workflows or network, file, database, analytics, or logging work.
 
-## When To Use It
+## Adoption checklist
 
-- background/offline work needs durable queue semantics.
-- multiple task kinds share retry/reservation behavior.
+Define accepted payload size and encoding, queue and concurrency limits, stable task identity, duplicate enqueue and replay behavior, reservation atomicity, cancellation, crash recovery, retry and backoff bounds, and terminal states. Treat execution as at-least-once unless stronger semantics are proven end to end; make external effects idempotent or deduplicated. An in-memory store is not durable, and a store protocol alone does not establish durability.
 
-## When Not To Use It
+Inspect the selected revision and use only verification that is present, enabled, safe, and authorized for the task. A disabled verifier or design statement is not a result.
 
-- one immediate async task is enough.
-- you cannot provide a durable store with atomic reservation semantics.
+## Related documentation
 
-## Ownership Boundary
-
-Package owns queue mechanics; host apps own durable store implementation, task payload schema, runner lifecycle and crash/lease policy.
-
-## Products And Targets
-
-- **Library products**: `AppTaskQueue`
-- **SwiftPM targets**: `AppTaskQueue`
-- **Repository path**: `./PackagesForReuse/AppTaskQueue`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppTaskQueue")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppTaskQueue"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppTaskQueue`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppTaskQueue.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppTaskQueue"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppTaskQueue`.
-2. Copy/sync it into `./PackagesInUse/AppTaskQueue`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppTaskQueue
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)

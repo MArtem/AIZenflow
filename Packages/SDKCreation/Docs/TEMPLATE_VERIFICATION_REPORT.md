@@ -1,7 +1,7 @@
 # Template Verification Report
 
-**Historical result:** these templates later changed and their verification scripts now fail closed.
-Earlier smoke results do not verify the current templates or authorize new execution.
+**Historical result:** the templates later changed and their verification scripts now fail closed.
+These earlier smoke results do not verify the current templates or authorize new execution.
 
 The Iteration 00 package and integration helper templates were smoke-tested in this environment.
 
@@ -53,4 +53,4 @@ Helper verification passed
 
 ## Notes
 
-The generated smoke packages are not included in this archive. They were used only to verify that the templates, temporary build-path verification, and creation scripts are functional.
+The generated smoke packages are not included in this archive. They were used only to verify that the templates, explicitly supplied output/build/cache paths, and creation scripts are functional. The example commands do not authorize execution in a consuming project; record permission, toolchain, package revision, output root, cache root, cleanup result and terminal status in a fresh receipt.

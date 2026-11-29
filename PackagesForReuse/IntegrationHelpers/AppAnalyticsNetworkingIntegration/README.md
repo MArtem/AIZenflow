@@ -1,123 +1,36 @@
 # AppAnalyticsNetworkingIntegration
 
-## Summary
+## Purpose
 
-Integration helper connecting AppNetworking events/failures to AppAnalytics reporting.
+An optional integration helper intended to map selected network outcome metrics into analytics events while keeping the root packages decoupled. Confirm the selected revision's products, targets, API contract, and actual mapping before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- A consumer intentionally uses compatible AppNetworking and AppAnalytics revisions.
+- The consumer has defined which network outcomes and fields may be collected.
+- The mapping can remain bounded and observe requests without changing transport behavior.
 
-> This is an integration helper, not a root domain package. Use it only when both connected packages are intentionally present.
+## When it may not fit
 
-## What Problem It Solves
+- The consumer cannot define the privacy boundary for request diagnostics.
+- The selected dependency revisions are incompatible or this optional helper would become a root-package requirement.
+- Product-specific authorization, retry, session, or analytics policy would need to move into the helper.
 
-- Keeps networking core independent from analytics core.
-- Provides optional API telemetry composition.
+## Transport and ownership
 
-## What It Does
+The helper must not change request execution, retries, cancellation, authentication refresh, offline replay, or error propagation. Analytics failure must not change the request result or trigger a request retry. Confirm these requirements in the selected revision.
 
-- Networking-to-analytics adapter.
-- Error/status attribute mapping helpers.
+The consumer owns event taxonomy, endpoint classification, consent and enablement, sampling, destination, access, retention, deletion, and data classification. The helper must enforce its mapping boundary; redaction policy alone is not proof that values are safe.
 
-## When To Use It
+## Privacy
 
-- an app uses both AppNetworking and AppAnalytics and wants request telemetry.
+Map only reviewed, bounded, non-sensitive metrics. Exclude raw error descriptions, request/response bodies, headers, tokens, full URLs and their path/query/fragment, user identifiers, and free-form server text by default. Any proposed field needs a documented purpose and privacy classification.
 
-## When Not To Use It
+## Adoption and verification
 
-- raw request/response data might leak; define redaction first.
-- you do not need networking analytics.
+Check exact dependency revisions, targets, API compatibility, and supported integration modes. Inspect the diagnostic flow to its analytics sink before relying on privacy or transport-isolation claims. Where authorized, verify allowlisted fields, absence of excluded values, and that analytics failure does not alter network outcomes. A disabled verifier is unavailable, not a pass.
 
-## Ownership Boundary
+## Related documentation
 
-Helper owns generic mapping mechanics; host apps own redaction, event naming and telemetry consent.
-
-## Products And Targets
-
-- **Library products**: `AppAnalyticsNetworkingIntegration`
-- **SwiftPM targets**: `AppAnalyticsNetworkingIntegration`
-- **Repository path**: `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNetworkingIntegration`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/IntegrationHelpers/AppAnalyticsNetworkingIntegration")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsNetworkingIntegration"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNetworkingIntegration`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppAnalyticsNetworkingIntegration.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsNetworkingIntegration"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNetworkingIntegration`.
-2. Copy/sync it into `./PackagesInUse/IntegrationHelpers/AppAnalyticsNetworkingIntegration`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/IntegrationHelpers/AppAnalyticsNetworkingIntegration` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppAnalyticsNetworkingIntegration
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)

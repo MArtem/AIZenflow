@@ -190,7 +190,7 @@ In headers (or above the implementation when no header exists), the old method's
 For private methods declared only in the implementation file (no header), put the attribute with the implementation:
 
 ```objc
-- (UIImage *)renderBadge __attribute__((deprecated("use renderBadgeWithTraitCollection: instead"))); {
+- (UIImage *)renderBadge __attribute__((deprecated("use renderBadgeWithTraitCollection: instead"))) {
     return [self renderBadgeWithTraitCollection:[UITraitCollection currentTraitCollection]];
 }
 ```
@@ -199,7 +199,7 @@ For private methods declared only in the implementation file (no header), put th
 
 ```objc
 @interface BadgeAnimationGenerator : NSObject
-+ (CAAnimation *)animation __attribute__((deprecated("use animationWithTraitCollection: instead")));;
++ (CAAnimation *)animation __attribute__((deprecated("use animationWithTraitCollection: instead")));
 + (CAAnimation *)animationWithTraitCollection:(UITraitCollection *)traitCollection;
 @end
 

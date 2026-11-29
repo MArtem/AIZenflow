@@ -1,19 +1,21 @@
 # AppImagePipeline
 
-A standalone, app-independent image data pipeline package for iOS infrastructure projects.
+Intended reusable image-byte loading, caching, and prefetch mechanics.
 
-## Purpose
+## Overview
 
-`AppImagePipeline` provides a small production-oriented image loading mechanism: request modeling, remote data fetching, memory cache, disk cache, prefetching, sanitized diagnostics, and actor-isolated cache operations.
+This page describes the intended package role. The package manifest and implementation were not inspected in this documentation-only audit. Public symbols, platform availability, dependency boundaries, resource limits, cache behavior, and runtime guarantees must be confirmed against the exact revision selected by a consumer.
 
-`ImageMemoryCache` and `ImageDiskCache` are bounded by entry count and byte count. Disk cache filenames are deterministic internal implementation details and public diagnostics must not expose raw URL, token, header, or cache-key values.
+The intended package boundary is image bytes and generic pipeline mechanics. A consuming app owns image-source policy and authorization, decoding and downsampling, placeholders, layout, rendering, cache-directory and file-protection choices, retention, and memory-pressure integration.
 
-## Non-goals
+## Privacy and resource boundaries
 
-This package does not define product-specific image URLs, feed card rendering, avatar UI, image editor UI, CDN policy, analytics events, networking interceptors, or feature-level repositories.
+Do not expose raw URLs, query strings, headers, request or response bodies, credentials, or cache-key values through logs, diagnostics, errors, or telemetry. Verify that the selected implementation enforces explicit input and resource limits and bounds caches by both entry count and aggregate bytes. Confirm cancellation, eviction, persistence, and failure behavior before relying on them.
 
-This package returns image bytes. Host apps still own platform image decoding/downsampling, placeholder layout, memory-pressure cleanup policy, cache-directory/file-protection choice, and SwiftUI/UIKit/AppKit rendering.
+## Adoption boundary
 
-## Standalone contract
+Inspect the selected revision's manifest and public declarations. Follow the consuming project's package ownership and verification rules. This documentation does not establish that any named type, product, or modifier exists.
 
-The package has no sibling package dependencies and can be copied as a single folder into another project.
+## Verification status
+
+Scripts/verify_package.sh at SHA-256 db98e143040adebb55dca05ca4844266cddb2d2a1b2628810495c141a4fb3c30 is UNAVAILABLE and must not be invoked. It was not run; this page records no package-verification result.

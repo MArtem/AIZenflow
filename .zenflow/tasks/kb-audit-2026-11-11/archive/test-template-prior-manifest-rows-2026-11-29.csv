@@ -1,0 +1,7 @@
+repository,path,scope_group
+KBN,Packages/SDKCreation/Templates/IntegrationHelperTemplate/Tests/{{HelperName}}Tests/{{HelperName}}Tests.swift.template,reusable SDK/package creation rules/docs/templates/tooling
+KBN,Packages/SDKCreation/Templates/PackageTemplate/Tests/{{PackageName}}Tests/{{PackageName}}Tests.swift.template,reusable SDK/package creation rules/docs/templates/tooling
+Vault,reusable/baseline/infrastructure-sdk/Templates/IntegrationHelperTemplate/Tests/{{HelperName}}Tests/{{HelperName}}Tests.swift.template,canonical reusable rules/prompts/skills/package docs/templates/tooling
+Vault,reusable/baseline/infrastructure-sdk/Templates/PackageTemplate/Tests/{{PackageName}}Tests/{{PackageName}}Tests.swift.template,canonical reusable rules/prompts/skills/package docs/templates/tooling
+Vault,reusable/sdk-creation/Templates/IntegrationHelperTemplate/Tests/{{HelperName}}Tests/{{HelperName}}Tests.swift.template,canonical reusable rules/prompts/skills/package docs/templates/tooling
+Vault,reusable/sdk-creation/Templates/PackageTemplate/Tests/{{PackageName}}Tests/{{PackageName}}Tests.swift.template,canonical reusable rules/prompts/skills/package docs/templates/tooling

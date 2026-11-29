@@ -1,27 +1,16 @@
-# Reuse Guide — AppNavigation
+# AppNavigation Reuse Guide
 
-## Package Kind
+## Consumer adoption
 
-`root-package`
+1. Identify a concrete shared navigation-state need and select an exact package revision.
+2. Inspect its manifest, public API, serialization, snapshot/version, migration, and concurrency behavior.
+3. Keep route graphs, destinations, deep-link policy, authorization, account/session ownership, persistence policy and backing-store/lifecycle choices, restoration choices, migration, and navigation side effects with the consumer. A selected revision may provide generic snapshot or persistence contracts, but only as mechanics; the consumer chooses whether, when, and how to persist or restore them.
+4. Treat restored snapshots and externally supplied routes as untrusted. Validate supported schema/routes and current authorization before navigating; handle removed routes safely.
+5. Preserve the correct scene/window stack owner when multiple navigation stacks exist.
+6. Keep raw route values and deep links out of logs and exports; emit only allowlisted diagnostics.
 
-## Products
+This guide does not select a repository path, SwiftPM/source integration mode, or project edit.
 
-- `AppNavigation`
+## Verification status
 
-## How To Connect Locally
-
-1. Copy this folder into the target project under `./Packages/AppNavigation`.
-2. Run:
-
-```zsh
-cd ./Packages/AppNavigation
-./Scripts/verify_package.sh
-```
-
-3. Add the local Swift package path to Xcode or the host package manifest.
-4. Link only the required product(s).
-5. Keep app-specific policy, routes, DTOs, UI copy, persistence schema, and product decisions outside the package.
-
-## When Not To Connect
-
-Do not connect this package if the current app has no concrete use for the mechanism yet. Keep it in `./PackagesForReuse` until needed.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 604bbad652beaf9dac8fac3e890833e990bcaa2c9b36b9d9fa76f974bdb38345 is UNAVAILABLE and must not be invoked. It was not run; this snapshot has no package-verification result. Choose permitted checks through the active task route and permission gates.

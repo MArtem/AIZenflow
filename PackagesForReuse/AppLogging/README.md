@@ -1,125 +1,29 @@
 # AppLogging
 
-## Summary
+## Intended role
 
-Structured logging primitives and safe log-level/category contracts.
+AppLogging is intended to provide a structured logging interface with optional local or platform sinks. The package manifest and implementation were not inspected in this documentation-only audit, so its APIs, sinks, platform support, privacy enforcement, and concurrency behavior are unverified for a selected revision.
 
-## Status In This Repository
+It does not define analytics, crash reporting, distributed tracing, remote telemetry, or a product's operational policy.
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+## When to consider it
 
-## What Problem It Solves
+Consider the package when multiple consumers need a consistent event interface or when logging should be decoupled from a specific sink. A one-off local diagnostic may be simpler in the owning layer.
 
-- Avoids raw print/debug logging in packages.
-- Keeps log categories and privacy decisions explicit.
-- Provides a reusable no-op/logger boundary.
+Do not adopt it to make sensitive data safe by itself. A logger or redactor cannot replace deliberate event-data minimization.
 
-## What It Does
+## Ownership boundary
 
-- Logger contracts.
-- Log level/category models.
-- No-op and structured log helpers.
+The consuming app owns event meaning, data classification, sink selection, retention, access control, export, deletion, and response to operational events. A no-op or in-memory sink is a consumer decision; confirm whether events may be dropped, retained, or exported.
 
-## When To Use It
+## Privacy
 
-- packages/features need logging without binding to one backend.
-- you need testable logging side effects.
+Treat messages and metadata as private until explicitly classified. Never emit credentials, tokens, authorization headers, cookies, passwords, raw request/response bodies, private user identifiers, or raw user-entered content without a separately approved policy. Do not emit raw URLs containing query or fragment data. Redaction is defense in depth, not authorization to pass secrets to a logger; verify it at every sink and across fan-out.
 
-## When Not To Use It
+## Adoption
 
-- you might log secrets, tokens or raw user content.
-- one local debug-only print is sufficient and non-production.
+Select an exact package revision and follow the consuming project's package-adoption contract. Inspect the manifest, public API, sink implementations, default classification, redaction, buffering, and concurrency behavior before relying on them. This guide does not prescribe an integration mode, repository path, or project-file edit.
 
-## Ownership Boundary
+## Verification status
 
-Package owns logging mechanics; host apps own sinks, privacy redaction, log retention and operational policy.
-
-## Products And Targets
-
-- **Library products**: `AppLogging`
-- **SwiftPM targets**: `AppLogging`
-- **Repository path**: `./PackagesForReuse/AppLogging`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppLogging")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppLogging"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppLogging`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppLogging.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppLogging"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppLogging`.
-2. Copy/sync it into `./PackagesInUse/AppLogging`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppLogging
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./Docs/README.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 9bf94298e11a8ab5c71f3c26925c4e2536119e9585c815444014ff9b51d61acf is UNAVAILABLE. It prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable fixed scratch/log cleanup and test tail were removed. Do not invoke this snapshot.

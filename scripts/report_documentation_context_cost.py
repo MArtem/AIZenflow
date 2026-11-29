@@ -14,11 +14,25 @@ from resolve_docs_route import (
     LEVELS_REL, ROUTES_REL, load_json, ordered_unique, relative_path,
     resolve_routes, validate_route_registry,
 )
+from static_gate_scope import MAX_SCAN_BYTES, ScanInputError, read_text_limited, scan_file_signature
 
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
-CANONICAL_REUSABLE = Path("/Users/Artem/.zenflow/worktrees/documentation-vault/reusable")
+DEFAULT_CANONICAL_REUSABLE = Path.home() / ".zenflow" / "worktrees" / "documentation-vault" / "reusable"
+MAX_COST_DOCUMENT_BYTES = MAX_SCAN_BYTES
 WORD_PATTERN = re.compile(r"\b\w+[\w.-]*\b")
+
+
+def read_document_text(candidate: Path, path: str) -> tuple[str, int]:
+    try:
+        before = candidate.stat()
+        text = read_text_limited(candidate, MAX_COST_DOCUMENT_BYTES)
+        after = candidate.stat()
+    except (OSError, ScanInputError) as error:
+        raise ValueError(f"cannot read context-cost input {path}: {error}") from error
+    if scan_file_signature(before) != scan_file_signature(after):
+        raise ValueError(f"context-cost input changed while reading: {path}")
+    return text, after.st_size
 
 
 def file_cost(root: Path, path: str) -> dict[str, Any]:
@@ -35,25 +49,24 @@ def candidate_cost(candidate: Path, path: str) -> dict[str, Any]:
             "words": 0,
             "bytes": 0,
         }
-    data = candidate.read_bytes()
-    text = data.decode("utf-8", errors="replace")
+    text, byte_count = read_document_text(candidate, path)
     return {
         "path": path,
         "physical_path": str(candidate.resolve()),
         "exists": True,
-        "words": len(WORD_PATTERN.findall(text)),
-        "bytes": len(data),
+        "words": sum(1 for _ in WORD_PATTERN.finditer(text)),
+        "bytes": byte_count,
     }
 
 
-def instruction_envelope(root: Path, startup: dict[str, Any]) -> dict[str, Any]:
-    baseline = CANONICAL_REUSABLE / "baseline"
-    bootstrap = CANONICAL_REUSABLE / "GLOBAL_RULES_BOOTSTRAP.md"
+def instruction_envelope(root: Path, startup: dict[str, Any], canonical_reusable: Path) -> dict[str, Any]:
+    baseline = canonical_reusable / "baseline"
+    bootstrap = canonical_reusable / "GLOBAL_RULES_BOOTSTRAP.md"
     canonical_available = bootstrap.is_file() and (baseline / "AGENTS.md").is_file()
     authority_root = baseline if canonical_available else root
     authority_paths = [relative_path(root, "./AGENTS.md")]
     if canonical_available:
-        authority_paths.extend([relative_path(CANONICAL_REUSABLE, "./GLOBAL_RULES_BOOTSTRAP.md"), relative_path(baseline, "./AGENTS.md")])
+        authority_paths.extend([relative_path(canonical_reusable, "./GLOBAL_RULES_BOOTSTRAP.md"), relative_path(baseline, "./AGENTS.md")])
     else:
         authority_paths.append(relative_path(root, "./GLOBAL_RULES_PORTABLE_SNAPSHOT.md"))
     registry_path = relative_path(authority_root, "./" + ROUTES_REL.as_posix())
@@ -74,10 +87,10 @@ def instruction_envelope(root: Path, startup: dict[str, Any]) -> dict[str, Any]:
     )
     summary = summarize_costs(costs)
     snapshot = relative_path(root, "./GLOBAL_RULES_PORTABLE_SNAPSHOT.md")
-    fallback_valid = canonical_available or (
-        snapshot.is_file()
-        and "AIZENFLOW_GLOBAL_RULES_PORTABLE_SNAPSHOT_V1" in snapshot.read_text(encoding="utf-8")
-    )
+    fallback_valid = canonical_available
+    if not canonical_available and snapshot.is_file():
+        snapshot_text, _ = read_document_text(snapshot, "./GLOBAL_RULES_PORTABLE_SNAPSHOT.md")
+        fallback_valid = "AIZENFLOW_GLOBAL_RULES_PORTABLE_SNAPSHOT_V1" in snapshot_text
     missing = [item["physical_path"] for item in summary["files"] if not item["exists"]]
     if not registry_path.is_file():
         missing.append(str(registry_path))
@@ -95,17 +108,17 @@ def instruction_envelope(root: Path, startup: dict[str, Any]) -> dict[str, Any]:
     return summary
 
 
-def task_state_candidate(root: Path, path: str) -> Path:
+def task_state_candidate(root: Path, path: str, canonical_reusable: Path) -> Path:
     candidate = relative_path(root, path)
-    if candidate.is_file() or not path.startswith("./.zenflow/tasks/") or root.resolve() != (CANONICAL_REUSABLE / "baseline").resolve():
+    if candidate.is_file() or not path.startswith("./.zenflow/tasks/") or root.resolve() != (canonical_reusable / "baseline").resolve():
         return candidate
     task_relative_path = Path(path.removeprefix("./.zenflow/tasks/"))
-    return relative_path(CANONICAL_REUSABLE.parent / "tasks", "./" + task_relative_path.as_posix())
+    return relative_path(canonical_reusable.parent / "tasks", "./" + task_relative_path.as_posix())
 
 
-def summarize_task_state(root: Path, paths: list[str]) -> dict[str, Any]:
+def summarize_task_state(root: Path, paths: list[str], canonical_reusable: Path) -> dict[str, Any]:
     unique, duplicates = ordered_unique(paths)
-    costs = [candidate_cost(task_state_candidate(root, path), path) for path in unique]
+    costs = [candidate_cost(task_state_candidate(root, path, canonical_reusable), path) for path in unique]
     absent = [item["path"] for item in costs if not item["exists"]]
     summary = summarize_costs([item for item in costs if item["exists"]])
     summary["absent_conditional_documents"] = absent
@@ -147,8 +160,12 @@ def summarize(root: Path, paths: list[str]) -> dict[str, Any]:
     return summary
 
 
-def build_report(root: Path, task_id: str | None, top: int) -> dict[str, Any]:
+def build_report(root: Path, task_id: str | None, top: int, canonical_reusable: Path) -> dict[str, Any]:
     root = root.resolve()
+    canonical_reusable = canonical_reusable.expanduser()
+    if canonical_reusable.is_symlink():
+        raise ValueError("canonical reusable root must not be a symlink")
+    canonical_reusable = canonical_reusable.resolve()
     route_registry = load_json(relative_path(root, "./" + ROUTES_REL.as_posix()))
     levels = load_json(relative_path(root, "./" + LEVELS_REL.as_posix()))
     route_names = list(route_registry.get("routes", {}))
@@ -161,9 +178,9 @@ def build_report(root: Path, task_id: str | None, top: int) -> dict[str, Any]:
         path for path in resolved["level0_documents"] if path not in dynamic_paths
     ]
     level0 = summarize(root, static_level0_paths)
-    dynamic = summarize_task_state(root, dynamic_paths)
+    dynamic = summarize_task_state(root, dynamic_paths, canonical_reusable)
     startup = combine_summaries(level0, dynamic)
-    envelope = instruction_envelope(root, startup)
+    envelope = instruction_envelope(root, startup, canonical_reusable)
     # Keep the project inventory and canonical inventory distinct. A stale local
     # copy must neither mask a missing canonical dependency nor price its body.
     authority_root = Path(envelope["authority_root"])
@@ -286,7 +303,7 @@ def build_report(root: Path, task_id: str | None, top: int) -> dict[str, Any]:
         "missing": [
             path
             for path in resolved["missing"]
-            if path not in dynamic_paths or not task_state_candidate(root, path).is_file()
+            if path not in dynamic_paths or not task_state_candidate(root, path, canonical_reusable).is_file()
         ],
         "optional_missing": resolved["optional_missing"],
         "unclassified": resolved["unclassified"],
@@ -368,6 +385,12 @@ def print_text(report: dict[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="Active worktree root.")
+    parser.add_argument(
+        "--canonical-reusable-root",
+        type=Path,
+        default=DEFAULT_CANONICAL_REUSABLE,
+        help="Canonical reusable root; override the conventional ~/.zenflow worktree location when needed.",
+    )
     parser.add_argument("--task-id", help="Task ID used for dynamic Level 0 costs.")
     parser.add_argument("--top", type=int, default=10, help="Number of heaviest documents to show.")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON.")
@@ -380,7 +403,7 @@ def main() -> int:
     if args.top <= 0:
         parser.error("--top must be positive")
     try:
-        report = build_report(args.root, args.task_id, args.top)
+        report = build_report(args.root, args.task_id, args.top, args.canonical_reusable_root)
     except ValueError as error:
         print(error, file=sys.stderr)
         return 2

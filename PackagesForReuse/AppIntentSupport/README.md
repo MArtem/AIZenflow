@@ -1,126 +1,25 @@
 # AppIntentSupport
 
-## Summary
+## Intended role
 
-Reusable helper mechanics for App Intents input validation and package composition markers.
+AppIntentSupport is intended to provide small, product-neutral helpers for normalizing textual App Intents parameters. The manifest and implementation were not inspected in this documentation-only audit, so exact APIs, product/target structure, dependencies, platform availability, and runtime guarantees are unverified for a selected revision.
 
-## Status In This Repository
+## When to consider it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+Consider this package only when multiple intents or consumers have a concrete need for the same generic input-normalization behavior. A package marker or wrapper is not useful by itself; establish a current composition need before relying on one.
 
-## What Problem It Solves
+Do not use parameter normalization as business validation or authorization, and do not put product-specific intents, entities, shortcut phrases, actions, or user-facing copy in a generic helper package.
 
-- Keeps concrete intents small and product-focused.
-- Avoids duplicating required-text validation across App Intents.
-- Provides a future package marker for App Intents composition.
+## Ownership boundary
 
-## What It Does
+The consuming app owns concrete App Intents declarations, App Entities and queries, parameter meaning, permissions, current-user filtering, domain actions, persistence, confirmation, and user-facing errors. Treat system-provided parameters as untrusted. Normalize, then revalidate and authorize at the domain boundary. Require confirmation for destructive or sensitive actions.
 
-- Text normalization and validation.
-- Stable validation failures.
-- AppIntentsPackage marker when AppIntents is available.
+Keep entity discovery scoped to data the current user may access, limit results, and handle cancellation and deleted/stale entities according to the active SDK contract.
 
-## When To Use It
+## Adoption
 
-- an app exposes App Intents and needs shared validation helpers.
-- multiple intents require the same input normalization.
+Select an exact package revision and follow the consumer's package-adoption contract. Verify its manifest, public API, availability, target placement, concurrency annotations, input-limit units, privacy behavior, and failure semantics against the active SDK and source before relying on them. This guide does not prescribe SwiftPM, remote publishing, source copying, repository paths, or host-project edits.
 
-## When Not To Use It
+## Verification status
 
-- you need concrete AppIntent declarations; keep them in the host app target.
-- you need Siri phrases/product behavior; keep that app-owned.
-
-## Ownership Boundary
-
-Package owns generic App Intents support mechanics; host apps own concrete intents, phrases, shortcuts provider, dialogs and product actions.
-
-## Products And Targets
-
-- **Library products**: `AppIntentSupport`
-- **SwiftPM targets**: `AppIntentSupport`
-- **Repository path**: `./PackagesForReuse/AppIntentSupport`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppIntentSupport")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppIntentSupport"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppIntentSupport`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppIntentSupport.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppIntentSupport"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppIntentSupport`.
-2. Copy/sync it into `./PackagesInUse/AppIntentSupport`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppIntentSupport
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
-- `./Docs/README.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 00d8371039c24b067dbab6e781ab36ea6fc73b58b8983ea78c5895ae8fdf6871 is UNAVAILABLE. It prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable fixed build-cache deletion and build tail were removed. Do not invoke this snapshot.

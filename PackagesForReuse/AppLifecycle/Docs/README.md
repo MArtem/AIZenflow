@@ -1,9 +1,3 @@
 # AppLifecycle Docs
 
-This folder is reserved for package-local design notes.
-
-Source-owned DocC lives in:
-
-```text
-Sources/AppLifecycle/Documentation.docc/
-```
+Additional package guidance may live here. Source-owned DocC is intended under Sources/AppLifecycle/Documentation.docc/. Confirm that the selected package revision includes and exposes that catalog before relying on it.

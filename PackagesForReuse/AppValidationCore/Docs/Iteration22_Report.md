@@ -1,39 +1,19 @@
 # Iteration 22 Report — AppValidationCore
 
-## Package
+> **Historical record only.** This report preserves the design and verification claims recorded during Iteration 22. It is not a current API inventory, implementation review, adoption instruction, or verification result. The statements below were not revalidated against package source in this Knowledge Base audit. No current package verification result is claimed here.
 
-`AppValidationCore`
+## Package scope recorded at the time
 
-## Goal
+The iteration described a standalone validation-core capability intended for forms, settings, payloads, and other host-owned validation surfaces.
 
-Create a standalone validation core package that can be reused by form validation, settings validation, payload validation, and other host-owned validation surfaces without depending on any sibling SDK package.
+## Design claims recorded at the time
 
-## Implemented
+The report listed safe identifiers, validation values, context, severity and issues, result aggregation, asynchronous rules, built-in rules, rule sets, and an actor-based engine. Confirm exact API names, missing-value and duplicate-input behavior, concurrency, and privacy guarantees in the selected source revision.
 
-- Safe validation identifiers.
-- Privacy-safe validation values.
-- Named validation values.
-- Validation context.
-- Validation severity and issues.
-- Validation result aggregation.
-- Async validation rule protocol.
-- Built-in validation rules.
-- Rule set validation.
-- Actor-based validation engine.
-- Source-owned DocC.
-- Fail-fast package verifier.
+## Verification approach recorded at the time — not a result
 
-## Verification
+The report described structural and dependency checks, source-pattern checks, artifact checks, ordinary tests, and strict-concurrency tests. No execution receipt is included here. This historical plan does not establish that any check ran or passed and does not authorize a later run.
 
-The package verifier runs:
+## Platform note recorded at the time
 
-- structural checks;
-- standalone dependency checks;
-- source forbidden-pattern checks;
-- package artifact checks;
-- ordinary Swift tests;
-- strict concurrency Swift tests.
-
-## Platform note
-
-The package uses Foundation only and has no Apple-only native branch. Verification in this worktree is performed with the available macOS/Xcode Swift toolchain.
+The report stated that the package used Foundation without an Apple-only native branch and that the worktree had a macOS/Xcode Swift toolchain. Reconfirm target support and current verification evidence for the selected revision.

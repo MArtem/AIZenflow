@@ -1,9 +1,3 @@
-# AppPermissions additional docs
+# AppPermissions Supporting Documentation
 
-DocC documentation is source-owned and lives at:
-
-```text
-Sources/AppPermissions/Documentation.docc/
-```
-
-This folder is reserved for non-DocC supporting documentation.
+Use this folder for package-level guidance that does not belong in the API reference. Keep its contents and API coverage claims aligned with the exact package revision.
