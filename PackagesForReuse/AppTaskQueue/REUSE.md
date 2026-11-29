@@ -1,30 +1,19 @@
-# AppTaskQueue Reuse Notes
+# AppTaskQueue Reuse Guide
 
-## Purpose
+## Intended role
 
-`AppTaskQueue` is a standalone reusable package for local task queue primitives: task identity, payload validation, priority, deferred scheduling, retry policy, explicit store boundary, and one-task-at-a-time runner execution.
+Evaluate this package for generic deferred task-queue mechanics. Confirm the package identity, products, public APIs, supported targets, task states, and behavior in the exact source revision.
 
-## SwiftPM Usage
+## Adoption steps
 
-Copy this folder into a project's package area and add it as a local package or dependency. The package has no sibling package dependencies and no remote dependencies.
+1. Identify the owner of task creation, payload schema, storage, scheduling, and execution.
+2. Define stable task identity, duplicate enqueue, replay, and idempotency or deduplication behavior.
+3. Specify task state transitions, reservation ownership, cancellation, process-death recovery, and stale runner results.
+4. Confirm atomic reservation for the actual store and all participating runners or processes. Treat leases, expiry, and crash recovery as explicit store policy.
+5. Set finite retry and backoff limits, clock semantics, payload and queue bounds, concurrency, and retention.
+6. Treat execution as at-least-once unless the selected store and effects prove stronger semantics. Make effects idempotent or deduplicated.
+7. Use only verification that is present, enabled, safe, and authorized for the adoption task.
 
-Run package verification before adoption:
+## Keep product policy outside the queue
 
-```zsh
-cd ./PackagesForReuse/AppTaskQueue
-./Scripts/verify_package.sh
-```
-
-## Source-Only Usage
-
-For source-only integration, copy this package to the target project's active package/source area and add only `Sources/AppTaskQueue/**/*.swift` to the relevant target. Keep `README.md`, `PackageContract.md`, DocC, tests, and `Scripts/verify_package.sh` with the package folder so it remains portable.
-
-## Host Ownership
-
-The package owns queue mechanics only. Host apps own durable persistence, crash recovery, background scheduling, telemetry, user-visible errors, task-type taxonomy, network/file execution, and multi-process reservation policy.
-
-`AppTaskQueueStore` implementations must serialize reservation/update operations for their backend if multiple runners or processes can observe the same queue. Reserved-task expiry and recovery are product-specific and belong in the host store or integration layer.
-
-## Current TchopApp Decision
-
-Vault-only. Current `TchopApp` has no generic product task queue runtime to migrate. `./PackagesInUse/AppNetworking` already owns API-specific offline queue behavior, and connecting `AppTaskQueue` now would duplicate mechanisms without a current app flow.
+The consuming domain owns task-kind meaning, payload schema, authorization, external effects, scheduler lifecycle, durable storage, recovery, and user-visible errors. Do not connect a generic queue without a concrete deferred-work flow and an identified store/executor owner.

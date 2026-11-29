@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/docs/README.md,tracked,text-utf8,.md,3259,41ab9e7dfc2e87da899e3b14a3ce240cb9eb5741e8535e7f9bdbdeb3ccc58433,68,UNREAD,,

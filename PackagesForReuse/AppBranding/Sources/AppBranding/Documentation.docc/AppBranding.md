@@ -14,8 +14,8 @@ Brand theme and token contracts for UI composition.
 
 ## Boundary Rules
 
-- Product-specific brand variants should move to app/feature packages when promoted.
+- Product-specific brand variants stay in consumer-owned modules unless a documented package-promotion decision adds a reusable contract.
 
 ## Testing
 
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+When an explicitly authorized package change adds or updates tests for this module or its adapters, keep them under `Tests/` in the same Swift package so the module can move with its test coverage.

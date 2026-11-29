@@ -19,10 +19,11 @@ Resolve `DOC:` identifiers through the active task router in canonical
 2. Select the cheapest evidence that can falsify the leading hypothesis.
 3. Select evidence from the failure mode and current authorization. Apply `DOC:CURRENT_USER_OVERRIDES.md`: omit iPad, physical-device and actual VoiceOver checks from plans and gates; preserve excluded evidence as `OMITTED_BY_USER`, never PASS. Report unverified behavior and do not execute tests or runtime checks without current permission.
 4. Control clocks, randomness, scheduling, files, locale, network, and global state where they affect determinism.
-5. Preserve failing evidence before changing code.
-6. Verify the invariant and state every unexecuted gate.
+5. Preserve failing evidence before any authorized code or system change, using approved retention paths; record when preservation was unavailable.
+6. Verify the targeted invariant only within current task authority and report every unexecuted gate.
 
 ## Guardrails
+- Diagnosis-only scope is read-only for application code; make an app-code fix only when the current task explicitly authorizes it.
 - Do not create or modify tests without explicit task authorization.
 - Do not replace event synchronization with arbitrary sleeps.
 - Retrying a flaky test gathers evidence; it does not make the test pass.
@@ -30,4 +31,4 @@ Resolve `DOC:` identifiers through the active task router in canonical
 - Redact secrets and personal data from attachments and result artifacts.
 
 ## Output
-Report hypothesis, evidence choice, reproduction, root cause or uncertainty, regression strategy, environment, and residual gaps.
+Report hypothesis, evidence choice, observed reproduction or planned steps, confirmed root cause or uncertainty, regression strategy, environment, and residual gaps.

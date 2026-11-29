@@ -52,6 +52,7 @@
         "archive/**",
         "documentation-split/**",
         "knowledge/global/README.md",
+        "knowledge/global/ios/legacy/**",
         "knowledge/source-app/**",
         "saved-prompts/**"
       ]

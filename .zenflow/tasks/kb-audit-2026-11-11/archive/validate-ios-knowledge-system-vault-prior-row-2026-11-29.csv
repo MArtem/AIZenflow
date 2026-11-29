@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/root-scripts/validate_ios_knowledge_system.py,tracked,text-utf8,.py,6028,b37bd6cea131afc8a2b36e36ecc1d6b6693d9c438cc94cad894a62ff64e83f46,144,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

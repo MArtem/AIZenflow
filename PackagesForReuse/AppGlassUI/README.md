@@ -1,125 +1,31 @@
 # AppGlassUI
 
-## Summary
+## Intended role
 
-Reusable SwiftUI glass-style visual primitives for modern iOS UI.
+AppGlassUI is intended to provide reusable SwiftUI glass-surface presentation and availability/fallback mechanics for app chrome. This documentation-only audit did not inspect the package manifest or implementation, so its exported APIs, target structure, platform availability, and behavior are unverified for any selected revision.
 
-## Status In This Repository
+## When to consider it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+Consider this package only when a consumer has a concrete need for reusable glass presentation mechanics. Confirm that the selected revision exports the required API and supports the consumer's deployment targets before adoption. Package presence alone does not mean a project uses or should use it.
 
-## What Problem It Solves
+Do not adopt it for product-specific layouts, semantic design tokens, content hierarchy, or one-off effects that are clearer in the consumer.
 
-- Centralizes repeated glass background/elevation styling.
-- Keeps visual effects consistent across screens.
-- Avoids one-off Liquid Glass approximations.
+## Ownership boundary
 
-## What It Does
+The package's intended boundary is presentation mechanics. The consuming app owns semantic roles and colors, typography, spacing, layout, interaction behavior, accessibility labels and traits, contrast/readability, and the decision about which surfaces use a glass appearance. Glass is decorative and must not carry essential meaning or replace an interaction affordance. The consumer must provide a suitable fallback for the supported platform and appearance conditions.
 
-- SwiftUI glass surface primitives.
-- Reusable visual modifiers/styles.
-- Small design-system-adjacent components.
+## Adoption
 
-## When To Use It
+Select an exact reviewed package revision, then follow the consuming project's package-adoption contract for source ownership, integration mode, target membership, rollback, and permitted verification. Check the selected revision's manifest, dependencies, exported symbols, and availability declarations before relying on any package capability. This guide does not prescribe a repository path, remote URL, project-file edit, or host-app verification command.
 
-- multiple screens need the same glass visual language.
-- you need a reusable native SwiftUI style primitive.
+## Verification status
 
-## When Not To Use It
+The verifier at Scripts/verify_package.sh, SHA-256 2c393fb9b8423c353f602923636e9e38b847272b79eeca1f675b0dc443d25f9a, is UNAVAILABLE. Static review confirms that it prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. The unreachable package-state cleanup and swift test tail were removed. Do not invoke this revision.
 
-- the design requires app-specific layout/business behavior.
-- the effect is one-off and clearer inline.
+Future verification must be separately reviewed and explicitly authorized. It must use a fresh, uniquely owned scratch path, refuse to reuse existing state, and remove only the exact path it created after confirming containment.
 
-## Ownership Boundary
+## Further package guidance
 
-Package owns generic visual primitives; host apps own screen layout, design tokens, accessibility tradeoffs and product-specific components.
-
-## Products And Targets
-
-- **Library products**: `AppGlassUI`
-- **SwiftPM targets**: `AppGlassUI`
-- **Repository path**: `./PackagesForReuse/AppGlassUI`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppGlassUI")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppGlassUI"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppGlassUI`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppGlassUI.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppGlassUI"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppGlassUI`.
-2. Copy/sync it into `./PackagesInUse/AppGlassUI`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppGlassUI
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- PackageContract.md describes the intended ownership and safety boundaries.
+- REUSE.md describes consumer-governed adoption.
+- USAGE.md summarizes the revision-specific adoption checks.

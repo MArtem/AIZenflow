@@ -160,18 +160,15 @@ Follow this process:
    - More robust fix;
    - Long-term prevention.
 
-7. Provide commands to verify locally.
+7. Provide verification guidance within the current task's permissions and sandbox.
 
-   Include exact commands where possible:
-   - xcodebuild
-   - swift test
-   - swift package resolve
-   - swiftlint
-   - swiftformat
-   - fastlane
-   - git commands
-   - rm DerivedData
-   - reset SPM cache, if relevant
+   - List commands as suggestions unless they were explicitly authorized and actually run.
+   - Scope build outputs, DerivedData, package state and logs to approved project paths.
+   - Do not recommend deleting or resetting caches as a default step. Consider a narrowly scoped
+     reset only when evidence points to corrupted or stale generated state and the action is
+     authorized; explain its path and side effects first.
+   - If builds, tests, lint, signing, simulator or CI reruns are outside the approved scope, mark
+     them NOT RUN and explain what evidence is still needed. Never infer a passing result.
 
 8. Provide CI verification steps.
 
@@ -413,9 +410,10 @@ Provide exact commands.
 
 Explain how to verify in CI.
 
-# Regression Tests To Add
+# Regression Tests / Checks To Consider
 
-List tests/checks that would prevent this from happening again.
+Recommend tests or checks only when they address the diagnosed failure. State whether adding or
+running them is in scope; do not modify or run them without authorization.
 
 # Prevention / Process Improvements
 
@@ -425,16 +423,20 @@ Suggest CI/lint/docs/CODEOWNERS/PR template improvements.
 
 List only truly necessary missing info.
 
-# Final Checklist
+# Evidence Checklist
 
-- [ ] Root cause identified
-- [ ] Minimal fix applied
-- [ ] Local build passes
-- [ ] Tests pass
-- [ ] CI passes
-- [ ] No quality gate disabled without justification
-- [ ] Regression test added if appropriate
-- [ ] Prevention documented
+For each item, report PASS, FAIL, NOT RUN, or NOT APPLICABLE and include evidence for PASS:
+
+- Root cause identified
+- Fix status: suggested / applied / not authorized
+- Local build result
+- Test result
+- CI result
+- Quality-gate changes and justification
+- Regression test/check status
+- Prevention documented
+
+Do not mark a build, test, CI run, or code change complete without direct evidence that it occurred.
 
 ============================================================
 STYLE RULES

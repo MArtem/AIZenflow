@@ -1,103 +1,33 @@
 # AppRemoteAssets Package Contract
 
-## Package identity
+This document describes intended reusable boundaries. The exact selected revision's public API, transport, validation rules, URL handling, resource bounds, concurrency, failure semantics, and persistence behavior must be verified before relying on them.
 
-- Package name: `AppRemoteAssets`
-- Main target: `AppRemoteAssets`
-- Test target: `AppRemoteAssetsTests`
-- Product: `.library(name: "AppRemoteAssets", targets: ["AppRemoteAssets"])`
+## Intended responsibility
 
-## Standalone guarantee
+AppRemoteAssets is intended to coordinate remote-asset metadata, manifest loading, validation, comparison with consumer-owned local records, and fetch planning. Confirm the exact capabilities against the selected revision.
 
-`AppRemoteAssets` is a root package and must remain single-folder standalone.
+The package boundary does not imply that it downloads bytes, persists files, decodes media, applies product rollout policy, or schedules background work. Those responsibilities remain with the consumer unless an explicitly reviewed package revision assigns them elsewhere. A fetch plan is data; it is not authorization to execute a transfer or delete a local asset.
 
-Rules:
+## Consumer-owned trust and policy
 
-1. No sibling path dependencies.
-2. No remote package dependencies.
-3. No imports of sibling SDK packages.
-4. No app-specific, product-specific, feed-specific, profile-specific, or news-specific entities.
-5. All source, tests, docs, scripts, and fixtures must stay inside the `AppRemoteAssets/` folder.
-6. Cross-package composition belongs in optional integration helpers outside this package.
+The consumer owns manifest origin and trust, authentication, freshness and rollout rules, retry/offline policy, transfer execution, persistence and cache lifecycle, user-facing failures, and telemetry. Verify redirects, credentials, and origin policy at the actual network boundary.
 
-## Responsibility
+Require HTTPS for production manifest and asset URLs. Any alternate scheme for a controlled fixture or local development must be explicit, isolated from production policy, and rejected for untrusted input.
 
-This package owns remote asset coordination primitives:
+## Input, resource, and failure boundaries
 
-- remote asset identity;
-- remote asset versions;
-- remote asset locations;
-- manifest data loading through an explicit transport protocol;
-- manifest decoding and validation;
-- asset metadata;
-- cache policy representation;
-- local record comparison;
-- fetch plan generation;
-- privacy-safe diagnostics.
+Treat manifests and descriptors as untrusted input. Define bounds for response size, record count, URL length, and work generated from a manifest before accepting it. Verify duplicate-identity, version, checksum, and local-record comparison semantics against the selected revision. A checksum in metadata does not establish that transferred bytes were verified.
 
-Manifest and asset URLs must be `https` by default. `http` is allowed only when the host explicitly opts in for a concrete local/development use case.
+Keep manifest-load, decoding, validation, and transfer failures distinguishable. Do not convert a failed load or invalid manifest into an empty successful plan, and do not expose backend payloads or raw transport errors in user-facing messages or diagnostics.
 
-This package does not own:
+## Privacy
 
-- file persistence;
-- byte transfer queues;
-- image pipelines;
-- logging systems;
-- analytics systems;
-- crash reporting;
-- background task registration;
-- host app lifecycle wiring.
+Asset IDs, versions, checksums, and URL path/query/fragment components can contain identifying or sensitive information. Avoid exposing them in descriptions, logs, analytics, or exported diagnostics. Use bounded, reviewed diagnostic categories and keep retention/export policy with the consumer.
 
-## Concurrency and execution boundaries
+## Concurrency and package boundaries
 
-`RemoteAssetManifestService` is an actor. Manifest data loading is performed through the `RemoteAssetManifestDataTransport` protocol. Host apps can provide their own networking implementation. The included Foundation transport is also an actor.
+Do not infer actor isolation, atomicity, `Sendable`, or network cancellation behavior from this document. Confirm the exact revision's concurrency and transport contract. Keep blocking I/O out of APIs that claim to be asynchronous. Verify dependencies and distribution layout against the selected revision.
 
-The package must not hide blocking file I/O inside async APIs. This iteration intentionally avoids file-system reads and writes.
+## Verification status
 
-## Privacy and security baseline
-
-- Diagnostics must not expose raw asset identifiers by default.
-- Diagnostics must not expose raw asset versions by default.
-- Diagnostics must not expose checksum values by default.
-- URL query and fragment components must be removed before display.
-- URL path details must be redacted before display because asset paths can contain product or user identifiers.
-- Manifest decoding failures must not include backend payload text.
-- Transport failures must not leak backend response content.
-- Asset descriptors must not include app-specific meaning.
-
-## DocC ownership
-
-DocC must stay source-owned:
-
-```text
-Sources/AppRemoteAssets/Documentation.docc/AppRemoteAssets.md
-```
-
-Root-level DocC bundles are not allowed.
-
-## Verifier contract
-
-`Scripts/verify_package.sh` must:
-
-- fail fast;
-- verify required structure;
-- verify package and target naming consistency;
-- reject sibling path dependencies;
-- reject remote package dependencies;
-- reject sibling SDK imports;
-- reject package-local build and archive artifacts;
-- reject unresolved placeholder markers;
-- reject forbidden source patterns;
-- use a worktree-local scratch path outside the package folder;
-- clean that scratch path after verification;
-- run `swift test`;
-- run `swift test -Xswiftc -strict-concurrency=complete`.
-- fail when verification output emits compiler `warning:` or `error:` lines.
-
-The scratch path must be worktree-local:
-
-```text
-../WorktreeScratch/AppRemoteAssets
-```
-
-System scratch locations and environment scratch variables are not part of this package contract.
+The package verifier is intentionally disabled in this distribution and provides no package-verification result. Do not treat invoking it as a check. Any future verifier must establish exclusive ownership and containment of temporary state before cleanup and be reviewed before enablement.

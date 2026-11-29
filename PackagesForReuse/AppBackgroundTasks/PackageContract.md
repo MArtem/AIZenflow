@@ -72,8 +72,14 @@ Examples of integrations that must not live in this root package:
 Those belong in optional helper packages or host app composition code.
 
 
+## Verification status
+
+The last recorded review classified `Scripts/verify_package.sh` as `UNAVAILABLE` because ownership of its scratch-cleanup target was not established. That record has no date, package revision, or captured terminal output, so it does not establish current script behavior. Treat current availability as `UNKNOWN` until a current, authorized review records the exact package revision and result. Do not use this historical record as verification evidence.
+
 ## Current hardening notes
 
-- Failure diagnostic codes are sanitized before they can appear in errors or diagnostics.
+- Failure diagnostic codes use only the stable allowlist `failed`, `not_registered`, `kind_mismatch`, and `network`; every other raw value becomes `failed`. Custom Codable decoding applies the same allowlist while preserving the existing keyed `rawValue` representation.
+- The native request factory rejects `.appRefresh` requests with network or external-power constraints because that native request type cannot represent them; `.processing` forwards both constraints.
+- The manual scheduler retains only the most recent 256 events. `events()` and diagnostic `eventCount` describe this retained window, not lifetime totals.
 - Pending requests must not be removed when execution cannot start because no handler is registered.
 - Compile guards must account for platform availability, not only `canImport(BackgroundTasks)`.

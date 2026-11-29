@@ -51,7 +51,7 @@ Navigation requirements:
 [HOW USER OPENS THIS FEATURE / WHERE IT NAVIGATES]
 
 Analytics requirements:
-[EVENTS IF KNOWN, OTHERWISE PROPOSE]
+[EVENTS REQUIRED BY PRODUCT, OR UNKNOWN — DO NOT ADD BY DEFAULT]
 
 Feature flag requirements:
 [YES/NO/UNKNOWN]
@@ -62,10 +62,12 @@ Read from the active project configuration; do not assume a default.
 Project architecture:
 [EXISTING PROJECT STYLE / PROFILE]
 Use feature-based MVVM only when the project profile and current boundary select it.
-Small team/context:
-[TEAM AND PROJECT CONTEXT]
-Backend/API exists or will exist.
-Offline/cache/database may be needed depending on feature.
+Team and project constraints:
+[USE ONLY PROVIDED OR VERIFIED CONTEXT; OTHERWISE MARK UNKNOWN]
+Backend/API availability:
+[VERIFIED READY / APPROVED FUTURE CONTRACT / MOCK ONLY / UNKNOWN]
+Persistence, cache, or offline requirements:
+[ONLY EXPLICIT PRODUCT REQUIREMENTS OR VERIFIED EXISTING CONTRACTS]
 Avoid overengineering.
 
 Existing project conventions:
@@ -101,9 +103,11 @@ Do not jump directly into code.
 
 Work in the following order:
 
-1. Clarify only if absolutely blocking.
-- Ask at most 5 critical questions.
-- If information is missing but not blocking, make reasonable assumptions and list them clearly.
+1. Resolve missing decisions.
+- Ask only the smallest set of questions needed when an unresolved fact can materially change
+  product behavior, ownership, persistence, privacy, compatibility, or approved scope.
+- State assumptions only for reversible implementation details that preserve confirmed behavior.
+  Never assume product behavior, analytics, team size, backend availability, or authorization.
 
 2. Product analysis.
 Explain:
@@ -131,7 +135,7 @@ For each state, explain:
 - what actions are available;
 - whether retry is possible;
 - whether old content should be preserved;
-- which analytics event should be logged.
+- analytics only when the product explicitly requires an event; otherwise state that none is specified.
 
 4. Architecture options.
 When the architecture choice is material, compare up to 3 options:
@@ -149,8 +153,8 @@ For each option, include:
 - migration path;
 - what is deferred.
 
-Then choose the recommended option for a 2–3 person iOS team.
-Prefer balanced production unless the feature is truly tiny.
+Then recommend the simplest option that satisfies the confirmed requirements and verified project
+constraints. Do not infer a team size or prefer a more elaborate option without evidence.
 
 5. Architecture design.
 Produce:

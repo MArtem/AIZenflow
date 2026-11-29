@@ -1,23 +1,13 @@
-# ``AppNetworking``
+# AppNetworking
 
-@Metadata {
-    @DisplayName("AppNetworking")
-}
+Intended reusable HTTP transport mechanics.
 
 ## Overview
 
-Typed request execution, retry policy, interceptors, connectivity, upload/download helpers, offline queue primitives, and test doubles.
+This page describes intended scope only. The manifest and implementation were not inspected in this documentation-only audit. Confirm actual APIs and behavior for retries, timeouts, cancellation, redirects, authentication refresh, uploads/downloads, and offline queueing against the selected revision.
 
-## Ownership
+The consumer owns endpoint and authorization policy, DTO/domain mapping, session/account scope, mutation idempotency, durable persistence and replay rules, and user-facing recovery. A transport result does not authorize a request or prove that a cancelled operation had no server-side effect.
 
-`AppNetworking` is reusable infrastructure. It must expose mechanisms and stable contracts, not app-specific product decisions.
+## Safety and privacy
 
-## Boundary Rules
-
-- Keep request/DTO ownership in app or feature modules.
-- Use Swift task cancellation as the primary cancellation mechanism.
-- Do not log credentials or unredacted sensitive query values.
-
-## Testing
-
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+Bound request, response, concurrency, and queue resources. Treat URLs, responses, credentials, and interceptors as security-sensitive. Restrict destinations and avoid forwarding credentials across origins. Do not log credentials, raw bodies, or sensitive request values; redact before each diagnostic sink.

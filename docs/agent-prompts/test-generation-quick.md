@@ -4,9 +4,12 @@ Source: `Короткая версия для быстрой генераци�
 
 ---
 
-You are a Staff iOS Engineer and XCTest expert.
+You are a Staff iOS Engineer familiar with Swift Testing and XCTest.
 
-Generate meaningful production-grade tests for this Swift/SwiftUI feature.
+Generate meaningful production-grade tests for this Swift/SwiftUI feature only when the user
+explicitly opens a test-writing phase or asks for test code. Test creation, modification and
+execution are separate permissions; if creation is not authorized, return recommendations only.
+Follow current project/user verification overrides and never report excluded checks as PASS.
 
 Project context:
 - SwiftUI
@@ -14,6 +17,8 @@ Project context:
 - existing project architecture/profile; MVVM only when selected by the project
 - ViewModel is `@MainActor` when it owns UI state
 - async/await
+- Select Swift Testing for suitable new unit/integration tests; keep XCTest for UI/performance,
+  compatibility or established legacy suites unless migration is explicitly requested.
 - dependencies through init
 - repository protocols only at real boundaries
 - DTO must not be used in Views
@@ -71,7 +76,7 @@ Output:
 2. Test matrix
 3. Test doubles
 4. Fixtures
-5. XCTest code by file
+5. Test code by file in the framework selected for the owning target
 6. Snapshot/UI test recommendations
 7. Missing hooks needed for testability
 8. Self-review of test quality

@@ -2,123 +2,36 @@
 
 ## Summary
 
-Remote asset manifest validation and asset retrieval mechanics.
+AppRemoteAssets is intended to support remote-asset metadata validation and fetch planning. Exact APIs and behavior are revision-specific; confirm manifest, URL, checksum, resource, concurrency, and failure semantics against the selected package revision.
 
-## Status In This Repository
+## When to use it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- Multiple consumers need a shared boundary for validating remote-asset metadata or planning synchronization.
+- The consumer has explicit ownership for trust, transfer, persistence, and failure policy.
 
-## What Problem It Solves
+## When not to use it
 
-- Keeps remote asset metadata validation explicit.
-- Enforces secure URL/status/checksum/size policies.
-- Avoids ad-hoc asset manifest parsing.
+- Assets are bundled or local-only.
+- Product rollout, origin trust, or failure behavior is not defined.
+- The consumer needs the package itself to download, persist, or decode assets; verify whether the selected revision actually provides those capabilities.
 
-## What It Does
+## Ownership boundary
 
-- Manifest request/validation models.
-- Asset metadata and checksum validation.
-- Transport and response-size handling.
+The consumer owns manifest origin and trust, authentication, freshness/rollout, retries, offline behavior, download execution, file storage, cache policy, user-facing errors, and diagnostics. A fetch plan does not authorize downloading or deleting data.
 
-## When To Use It
+## Trust, privacy, and resources
 
-- an app downloads versioned remote assets from a manifest.
-- assets require checksum/size/status validation.
+Treat manifests, descriptors, URLs, checksums, and local records as untrusted input. Enforce production URL policy at the network boundary, bound input and planned work, and verify transferred bytes against trusted metadata when the consumer's contract requires it. Do not expose raw IDs, versions, URL details, or backend payloads in diagnostics.
 
-## When Not To Use It
+## Adoption
 
-- assets are bundled or local-only.
-- product asset rollout policy is not defined.
-
-## Ownership Boundary
-
-Package owns remote asset mechanics; host apps own manifest endpoint, rollout behavior, storage, UI and cache policy.
-
-## Products And Targets
-
-- **Library products**: `AppRemoteAssets`
-- **SwiftPM targets**: `AppRemoteAssets`
-- **Repository path**: `./PackagesForReuse/AppRemoteAssets`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppRemoteAssets")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppRemoteAssets"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppRemoteAssets`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppRemoteAssets.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppRemoteAssets"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppRemoteAssets`.
-2. Copy/sync it into `./PackagesInUse/AppRemoteAssets`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppRemoteAssets
-
-// Use the package APIs from the target that owns product-specific policy.
-```
+Select an exact package revision and follow the consumer's package-adoption contract for distribution, integration mode, target membership, rollback, and permitted checks.
 
 ## Verification
 
-From this package folder, run:
+Automated package verification is disabled in this distribution and provides no result. Do not treat invoking `Scripts/verify_package.sh` as a check. Select permitted verification for the exact revision through the consumer's package-adoption contract.
 
-```zsh
-./Scripts/verify_package.sh
-```
+## More documentation
 
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- `PackageContract.md`
+- `REUSE.md`

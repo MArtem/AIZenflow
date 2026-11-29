@@ -1,10 +1,10 @@
 # AppCache Package Contract
 
-## Single-folder standalone status
+## Intended standalone boundary
 
-This folder is a complete Swift Package. It can be copied by itself into another repository and opened/tested as a Swift Package without copying sibling packages from this repository.
+This package is intended to be distributed as a self-contained folder. Confirm the manifest, public products, dependencies, source layout, and tests in the exact selected revision before adopting it; these documents do not establish that a snapshot builds or behaves as described.
 
-Required contents:
+Expected structure to verify:
 
 ```text
 AppCache/
@@ -17,30 +17,24 @@ AppCache/
 
 ## Responsibility
 
-Standalone Foundation cache package. It owns memory/file cache mechanisms, record metadata, expiration, and cleanup without app-specific storage policies.
+The intended responsibility is to provide reusable memory/file cache mechanisms and record metadata, expiration, and cleanup without owning product-specific data policies.
+
+## File cleanup boundary
+
+Use a dedicated cache directory; any consumer-supplied directory must be dedicated to cache entries. Verify the selected revision's cleanup behavior. It must touch only cache-owned entries, avoid symbolic-link traversal, and leave unrelated files and directories intact. Do not assume recursive semantics or claim specific cleanup API behavior without confirming that revision.
+
+## Capacity limits
+
+Do not assume entry-count, per-entry byte, or total disk capacity limits. Consumers should bound inputs and own quota/eviction policy unless the exact selected revision explicitly documents and establishes those limits.
 
 ## Dependency rule
 
-This package must not contain sibling path dependencies such as `.package(path: "../AppNetworking")`. Source and test files must not import modules owned by sibling root packages.
+Intended dependency boundary: avoid sibling package dependencies and imports unless the selected distribution explicitly supports them. Verify dependency claims against the exact package revision; do not infer a standalone guarantee from this document.
 
 ## Composition rule
 
-If this package needs to be composed with another root package, that composition must live in a host app target or in an optional integration helper package/file under `Packages/IntegrationHelpers`.
+When composition with another package is needed, place it in a consumer-owned composition layer or an optional integration helper selected under the consumer's package-adoption contract.
 
-## Verification
+## Verification status
 
-From this folder, run:
-
-```bash
-swift test
-```
-
-From the repository package workspace, run:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_foundation_only_packages.sh
-# On macOS/Xcode:
-./Packages/verify_apple_packages_macos.sh
-./Packages/verify_strict_concurrency_macos.sh
-```
+`Scripts/verify_package.sh` is intentionally disabled in this distribution and provides no package-verification result. Do not treat invoking it as a check. Any future verifier must establish exclusive ownership and containment of temporary state before cleanup, and must be reviewed before it is enabled.

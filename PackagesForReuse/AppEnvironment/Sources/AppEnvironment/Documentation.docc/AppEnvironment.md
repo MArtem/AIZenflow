@@ -1,38 +1,37 @@
 # ``AppEnvironment``
 
-Create a privacy-aware runtime environment snapshot without coupling infrastructure code to a specific app.
+`AppEnvironment` is intended to provide privacy-conscious snapshots of generic build, runtime, and locale context. This page describes the intended contract; the current manifest and implementation were not inspected in this documentation-only audit. Confirm exports, availability, and behavior against the selected package revision before relying on this page.
 
 ## Overview
 
-`AppEnvironment` provides a small set of app-independent primitives:
+The intended reusable surface includes:
 
-- ``EnvironmentKind`` for development/staging/production/custom classification;
+- ``EnvironmentKind`` for development, staging, production, or custom classification;
 - ``AppBuildInfo`` for selected allowlisted build metadata;
-- ``AppRuntimeFlags`` for simulator, tests, UI tests and previews;
-- ``AppLocaleContext`` for locale, time zone and calendar identifiers;
-- ``AppEnvironmentSnapshot`` as the composed result.
+- ``AppRuntimeFlags`` for generic simulator, test, UI-test, and preview context;
+- ``AppLocaleContext`` for locale, time-zone, and calendar identifiers;
+- ``AppEnvironmentSnapshot`` as the composed value.
 
-The package intentionally does not select API base URLs, feature flags or product-specific behavior. Use app composition or optional integration helpers for that.
+The package contract does not assign API base URLs, feature flags, or product-specific behavior to this package. Keep those decisions in consumer composition or a separately governed integration layer.
 
-## Standalone contract
+## Standalone Intent
 
-The package is designed to be copied as one folder and tested independently.
+The package is designed for one-folder reuse. Confirm the selected revision's manifest and dependencies before adopting it; this documentation does not verify standalone packaging.
 
-```bash
-cd AppEnvironment
-./Scripts/verify_package.sh
-```
+## Privacy Boundary
 
-## Privacy
+The intended contract limits snapshots and diagnostics to allowlisted values. Do not expose or store complete process environment variables, process arguments, bundle information dictionaries, credentials, tokens, cookies, backend secrets, or raw diagnostic dumps. Verify the selected revision enforces these limits before relying on them.
 
-The default provider reads only allowlisted values. It does not expose full environment variables, command line arguments or bundle dictionaries.
+## Synchronous Launch Usage
 
-## Synchronous launch usage
-
-App entry points that cannot `await` during initialization can resolve runtime flags synchronously:
+The intended API includes a synchronous route for generic runtime flags when an app entry point cannot `await` during initialization. The example is illustrative; confirm exact names and availability against the selected package revision.
 
 ```swift
 let flags = ProcessRuntimeFlagsProvider.makeRuntimeFlags()
 ```
 
-Use this only for generic runtime flags. Product-specific launch switches remain app-owned.
+Use generic runtime flags only; product-specific launch switches remain consumer-owned.
+
+## Verification Status
+
+Static review on 2026-11-27 found `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` disabled before checks. This revision is `UNAVAILABLE`, was not executed, and provides no package-verification result. Do not run it. A future verifier run requires a reviewed available revision and explicit authorization in the active task.

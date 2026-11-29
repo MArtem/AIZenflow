@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Guard an explicit Swift 6 project contract against stale Swift 5 gate expectations.
 
-This is a narrow source-contract check, not a compiler replacement.  It accepts one explicit
-project-contract JSON and one explicit Python gate source.  When the contract declares Swift 6,
-only structural AST pairs/comparisons that name ``SWIFT_VERSION`` and require ``5.0`` are findings.
-The checker does not infer project identity from filenames and never edits or executes the gate.
+This is a narrow source-contract check, not a compiler replacement. It accepts one explicit
+project-contract JSON and one explicit Python gate source. For Swift 6 contracts it detects literal
+``SWIFT_VERSION``/``5.0`` pairs, lookup defaults, and direct comparisons. Dynamic expectations
+remain outside its scope. The checker does not infer project identity from filenames and never
+edits or executes the gate.
 """
 
 from __future__ import annotations
@@ -55,7 +56,8 @@ def read_inside_root(path_value: str, maximum_bytes: int, label: str) -> tuple[P
     if path.is_symlink() or not path.is_file():
         raise GuardError(f"{label} must be a regular non-symlink file")
     try:
-        data = path.read_bytes()
+        with path.open("rb") as stream:
+            data = stream.read(maximum_bytes + 1)
     except OSError as error:
         raise GuardError(f"{label} is unreadable: {error}") from error
     if len(data) > maximum_bytes:
@@ -71,7 +73,9 @@ def load_contract(path_value: str) -> tuple[Path, dict[str, Any]]:
         raise GuardError(f"project contract is malformed: {error}") from error
     if not isinstance(value, dict) or set(value) != {"schemaVersion", "project", "swiftLanguageMode", "targets"}:
         raise GuardError("project contract has an unsupported property set")
-    if value.get("schemaVersion") != 1 or value.get("swiftLanguageMode") != "6":
+    if type(value.get("schemaVersion")) is not int or value.get("schemaVersion") != 1:
+        raise GuardError("project contract must declare integer schemaVersion 1")
+    if value.get("swiftLanguageMode") != "6":
         raise GuardError("project contract must declare schemaVersion 1 and swiftLanguageMode 6")
     project = value.get("project")
     targets = value.get("targets")
@@ -121,13 +125,49 @@ def is_swift_version_five_mapping(node: ast.AST) -> bool:
 
 
 def is_swift_version_lookup(node: ast.AST) -> bool:
-    return (
+    if not (
         isinstance(node, ast.Call)
         and isinstance(node.func, ast.Attribute)
         and node.func.attr == "get"
-        and len(node.args) == 1
-        and string_constant(node.args[0]) == "SWIFT_VERSION"
+    ):
+        return False
+    key = node.args[0] if node.args else next(
+        (keyword.value for keyword in node.keywords if keyword.arg == "key"),
+        None,
     )
+    return string_constant(key) == "SWIFT_VERSION"
+
+
+def is_swift_version_access(node: ast.AST) -> bool:
+    return is_swift_version_lookup(node) or (
+        isinstance(node, ast.Subscript)
+        and string_constant(node.slice) == "SWIFT_VERSION"
+    )
+
+
+def has_stale_lookup_default(node: ast.AST) -> bool:
+    if not is_swift_version_lookup(node):
+        return False
+    if isinstance(node, ast.Call):
+        if len(node.args) > 1 and string_constant(node.args[1]) == "5.0":
+            return True
+        return any(
+            keyword.arg == "default" and string_constant(keyword.value) == "5.0"
+            for keyword in node.keywords
+        )
+    return False
+
+
+def has_stale_swift_version_comparison(node: ast.AST) -> bool:
+    if not isinstance(node, ast.Compare):
+        return False
+    left_nodes = [node.left, *node.comparators[:-1]]
+    for left, right in zip(left_nodes, node.comparators):
+        if is_swift_version_access(left) and string_constant(right) == "5.0":
+            return True
+        if string_constant(left) == "5.0" and is_swift_version_access(right):
+            return True
+    return False
 
 
 def gate_findings(path: Path, data: bytes, contract: dict[str, Any]) -> list[dict[str, Any]]:
@@ -142,17 +182,12 @@ def gate_findings(path: Path, data: bytes, contract: dict[str, Any]) -> list[dic
         for target in targets
     ]
     for node in ast.walk(tree):
-        stale = is_swift_version_five_pair(node) or is_swift_version_five_mapping(node)
-        if isinstance(node, ast.Compare):
-            stale = (
-                is_swift_version_lookup(node.left)
-                and any(string_constant(comparator) == "5.0" for comparator in node.comparators)
-            )
-            stale = stale or any(
-                string_constant(node.left) == "5.0"
-                and is_swift_version_lookup(comparator)
-                for comparator in node.comparators
-            )
+        stale = (
+            is_swift_version_five_pair(node)
+            or is_swift_version_five_mapping(node)
+            or has_stale_lookup_default(node)
+            or has_stale_swift_version_comparison(node)
+        )
         if not stale:
             continue
         findings.append({

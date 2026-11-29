@@ -1,13 +1,13 @@
 ---
 name: ios-accessibility
-description: Use this skill for iOS accessibility reviews or implementation involving VoiceOver, Dynamic Type, focus order, contrast, tap targets, Reduce Motion, forms, accessible labels, localization length, or assistive technology behavior. Trigger whenever accessibility, VoiceOver, Dynamic Type, contrast, or inclusive UX is mentioned.
+description: Use this skill for iOS tasks that review or implement accessibility behavior involving VoiceOver, Dynamic Type, focus order, contrast, tap targets, Reduce Motion, forms, accessible labels, localization length, or assistive technology. Trigger for accessibility review or implementation, or when the user directly requests guidance on one of these concerns. Ignore incidental mentions.
 ---
 
 # iOS Accessibility
 
 ## Workflow
 1. Identify user-facing flows and interactive controls.
-2. Check VoiceOver labels/traits/hints and focus order.
+2. Review labels, traits, hints, grouping, and logical focus order from source or permitted evidence; do not plan, request, or perform actual VoiceOver checks under the active user override.
 3. Check Dynamic Type, contrast, tap targets, Reduce Motion, and localized text length.
 4. Report user impact, not just code style.
 

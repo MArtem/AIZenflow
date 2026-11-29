@@ -2,34 +2,22 @@
 
 ## Purpose
 
-`AppErrors` is a single-folder standalone package. Copy the whole folder when moving this capability into another project.
+`AppErrors` is intended to provide generic error categories, descriptors, and presentation boundaries. This guide describes intended use; exact products, symbols, and behavior must be checked against the selected package revision.
 
-## Use this package for
+## Adoption
 
-- generic app/API error taxonomy and safe mapping hints.
+1. Confirm a concrete consumer need and use the consumer's current package-adoption contract to choose integration mode and target membership.
+2. Confirm the intended product and exported API in the selected revision; this guide does not inspect the manifest or source.
+3. Keep backend-specific parsing in a separately governed adapter or consumer layer. Keep final localization, support escalation, telemetry, and feature-specific recovery in the consumer.
+4. Convert raw transport and system errors to approved descriptors before presentation. Do not expose raw descriptions or sensitive response details through UI, logs, crash metadata, analytics, or support payloads by default.
+5. Write or run package tests only when the active task explicitly authorizes test work.
 
-## Keep in the host app
+## Current Verification Status
 
-- feature-specific copy, final localization, and support escalation policy.
+Static review on 2026-11-28 found `Scripts/verify_package.sh` at SHA-256 `2c393fb9b8423c353f602923636e9e38b847272b79eeca1f675b0dc443d25f9a` disabled before checks. This revision is `UNAVAILABLE`, was not executed, and provides no verification result. Do not invoke it. A future verification requires a reviewed available verifier revision and explicit authorization in the active task.
 
-## Integration rule
+## Documentation
 
-1. Import `AppErrors` directly where the reusable API is needed.
-2. Do not add app-local wrappers around package APIs unless there is a concrete lifecycle, test, or target-composition seam.
-3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
-4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
-
-## Verification
-
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+- `PackageContract.md` is the intended ownership and dependency boundary.
+- `README.md` summarizes adoption and safety guidance.
+- Source-owned DocC documents the selected public products after their API is checked against the selected revision.

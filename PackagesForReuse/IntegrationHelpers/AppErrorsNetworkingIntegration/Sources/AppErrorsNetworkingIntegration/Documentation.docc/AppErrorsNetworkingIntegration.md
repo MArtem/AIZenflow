@@ -2,18 +2,18 @@
 
 Optional cross-package integration helper.
 
-## Purpose
+## Intended purpose
 
-Maps networking errors and rich HTTP failures into app-facing error descriptors without raw error leakage.
+This helper is intended to map selected network error categories into AppErrors abstractions. Exact products, targets, dependencies, APIs, and resulting descriptors depend on the selected source revisions. This page states requirements; it does not establish that any value is safe to display or diagnose.
 
-## Root package isolation
+## Compatibility and error semantics
 
-This helper exists outside root packages so root infrastructure packages stay copyable as single folders.
+Confirm compatible AppErrors and AppNetworking revisions and target composition before adoption. Both root packages must remain usable without this optional helper. Preserve distinct failure categories when behavior differs, and preserve cancellation rather than converting it into an ordinary failure. Mapping must not retry, swallow, or replace the original outcome or change session policy.
 
-## Required packages
+## Data and ownership
 
-AppErrors + AppNetworking
+Expose only documented, bounded, non-sensitive categories or metadata. Exclude raw backend messages, response bodies, headers, request URLs and query/fragment, tokens, user content, and raw error descriptions by default. Unknown or malformed server errors need a safe fallback. The consumer owns backend-specific interpretation, localized user copy, support guidance, retry decisions, and logging or telemetry policy. This helper does not authorize telemetry collection.
 
-## Privacy
+## Verification
 
-The helper intentionally emits sanitized values only. Do not add raw request/response bodies, headers, notification copy, or raw error descriptions to telemetry output.
+Inspect exact dependency revisions and all consumers of resulting descriptors. Where authorized, verify category distinctions, safe unknown-error fallback, cancellation preservation, and absence of raw content. A disabled verifier is unavailable, not a pass.

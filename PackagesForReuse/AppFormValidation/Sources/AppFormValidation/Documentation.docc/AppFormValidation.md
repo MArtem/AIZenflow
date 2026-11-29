@@ -1,34 +1,32 @@
-# AppFormValidation
+# ``AppFormValidation``
 
-Standalone form validation primitives for Swift applications.
+`AppFormValidation` is intended to provide reusable form validation and state primitives. This page describes the package contract; the current manifest and implementation were not inspected in this documentation-only audit. Confirm exact exports, platform support, and behavior against the selected revision before relying on this page.
 
-## Overview
+## Intended Overview
 
-`AppFormValidation` provides app-independent building blocks for validating forms without coupling validation to UI, networking, persistence, analytics, or product-specific models.
+The intended surface includes:
 
-The package includes:
+- form, field, rule, and validation-code identifiers;
+- privacy-conscious field values and diagnostics;
+- touched/dirty state and form snapshots;
+- deterministic local validation rules and async consumer-owned rule boundaries;
+- snapshot-store and form-controller mechanisms;
+- an in-memory store as the intended root-package storage option.
 
-- safe form, field, rule, and code identifiers;
-- privacy-safe field values and diagnostics;
-- touched and dirty field state;
-- built-in required, length, and equality rules;
-- an async validation rule protocol for host-owned checks;
-- a validator actor;
-- an explicit snapshot store boundary;
-- an in-memory standalone store for tests and simple use cases.
+## State And Concurrency Contract
 
-## Standalone contract
+The contract requires the form controller to serialize load/update/save and load/validate operations across suspending store calls. Snapshot revisions must increase monotonically and fail with an explicit overflow error rather than wrapping. A missing snapshot must remain distinct from a missing field inside an existing snapshot.
 
-This root package has no sibling package imports and no remote package dependencies. Host apps can compose it with storage, logging, networking, or analytics packages outside this package.
+Async validation results must stay tied to the input snapshot or revision they evaluated. A completion for older input must not replace validation state for a newer form revision. Verify the selected package revision implements these guarantees before relying on them.
 
-## Privacy baseline
+## Privacy Boundary
 
-Descriptions and debug descriptions do not reveal raw field values. Identifiers are redacted in diagnostics by type and length.
+Field values and raw identifiers must not appear in descriptions, debug descriptions, or logs. Validation output should use stable machine-readable codes and issues; consumers own localized messages, field labels, accessibility phrasing, support text, and privacy policy. Do not send raw form input to analytics, crash metadata, or support payloads by default.
 
-## State and concurrency
+## Consumer-Owned Policy
 
-`FormStateController` serializes form operations across suspending store calls. This keeps concurrent field updates from overwriting each other with the same source revision when a durable store or test store suspends during `load` or `save`.
+The consuming project owns business-specific validation limits, backend checks, durable persistence, user-facing error presentation, and recovery behavior.
 
-## Host-owned policy
+## Verification Status
 
-The package returns validation issue codes and severities. Host apps own localized display strings, accessibility phrasing, field labels, analytics decisions, and product-specific limits.
+Static review on 2026-11-28 found `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` disabled before checks. This revision is `UNAVAILABLE`, was not executed, and provides no package-verification result. Do not run it. Future verification requires a reviewed available revision and explicit authorization in the active task.

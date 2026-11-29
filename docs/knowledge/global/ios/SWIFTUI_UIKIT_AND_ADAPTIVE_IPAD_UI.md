@@ -80,8 +80,8 @@ windows. Version restoration and retire old route forms only under a defined com
 and evidence. Associated-domain fallback belongs to the server/app contract. These review concerns
 do not mandate a coordinator, API replacement or new routing layer.
 
-## iPhone And iPad Core
-Production UI must account for:
+## Adaptive UI For Supported Platforms
+For each supported platform and workflow, account for applicable concerns below; this list does not itself add platform or multitasking support:
 
 - compact and regular widths without assuming a fixed device model;
 - portrait, landscape, Split View, Stage Manager, and freely resized windows where supported;
@@ -91,7 +91,7 @@ Production UI must account for:
 - popover versus sheet behavior, source anchoring, and dismissal;
 - safe areas, keyboard avoidance, Dynamic Type, localization expansion, and right-to-left layout.
 
-Do not implement iPad as a scaled-up phone screen when the workflow benefits from simultaneous context, selection persistence, or keyboard-driven actions.
+When iPad is supported, do not treat it as a scaled-up phone screen when the workflow benefits from simultaneous context, selection persistence, or keyboard-driven actions.
 
 For actually supported Apple-platform consumers, shared code preserves the platform's meaningful
 size/resizing, input, windowing and depth/space interactions instead of forcing a lowest-common-denominator

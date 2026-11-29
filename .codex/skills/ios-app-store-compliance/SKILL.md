@@ -26,8 +26,8 @@ Resolve `DOC:` identifiers through the active task router in canonical
 ## Guardrails
 - Do not guess legal, export, age, health, finance, or regional obligations.
 - Do not add declarations merely to silence validation.
-- Do not infer SDK behavior from marketing text; inspect manifests, network/data behavior, and current vendor docs.
+- Do not infer SDK behavior from marketing text; inspect manifests, supplied or specifically authorized network/data-flow evidence, and current vendor docs. Unknown endpoints or purposes remain unverified; this skill does not authorize network access.
 - Never claim App Store acceptance before review.
 
 ## Output
-Report current sources checked, declarations and runtime reconciliation, blockers, responsible external decisions, evidence, and remaining submission risk.
+Report current source dates, declaration/data-flow findings from supplied or currently authorized evidence, blockers and unknowns, responsible external decisions, and remaining submission risk. Distinguish verified from unverified claims; this skill grants no permission for tests, network access, signing, archive, purchase, upload, or submission actions and never establishes App Store acceptance.

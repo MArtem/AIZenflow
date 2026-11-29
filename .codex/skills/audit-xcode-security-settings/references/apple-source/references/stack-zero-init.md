@@ -1,16 +1,19 @@
 # Stack Zero Initialization
 
-Stack zero initialization automatically zeroes out stack variables when they are created, preventing information leaks from uninitialized memory.
+Stack zero initialization is an Xcode compiler setting that initializes automatic variables to zero. This can reduce exposure of prior stack contents on paths that read a variable before assigning it; those reads remain invalid, and the setting is not a general memory-safety fix.
 
 ## What It Does
 
-The compiler initializes all automatic (stack) variables in your code with zeroes. Without this, stack memory retains whatever values were left by previous function calls, which can leak sensitive data if a variable is used before explicit initialization.
+When enabled, the compiler initializes automatic variables in the target with zeroes. Without initialization, an automatic variable may hold indeterminate data from reused storage; reading it before assigning it is invalid and can expose prior stack contents.
 
 ## What Vulnerabilities It Mitigates
 
-- **Information disclosure via uninitialized stack variables** — reading sensitive data left on the stack from a previous function call
-- **Use-of-uninitialized-value bugs** — using a variable before assigning it a value, leading to undefined behavior
-- **Stack-based exploitation** — leveraging predictable uninitialized values to influence control flow
+- **Exposure of reused stack contents through uninitialized reads** — zero initialization can replace stale values with zero for automatic variables initialized by the compiler.
+- **Invalid reads before assignment** — the observed value may change to zero, but the program logic error remains; this setting does not detect or fix it.
+
+## What It Does Not Cover
+
+This setting is not a general stack-exploit mitigation. It does not by itself prevent stack buffer overflows, out-of-bounds accesses, or other memory-safety errors.
 
 ## How to Enable
 
@@ -20,7 +23,7 @@ This is enabled by default when you add the Enhanced Security capability.
 
 ## Code Changes Required
 
-None. This is a transparent compiler behavior change.
+No source annotations or API changes are required to enable the build setting. However, invalid reads may now observe zero instead of prior stack contents, so review code that relied on uninitialized values.
 
 ## How to Disable
 
@@ -28,20 +31,13 @@ None. This is a transparent compiler behavior change.
 
 ## Platform Availability
 
-- iOS, iPadOS, macOS, visionOS
-- Available on all supported hardware
+- Apple lists Enhanced Security compiler settings for apps and extensions built for iOS, iPadOS, macOS, watchOS, and visionOS, plus DriverKit extensions in iPadOS and macOS. Confirm `CLANG_ENABLE_STACK_ZERO_INIT` is available in the selected Xcode/SDK. This compiler setting does not require MTE-capable hardware. See [Apple’s Enhanced Security guide](https://developer.apple.com/documentation/xcode/enabling-enhanced-security-for-your-app) and [Build Settings Reference](https://developer.apple.com/documentation/xcode/build-settings-reference).
 
-## Performance and Stability Impact
+## Performance and Behavior Impact
 
-- **Performance:** Minimal. The compiler inserts zero-initialization instructions for stack variables. In most code paths this is negligible.
-- **Stability:** This change can only improve stability. If your code relied on reading uninitialized stack values (a bug), the behavior changes — variables will now consistently be zero instead of containing garbage.
+- **Performance:** The compiler inserts zero-initialization instructions for automatic variables. Measure the impact for the target and workload before broad adoption; do not treat this summary as a performance guarantee.
+- **Behavior:** Reads that occur before a variable is explicitly initialized may now observe zero instead of prior stack contents. This changes behavior in already-invalid code paths; it does not repair the underlying initialization bug or guarantee that no crash or regression can occur.
 
-## Why This Feature Is Low-Risk
+## Adoption Considerations
 
-Stack zero initialization is one of the safest Enhanced Security features to adopt:
-- No source code changes required
-- No new crash scenarios (zeroing memory cannot cause crashes)
-- Minimal performance impact
-- Catches a real class of security bugs
-
-This should be one of the first features you enable.
+Stack zero initialization can reduce exposure of values left in reused stack memory, but it is not a substitute for initializing variables correctly. Review platform/toolchain support and use only the validation lanes authorized for the project. Do not describe an unrun or excluded check as evidence of stability.

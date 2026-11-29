@@ -1,5 +1,7 @@
 # InfrastructureSDK Iteration 14 — AppDownloads
 
+> Historical iteration report retained for provenance. The implementation and verification statements below record report-time claims; they are not current evidence for a selected package revision and do not authorize running a verifier, build, or tests. Use the current package contract and a separately authorized, revision-specific verification record for present decisions.
+
 ## Built package
 
 `AppDownloads` is a single-folder standalone Swift package for app-independent download primitives.

@@ -2,25 +2,25 @@
 
 ## Purpose
 
-`AppDeviceInfo` provides product-independent device/runtime snapshot primitives for Apple-platform and portable Swift code.
+`AppDeviceInfo` is intended to provide product-independent device/runtime snapshot primitives for Apple-platform and portable Swift consumers. Exact platform and API availability depends on a reviewed package revision.
 
 It is a mechanism package. It is not an analytics package, a crash reporter, a logging package or an app-specific diagnostics exporter.
 
-## Standalone rules
+## Standalone design requirements
 
-This package must remain 100% single-folder standalone:
+This package is designed for single-folder standalone use. The current revision's package manifest and implementation are outside this documentation-only audit, so this is not a verified portability claim:
 
 - no `.package(path: "../...")` dependencies;
 - no remote package dependencies;
 - no imports of sibling SDK packages;
 - all sources, tests, scripts and DocC live inside this folder;
 - DocC is source-owned under `Sources/AppDeviceInfo/Documentation.docc/`;
-- verification must use a worktree-local scratch path outside this package folder;
+- any future authorized verifier must use an owned worktree-local scratch path outside this package folder;
 - verification must not leave `.build`, `.swiftpm`, `Package.resolved` or archive artifacts inside this folder.
 
-## Public API ownership
+## Intended public API ownership
 
-The package owns:
+The following symbols define the intended package contract. The current revision's exported API has not been checked because implementation sources are outside scope:
 
 - `DevicePlatform`;
 - `DeviceExecutionEnvironment`;
@@ -52,9 +52,11 @@ The package must not expose:
 
 ## Concurrency
 
-All public value types must be `Sendable`.
+Public value types are required to be `Sendable`. Provider protocols are intended to be async-compatible and `Sendable`; implementations must not bypass compiler-checked Sendable guarantees. Current compiler conformance was not verified in this documentation audit.
 
-Provider protocols are async-compatible and `Sendable`. Implementations must not bypass compiler-checked Sendable guarantees.
+## Current verification status
+
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `0dca6a5f845736cb5044a31c7f9ba841eeff6cccfe4aa8a8965feb16f0ba07af` shows that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package verification was performed. Its unreachable scratch cleanup and test/build tail were removed. Reassess only after a new script revision has been reviewed. Any future verification requires current status evidence, an authorized task, disposable inputs, an owned output location, and a safe cleanup boundary.
 
 ## Multi-target policy
 

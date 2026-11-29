@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/TRANSFER_CHECKLIST.md,tracked,text-utf8,.md,5252,9d78c64c038f78e9fee13ee0b96a968cbd4bd3a561b4b009e531bf1baee0d4fa,127,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

@@ -1,69 +1,36 @@
 # AppLifecycle Package Contract
 
-## Purpose
+This document states the intended reusable lifecycle contract. The package manifest and implementation were not inspected in this documentation-only audit, so package structure, exported symbols, platform availability, concurrency guarantees, privacy behavior, and runtime semantics are unverified for a selected revision.
 
-`AppLifecycle` provides product-independent app lifecycle primitives for Swift applications.
+## Intended package role
 
-It is a mechanism package. It is not a routing package, a session package, a logging package, a diagnostics exporter, a background-task package or an analytics package.
+AppLifecycle is intended to model application lifecycle observations as reusable phases, events, snapshots, and optional state/attribute contracts. It is a mechanism boundary; it does not own product navigation, session policy, analytics, logging, diagnostics export, or background-task scheduling.
 
-## Standalone rules
+## Lifecycle scope and ordering
 
-This package must remain 100% single-folder standalone:
+- Define whether each observation represents process-wide application state or a specific scene/window. Do not merge those scopes implicitly.
+- Keep platform callback observation and scene wiring with the consumer; verify any package manager or event stream against the selected revision.
+- Treat lifecycle callbacks as observations. They do not guarantee that the process will receive time to perform refresh, sync, cleanup, or other background work. Use the platform's separately governed background-execution mechanisms when work needs scheduling.
+- Make event ordering, state transition, and any clock/sequence semantics explicit. An older or duplicated observation must not silently regress newer state.
 
-- no `.package(path: "../...")` dependencies;
-- no remote package dependencies;
-- no imports of sibling SDK packages;
-- all sources, tests, scripts and DocC live inside this folder;
-- DocC is source-owned under `Sources/AppLifecycle/Documentation.docc/`;
-- verification must use a worktree-local scratch path outside this package folder;
-- verification must not leave `.build`, `.swiftpm`, `Package.resolved` or archive artifacts inside this folder.
+## Consumer ownership
 
-## Public API ownership
+The consuming app owns platform callback wiring, lifecycle scope selection, refresh and cleanup policy, background scheduling, session restoration, persistence and retention, authorization, navigation, user-visible recovery, and telemetry. Keep cross-package integrations in consumer composition unless a separately governed integration package has a concrete need.
 
-The package owns:
+## Intended privacy and concurrency requirements
 
-- `AppLifecyclePhase`;
-- `AppLifecycleEventKind`;
-- lifecycle event and snapshot models;
-- lifecycle attribute privacy/redaction primitives;
-- launch classification;
-- lifecycle persisted state contracts;
-- in-memory state store;
-- lifecycle clock abstractions;
-- default lifecycle manager.
+- Minimize lifecycle attributes and use an explicit allowlist.
+- Do not expose user identifiers, session/authentication tokens, cookies, backend secrets, environment dumps, raw filesystem paths, or private navigation payloads in attributes, descriptions, logs, or exports.
+- Redact sensitive attribute keys before storing or publishing events; do not rely on an object's default description for privacy.
+- Verify actor isolation, Sendable declarations, stream subscriber ownership, cancellation, and termination behavior against the exact source and active Swift toolchain. This document does not establish those implementation facts.
+- Keep persistence of user-specific lifecycle state with an explicit owner, retention policy, and recovery contract.
 
-## Privacy and security
+## Adoption
 
-The package must not expose:
+Select an exact package revision and inspect its manifest, dependencies, exports, platform availability, and state/stream semantics. Follow the consuming project's adoption and rollback contract. This document does not prescribe SwiftPM, a repository path, target names, or project-file edits.
 
-- user identifiers;
-- auth/session tokens;
-- cookies;
-- backend secrets;
-- process environment dumps;
-- raw file-system paths;
-- raw app-specific navigation payloads.
+## Verification status
 
-String attribute descriptions are redacted by default. Sensitive-looking attribute keys must be sanitized before events are stored and published.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 1e94a14c105eb07b856d4d1348db297b45540aa1dec08a0095173f2a962f1bea is UNAVAILABLE. Static review confirms that it prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable fixed-path deletion, trap cleanup, build, and test tail were removed. Do not invoke this snapshot.
 
-## Concurrency
-
-All public value types must be `Sendable`.
-
-The default manager is an actor. Lifecycle state changes and stream continuation storage are isolated behind that actor boundary.
-
-## Multi-target policy
-
-A future multi-target split is allowed only if every target remains inside this package folder and no sibling dependency is introduced.
-
-## Integration policy
-
-Examples of integrations that must not live in this root package:
-
-- `AppLifecycle + AppAnalytics` lifecycle event tracking;
-- `AppLifecycle + AppLogging` foreground/background log enrichment;
-- `AppLifecycle + AppSession` session restoration policy;
-- `AppLifecycle + AppBackgroundTasks` background refresh scheduling;
-- `AppLifecycle + AppDiagnostics` provider registration.
-
-Those belong in optional helper packages or host app composition code.
+Any future verifier must use a fresh uniquely owned scratch path, refuse to reuse pre-existing state, and remove only the exact path it created after verifying containment and ownership. A future verifier requires review and explicit authorization in the active task.

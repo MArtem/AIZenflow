@@ -1,50 +1,13 @@
-# ``AppLifecycle``
+# AppLifecycle
 
-Model application lifecycle state without coupling the root package to product screens, routes, analytics, logging or session logic.
+Intended reusable models and mechanics for application lifecycle observations and state.
 
 ## Overview
 
-`AppLifecycle` gives host applications a small set of lifecycle primitives:
+This page describes intended package boundaries only. The package manifest and implementation were not inspected in this documentation-only audit. Confirm the actual public API, platform availability, state/stream semantics, concurrency, cancellation, and privacy behavior against the selected revision.
 
-- phases;
-- events;
-- launch classification;
-- snapshots;
-- diagnostics;
-- event streams;
-- privacy-aware event attributes.
+The consuming app observes platform callbacks and chooses whether state is process-wide or scene-specific. Lifecycle callbacks report observations; they do not guarantee background execution. Refresh, background scheduling, session restoration, persistence, and user-visible recovery remain with the consumer.
 
-The package is intentionally mechanism-only. Native app/scene callbacks should be observed by the host app and forwarded to `DefaultAppLifecycleManager` or another implementation of `AppLifecycleManaging`.
+## Privacy and state
 
-## Topics
-
-### State
-
-- ``AppLifecyclePhase``
-- ``AppLifecycleEventKind``
-- ``AppLifecycleEvent``
-- ``AppLifecycleSnapshot``
-- ``AppLifecycleDiagnostics``
-
-### Launch classification
-
-- ``AppLifecycleBuildIdentity``
-- ``AppLaunchClassification``
-
-### Storage
-
-- ``AppLifecyclePersistedState``
-- ``AppLifecycleStateStoring``
-- ``InMemoryAppLifecycleStateStore``
-
-### Management
-
-- ``AppLifecycleManaging``
-- ``DefaultAppLifecycleManager``
-
-### Privacy
-
-- ``AppLifecycleAttribute``
-- ``AppLifecycleAttributeValue``
-- ``AppLifecycleAttributePrivacy``
-- ``AppLifecycleRedactor``
+Keep lifecycle attributes minimal and allowlisted. Do not expose private user/session data, credentials, environment values, filesystem paths, or navigation payloads in events or diagnostics. Define event ordering and stale-state handling explicitly for the selected revision.

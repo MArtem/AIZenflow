@@ -1,123 +1,30 @@
 # AppAnalyticsNavigationIntegration
 
-## Summary
+## Purpose
 
-Integration helper connecting AppNavigation events to AppAnalytics reporting.
+An optional integration helper intended to map selected navigation diagnostics into analytics events while keeping the root packages decoupled. Confirm the selected revision's products, targets, API contract, and actual mapping before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- A consumer intentionally uses compatible AppNavigation and AppAnalytics revisions.
+- The consumer has defined which navigation events and fields may be collected.
+- The mapping can remain bounded, explicit, and free of product-specific policy.
 
-> This is an integration helper, not a root domain package. Use it only when both connected packages are intentionally present.
+## When it may not fit
 
-## What Problem It Solves
+- The consumer does not collect navigation telemetry or cannot define its privacy boundary.
+- The selected dependency revisions are incompatible or the helper would make either root package depend on this optional integration.
+- Product-specific authorization, consent, routing, or analytics policy would need to move into the helper.
 
-- Keeps analytics core and navigation core decoupled.
-- Provides optional composition only when both packages are present.
+## Ownership and privacy
 
-## What It Does
+The consumer owns event taxonomy, consent and enablement, sampling, destinations, retention, deletion, and data classification. Map only reviewed, bounded, non-sensitive fields. Exclude route parameters, deep-link and URL contents, query strings, free-form text, user identifiers, request/response bodies, headers, token-bearing URLs, notification copy, and raw error descriptions by default. A mapping is not evidence that emitted values are sanitized.
 
-- Navigation-to-analytics event adapter.
-- Small integration-only product.
+## Adoption and verification
 
-## When To Use It
+Check exact dependency revisions, targets, API compatibility, and the integration mode supported by that revision. Inspect the reachable event flow and sink before relying on privacy claims. Where authorized, verify that allowlisted fields are emitted and excluded sensitive values do not reach analytics. A disabled verifier is unavailable, not a pass.
 
-- an app uses both AppNavigation and AppAnalytics and wants navigation telemetry.
+## Related documentation
 
-## When Not To Use It
-
-- you do not report navigation events.
-- you want analytics logic inside navigation core.
-
-## Ownership Boundary
-
-Helper owns cross-package mapping; host apps own event taxonomy, enablement and privacy policy.
-
-## Products And Targets
-
-- **Library products**: `AppAnalyticsNavigationIntegration`
-- **SwiftPM targets**: `AppAnalyticsNavigationIntegration`
-- **Repository path**: `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNavigationIntegration`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/IntegrationHelpers/AppAnalyticsNavigationIntegration")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsNavigationIntegration"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNavigationIntegration`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppAnalyticsNavigationIntegration.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsNavigationIntegration"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/IntegrationHelpers/AppAnalyticsNavigationIntegration`.
-2. Copy/sync it into `./PackagesInUse/IntegrationHelpers/AppAnalyticsNavigationIntegration`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/IntegrationHelpers/AppAnalyticsNavigationIntegration` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppAnalyticsNavigationIntegration
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)

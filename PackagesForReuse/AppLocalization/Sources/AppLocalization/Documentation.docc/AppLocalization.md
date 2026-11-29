@@ -1,21 +1,13 @@
-# ``AppLocalization``
+# AppLocalization
 
-@Metadata {
-    @DisplayName("AppLocalization")
-}
+Intended reusable localization lookup mechanics.
 
 ## Overview
 
-Bundle-backed localization lookup and locale fallback support.
+This page describes intended scope only. The manifest and implementation were not inspected in this documentation-only audit. Confirm actual APIs, resource and bundle selection, locale resolution, fallback, pluralization, formatting, and platform behavior against the selected revision.
 
-## Ownership
+The consumer owns product copy, translated resources, supported locales, preference selection, localization review, and fallback UX. A lookup result does not prove that the text is correct for the user's context.
 
-`AppLocalization` is reusable infrastructure. It must expose mechanisms and stable contracts, not app-specific product decisions.
+## Correctness and privacy
 
-## Boundary Rules
-
-- Generic package owns lookup behavior; app/feature modules own product strings.
-
-## Testing
-
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+Use explicit fallback and locale-aware plural/formatting behavior supported by the selected revision or consumer platform layer. Do not log raw translated values, lookup payloads, or interpolation data. Keep diagnostics allowlisted and consumer-reviewed.

@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+KBN,f7f1949e6b3c3b1372a7c9bf24eb1a20d429821d,docs/DOCUMENT_LIBRARY_GUIDE.md,tracked,text-utf8,.md,6225,6eaf631ecf53aec4154f4fd048fb0fd903fe07ca4dd4318d9e1f08a3a0a52536,92,REVIEWED_NO_FINDING,Full current-SHA document read line by line through EOF by read-only audit; no confirmed finding in this path. SHA-256 6eaf631ecf53aec4154f4fd048fb0fd903fe07ca4dd4318d9e1f08a3a0a52536; 6225 bytes/92 lines.,

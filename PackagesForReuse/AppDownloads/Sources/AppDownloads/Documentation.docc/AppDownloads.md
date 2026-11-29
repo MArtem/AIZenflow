@@ -1,10 +1,10 @@
 # AppDownloads
 
-AppDownloads is a standalone Swift package for app-independent download primitives.
+AppDownloads is intended to provide reusable download primitives for consumer projects. This page describes the intended package contract; the current manifest and implementation were not inspected in this documentation-only audit. Verify exact exports, availability, and behavior against the selected package revision before relying on this page.
 
 ## Overview
 
-The package provides:
+The intended package surface includes:
 
 - validated download requests;
 - safe destination file names;
@@ -15,7 +15,7 @@ The package provides:
 - redacted diagnostics for URLs, paths, file names, and container identifiers;
 - optional platform guarded shared container resolution.
 
-Root package constraints:
+Intended root-package constraints:
 
 - no sibling SDK package imports;
 - no remote dependencies;
@@ -23,13 +23,27 @@ Root package constraints:
 - no logging or analytics integration;
 - all blocking file system operations live behind `DownloadFileSystemWorker` or `DownloadCleanupWorker` actors.
 
-`DownloadRequest` is `https`-only by default. Hosts may explicitly allow `http` for concrete local-development or fixture needs.
+The contract requires `DownloadRequest` to allow `https` by default. A consumer may allow `http` only for a concrete local-development or fixture need; confirm the selected revision implements this policy.
 
-The default Foundation transport keeps response data in memory before persistence. Use `maximumAllowedBytes` for untrusted or potentially large responses. Streaming, resumable, or background downloads should be implemented through a host-owned transport or a dedicated future package.
+The intended Foundation transport consumes response bytes incrementally and applies
+`maximumAllowedBytes` while receiving them. The resulting `Data` remains in memory up to the
+configured limit, so consumers should set the limit for untrusted or potentially large responses.
+Custom transports are required to enforce the same limit during receipt. Streaming-to-file,
+resumable, or background downloads need a separately reviewed consumer-owned transport or package.
+Verify these constraints against the selected revision before adoption.
 
-Swift task cancellation is preserved as cancellation and is not collapsed into a generic transport failure.
+The intended standard directory roles place files in a dedicated `AppDownloads` child directory;
+cleanup for those roles stays inside that child. A custom URL is an explicit consumer-owned cleanup
+scope, and callers must provide a directory exclusively owned by downloaded files. Do not use a
+mixed Documents or shared-container root as a cleanup target. The contract limits cleanup to direct
+regular files, skips symbolic links, and rejects a symbolic-link directory. Verify these guarantees
+against the selected revision before relying on them.
+
+The contract requires task cancellation to remain cancellation instead of becoming a generic transport failure; verify the selected revision before relying on this behavior.
 
 ## Basic usage
+
+The snippet illustrates the intended API. Confirm exact names and availability against the selected package revision.
 
 ```swift
 let request = try DownloadRequest(url: URL(string: "https://example.com/file.pdf")!)
@@ -40,6 +54,6 @@ let service = DownloadService()
 let receipt = try await service.download(request, to: destination)
 ```
 
-## Host app responsibilities
+## Consumer responsibilities
 
-The host app owns user-facing policy: where files should live, what network permissions are needed, whether a shared container is available, how user consent is represented, and how progress is displayed.
+The consuming project owns user-facing policy: where files should live, what network permissions are needed, whether a shared container is available, how user consent is represented, and how progress is displayed.

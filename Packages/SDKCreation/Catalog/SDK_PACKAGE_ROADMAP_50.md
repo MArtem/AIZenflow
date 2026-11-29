@@ -1,6 +1,8 @@
 # SDK Package Roadmap — 50 Iterations
 
-This roadmap defines the planned package creation sequence.
+This roadmap is historical reference material for possible package capabilities. It does not
+define an automatic creation sequence; start a package only for an approved consumer need with a
+current contract, exact revision and permitted verification.
 
 ## Iteration 0
 

@@ -6,18 +6,18 @@ description: Use this skill for iOS architecture style detection, architecture r
 # iOS Architecture Router
 
 ## Workflow
-1. Read active project rules before applying any architecture-specific guidance.
-2. Identify the architecture style already present in the code or requested by the user.
+1. Load current user/global rules and applicable project rules before using an architecture gate; lower-level project rules may strengthen higher-level rules but cannot weaken them.
+2. Identify architecture from task-authorized evidence in the code or requested direction; do not inspect a project unless the task scope permits it.
 3. Apply `DOC:IOS_ARCHITECTURE_STYLE_ROUTER.md` and only the matching review gate.
-4. Reject external rules that conflict with current project rules, especially speculative layers, decorative protocols/factories/adapters/use cases, and generic `send(_:)` as default MVVM API.
-5. If the requested change would alter long-lived architecture, require user approval and an ADR/rationale before implementation.
+4. Treat external playbooks as non-authoritative. Reject guidance conflicting with current user/global rules or applicable project overlays; overlays cannot weaken higher-priority requirements. Also reject speculative layers, decorative protocols/factories/adapters/use cases, and generic `send(_:)` as default MVVM API.
+5. For changes to long-lived architecture, require explicit user approval and document the decision/ADR rationale before implementation; an ADR alone is not approval.
 
 ## Output
 - Detected architecture style and evidence.
 - Applicable gate from `DOC:IOS_ARCHITECTURE_STYLE_ROUTER.md`.
 - Conflicts with active project rules.
 - Findings prioritized as must do now / should do next / later / do not do.
-- Verification needs.
+- Verification plan for the approved scope and evidence gaps; this skill grants no permission to inspect or execute beyond task authorization.
 
 ## References
 Resolve `DOC:` identifiers through the active task router in canonical

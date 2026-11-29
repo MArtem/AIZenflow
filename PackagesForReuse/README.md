@@ -2,14 +2,13 @@
 
 ## Purpose
 
-`./PackagesForReuse` is the complete reusable package vault. It preserves package source, tests, DocC, scripts and usage documentation without forcing every package to be connected to `TchopApp`.
+`./PackagesForReuse` is the complete reusable package vault. It preserves package source, tests, DocC, scripts, and usage documentation without forcing every package into a consumer app.
 
-Use `./PackagesForReuse/PACKAGE_CATALOG.md` as the first-stop package selector. It now includes short summaries, expanded descriptions, package ownership boundaries, and host-app responsibility notes for every package/helper. Then open the package-specific `README.md` for setup, usage examples, boundaries and verification instructions. The reproducible source/active identity is recorded in `./PackagesForReuse/PACKAGE_SNAPSHOT_MANIFEST.json`; validate it with `python3 -B ./scripts/generate_package_snapshot_manifest.py --check`.
+Use `./PackagesForReuse/PACKAGE_CATALOG.md` to identify a candidate; its summaries describe intended scope and ownership, not verified APIs or runtime behavior. Follow `./PackagesForReuse/CONNECTING_PACKAGES.md` and read the selected package's `README.md`, `PackageContract.md`, `REUSE.md`, and relevant DocC pages when present. `./PackagesForReuse/PACKAGE_SNAPSHOT_MANIFEST.json` records this distribution's content identity, not package behavior or consumer adoption; use its documented `--check` mode only when the current task permits.
 
-## Current Counts
+## Inventory reference
 
-- Root packages: 40
-- Integration helper packages: 5
+Use `./PackagesForReuse/PACKAGE_SNAPSHOT_MANIFEST.json` to identify this distribution's inventory at its recorded revision. Inventory counts do not establish app adoption or current contents at another revision.
 
 ## Rules
 
@@ -26,19 +25,16 @@ Use `./PackagesForReuse/PACKAGE_CATALOG.md` as the first-stop package selector. 
 - `./PackagesForReuse/CONNECTING_PACKAGES.md`: examples for connecting packages.
 - App-specific adoption status and rollback rationale belong to the consuming app's documentation boundary; this reusable vault does not own an adoption audit.
 
-## Verification status
+## Verification authority
 
-Some package verification scripts are temporarily disabled because earlier cleanup could remove
-pre-existing state. Other copies require individual review; do not execute verification without
-current authorization. A disabled or unrun verifier is not a successful package check. The package
-snapshot manifest records content identity only and does not certify runtime behavior.
+Verifier availability and behavior depend on the exact package revision. Read its `PackageContract.md` and the consumer's current task before checking status or authorization. Disabled, unavailable, or unrun verification is not PASS. The package snapshot manifest records content identity only; it does not certify package behavior or runtime readiness.
 
 ## Standard Connection Flow
 
 1. Choose a package from `./PackagesForReuse/PACKAGE_CATALOG.md`.
-2. Read that package's `README.md` and `PackageContract.md`.
+2. Read that package's `README.md`, `PackageContract.md`, `REUSE.md`, and relevant DocC pages when present.
 3. Select package verification and run it only when authorized and available; otherwise record it as not run.
-4. For current TchopApp source-only mode, copy/sync the package to `./PackagesInUse/<PackageName>` and update Xcode with `./scripts/migrate_packages_in_use_project.py --apply`, then confirm the result with `--check`.
-5. For SwiftPM local mode in another project, use `.package(path:)`.
-6. For SwiftPM remote mode, publish the standalone package folder as the root of its own Git repository and use `.package(url:from:)`.
+4. For source-only integration, use the destination and project-edit procedure chosen by the consumer's current task contract. Keep target membership and rollback rationale in that consumer's app/task docs; do not infer a project path, active app integration mode, or migration tool from this vault.
+5. If the selected package contract supports local SwiftPM and the current task authorizes dependency changes, use `.package(path:)` for a consumer-owned local package path.
+6. Use remote SwiftPM only when the package has an owned repository and a published compatible version, and the consumer task explicitly authorizes the dependency change; then pin the selected version with `.package(url:from:)`. Publishing a package requires explicit user authorization.
 7. Select host-project verification after wiring; run it only when currently authorized.

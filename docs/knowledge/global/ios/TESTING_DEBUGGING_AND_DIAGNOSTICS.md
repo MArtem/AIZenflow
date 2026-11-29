@@ -14,7 +14,7 @@ Choose evidence from the claim and failure mode. Compilation proves type and ava
 - Snapshot: stable visual contracts with controlled locale, content size, OS/toolchain, appearance, and fonts.
 - Property/fuzz: parsers, validators, codecs, state machines, and invariants over broad input.
 - Performance: measured budgets with representative data and controlled environment.
-- Manual/device: hardware, permissions, lifecycle, accessibility experience, release, and environmental behavior.
+- Manual/device (only when currently authorized and in scope): hardware, permissions, lifecycle, accessibility experience, release, and environmental behavior.
 
 Prefer changed-behavior and credible negative-path coverage over a raw percentage. Assertions must
 identify the violated behavior; merely repeating implementation logic is weak evidence. Include
@@ -48,8 +48,8 @@ framework/toolchain behavior rather than inferring process-wide exclusion from a
 
 For example, two suites writing the same fixture database can still race when only one suite
 is serialized. Give each test an owned store/root, or establish the genuinely shared resource's
-approved synchronization contract. A useful permitted regression runs the competing owners
-and verifies isolated data, rather than asserting that a trait is present. This is a design
+approved synchronization contract. When regression testing is authorized, a useful check runs the competing owners and verifies
+isolated data, rather than asserting that a trait is present. This is a design
 example, not permission to add tests or an executed concurrency result.
 
 Primary theory: [Running tests serially or in parallel](https://developer.apple.com/documentation/testing/parallelization).
@@ -122,7 +122,7 @@ screen is not a supported root cause; compare falsifiable hypotheses before a sp
 - Record target, configuration, OS/runtime, device/simulator, locale, and data fixture where material.
 - Preserve failing evidence before modifying the system.
 - Do not create or change tests without task authorization.
-- A passing suite does not waive manual/device/release gates required by the behavior.
+- A passing suite does not waive manual, device, or release evidence that is applicable and currently permitted. Apply the current user verification scope: excluded iPad and physical-device checks (including actual VoiceOver) remain OMITTED_BY_USER, never PASS or a request. Preserve implementation accessibility requirements and permitted iPhone Simulator checks.
 
 ## Primary Sources
 - [Apple: Expectations and confirmations](https://developer.apple.com/documentation/testing/expectations)
@@ -175,7 +175,7 @@ must not conceal a production ordering defect. Property/generated cases retain a
 smallest failing input. Use bounded test time limits supported by the actual runner, plus owned
 operation cancellation/cleanup; a timeout is not safe teardown of an uncooperative producer.
 
-Primary source reviewed2026-10-25:
+Primary source checked 2026-11-28:
 [confirmation lifetime](https://developer.apple.com/documentation/testing/confirmation(_:expectedcount:isolation:sourcelocation:_:)-5mqz2).
 The sketch and framework semantics require verification on the actual adopted test runner;
 the standalone publication fixture tests ordering, not Swift Testing runner integration.
@@ -205,16 +205,18 @@ curated expected-answer table against itself as successful agent behavior. No ne
 or closed experiment follows from this corpus.
 
 Executable subset: append [PublicationChecks.swift](examples/PublicationChecks.swift) to the exact
-Swift fence under Illustrative Owner Example. Compile with the adopted Swift6 profile, run all six
-controlled scenarios, then separately remove success guard, generic-error guard and old-cleanup
+Swift fence under Illustrative Owner Example. Compile under the adopted Swift compiler and language-mode
+profile. Run all six controlled scenarios, then separately remove success guard, generic-error guard and old-cleanup
 identity check in disposable copies. Each negative must compile and fail its relevant assertion;
 a compilation error, crash, timeout or unrelated failure is not a detected behavioral regression.
-Keep both ordinary and default-MainActor profiles when supported. Type-checking against the minimum
-iPhone Simulator SDK target is source compatibility evidence, not a Simulator run.
+Keep both ordinary and default-MainActor compiler profiles when supported. Compile for the minimum
+supported iOS deployment target using the iPhone Simulator SDK; this is source-compatibility evidence,
+not a Simulator run.
 
-[CleanupChecks.swift](examples/CleanupChecks.swift) is a separate Swift6.4 host probe for awaited
+[CleanupChecks.swift](examples/CleanupChecks.swift) is a separate Swift 6.4 host probe for awaited
 cleanup and masked cancellation observation. It deliberately self-cancels only its owned test task.
-It does not implement a resource transaction, iOS18 fallback or a production cleanup adapter.
+It does not implement a resource transaction, a deployment-target-specific fallback or a production
+cleanup adapter.
 For reruns, extract the owning Swift fence into an approved derived directory and append the
 fixture; invoke the installed compiler with `-parse-as-library -swift-version 6 -warnings-as-errors`
 and an approved `-module-cache-path`. Store source digests, exact command/profile, exit status and

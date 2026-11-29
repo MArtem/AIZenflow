@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/PROJECT_DOCUMENTATION.md,tracked,text-utf8,.md,4310,70bb0a874a99a9d28d17acc8802f9fe7a699387234ce20bab043bdaeb9b46256,67,UNREAD,,

@@ -1,15 +1,13 @@
-# ``AppNavigation``
+# AppNavigation
 
-@Metadata {
-    @DisplayName("AppNavigation")
-}
+Intended typed navigation value and state mechanics.
 
-Typed navigation state, snapshots, and diagnostics mechanisms.
+## Overview
 
-## Ownership
+This page describes the intended package role only. The manifest and implementation were not inspected in this documentation-only audit. Confirm actual public APIs, snapshot serialization, migration, platform availability, and behavior against the selected revision.
 
-The package folder owns this target source, documentation, manifest, and package-owned tests. App-specific policy must remain outside reusable mechanism packages.
+The consuming app owns route graphs, destinations, deep-link policy, authorization, account/session scope, persistence policy and backing-store/lifecycle choices, migration, restoration choices, side effects, and recovery UX. A selected revision may expose generic snapshot or persistence mechanics, but those do not choose whether, when, or under which account the product persists or restores them. A route value does not grant access to a screen or action.
 
-## Verification
+## Restoration and privacy
 
-Run `swift test` from the package root before copying the package into another project.
+Treat restored snapshots and externally supplied routes as untrusted. Validate schema/version, supported routes, and current authorization before navigating. Handle stale or removed routes safely. Do not log or export raw route payloads, deep links, query values, or user identifiers.

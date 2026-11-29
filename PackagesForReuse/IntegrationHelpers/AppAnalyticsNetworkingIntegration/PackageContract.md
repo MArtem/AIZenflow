@@ -1,37 +1,23 @@
-# AppAnalyticsNetworkingIntegration Integration Helper Contract
+# AppAnalyticsNetworkingIntegration Contract
 
-## Status
+## Role and revision scope
 
-This is an optional integration helper, not a root infrastructure package. Root packages remain 100% single-folder standalone without this helper.
+This optional integration helper is intended to map an explicitly approved subset of network outcome metrics into analytics events. Confirm actual products, targets, dependency constraints, and API behavior in the selected source revision. This contract states requirements; it does not prove implementation or verification.
 
-## Requires
+## Package independence and compatibility
 
-AppAnalytics + AppNetworking
+AppAnalytics and AppNetworking must remain usable without this helper. Confirm compatible dependency versions and target composition for the selected revisions; do not infer compatibility from package names or repository layout.
 
-## Purpose
+## Transport boundary
 
-Maps networking metrics/failures into sanitized analytics events without raw error strings, bodies, headers, tokens, or URL query/fragment.
+The helper must observe network diagnostics without changing request execution, retry or backoff, cancellation, authentication refresh, offline replay, or error propagation. Analytics delivery failure must not block or replace the network result, trigger a retry of the original request, or create duplicate side effects. Verify these properties in the selected revision before relying on them.
 
-## Copy modes
+## Data boundary and ownership
 
-1. **Copy-file mode:** copy the matching file from `Packages/IntegrationHelpers/CopyFiles/` into a host app/integration target that already imports the required root packages.
-2. **Helper-package mode:** use this folder as a small Swift Package when the required root packages are available beside it or when its manifest is adapted to Git URL dependencies.
+Map only an explicit, reviewed allowlist of bounded, non-sensitive metrics. Exclude raw error descriptions, request/response bodies, headers, tokens, full URLs and their path/query/fragment, user identifiers, and free-form server text by default. Any proposed field requires a documented purpose and privacy classification.
 
-## Privacy rule
+The consumer owns event taxonomy, endpoint classification, consent and enablement, sampling, destination, access, retention, deletion, and data classification. The helper must enforce its mapping boundary; consumer redaction policy alone does not establish that emitted values are safe. This integration does not authorize telemetry collection or establish consent.
 
-Helpers must not send raw backend bodies, HTTP headers, token-bearing URLs, notification copy, or raw `String(describing: error)` into analytics/telemetry.
+## Verification and evidence
 
-## Verification
-
-From this folder, run:
-
-```bash
-swift test
-```
-
-From the package workspace, run:
-
-```bash
-./Packages/verify_integration_helpers.sh
-./Packages/verify_single_folder_standalone.sh
-```
+Inspect the exact dependency revisions, targets, diagnostic mapping, and reachable analytics sinks before relying on privacy or transport-isolation claims. Where authorized, verify allowlisted output, absence of excluded values, and that analytics failures do not alter network outcomes. A disabled verifier is unavailable, not a pass; use verification only when enabled, safe, and authorized for the task.

@@ -6,11 +6,14 @@ description: "Use this skill for iOS transport reliability: timeout, retry/backo
 # iOS Network Resilience
 
 ## Workflow
-1. Map endpoint classes and mobile failure modes.
-2. Check timeout, retry, backoff, cancellation, idempotency, and partial success.
-3. Verify auth refresh/session expiration ownership.
-4. Check DTO/domain/UI boundaries and logging redaction.
-5. Report findings with remediation and verification.
+1. Map affected endpoint classes and mobile failure modes from supplied or currently authorized evidence; do not infer server behavior.
+2. For affected operations, assess applicable timeout, retry/backoff, cancellation, idempotency, offline, and partial-success behavior.
+3. Review auth refresh/session-expiration ownership only when the affected flow depends on authenticated sessions.
+4. Review DTO/domain/UI boundaries and logging redaction at boundaries touched by the affected risk.
+5. Report findings with remediation and the smallest currently authorized verification; distinguish source-level mapping from server/runtime evidence and keep unrun paths as gaps.
+
+## Guardrails
+- This skill grants no permission to contact services, send/replay requests, mutate backend state, or inspect credentials; use supplied or task-authorized evidence only.
 
 ## References
 Resolve `DOC:` identifiers through the active task router in canonical

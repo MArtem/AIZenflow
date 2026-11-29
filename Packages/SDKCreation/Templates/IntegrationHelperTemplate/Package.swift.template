@@ -32,10 +32,6 @@ let package = Package(
             ],
             path: "Sources/{{HelperName}}"
         ),
-        .testTarget(
-            name: "{{HelperName}}Tests",
-            dependencies: ["{{HelperName}}"],
-            path: "Tests/{{HelperName}}Tests"
-        )
+{{HelperTestTarget}}
     ]
 )

@@ -1,83 +1,40 @@
 # Integration Helpers
 
-## Summary
+## Purpose
 
-`./PackagesForReuse/IntegrationHelpers` contains reusable helper packages that compose two or more root packages while preserving root-package independence.
+Integration helpers document optional, reusable mappings between root packages. Their intent is to preserve dependency direction while allowing a consumer to opt into a composition when both sides are deliberately adopted. Confirm each helper's actual products, targets, APIs, compatibility, and distribution mode in the selected revisions.
 
-## What Problem It Solves
+## When to use one
 
-- Prevents root packages from importing each other just to support optional integrations.
-- Keeps cross-package mapping reusable and auditable.
-- Lets host apps opt into integrations only when both sides are intentionally adopted.
+- Both root packages are intentionally adopted at compatible revisions.
+- The integration adds a meaningful, generic mapping that belongs to neither root package alone.
+- The consumer can retain ownership of product policy and the integration's data boundary.
 
-## What It Does
+## When not to use one
 
-- Stores standalone SwiftPM helper packages.
-- Documents helper ownership and dependency direction.
-- Provides optional adapters for analytics, networking, navigation, push and localization composition.
+- The behavior is product-specific, such as user-facing copy, routing, consent, event taxonomy, backend payload parsing, or DTO mapping.
+- A direct composition at the consumer boundary is clearer.
+- The helper adds no meaningful mapping or requires either root package to depend on the optional integration.
 
-## When To Use It
+## Ownership and safety boundary
 
-- both root packages are already adopted;
-- the integration is generic rather than product-specific;
-- the mapping would otherwise create a bad dependency direction in a root package.
+Helpers own only their documented generic mapping and must enforce its input/output limits. Consumers own product enablement, consent, event taxonomy, destinations, endpoint classification, routing, user-facing copy, retention, and deletion. A design statement or adapter name does not prove that values are sanitized or that runtime behavior matches the intended contract.
 
-## When Not To Use It
+## Available helpers
 
-- the behavior is app-specific policy, UI routing, copy, privacy or DTO mapping;
-- the helper only forwards calls without adding meaningful mapping;
-- one direct host-app composition call is clearer.
-
-## Ownership Boundary
-
-Integration helpers own generic package-to-package mapping. Host apps own product enablement, redaction, consent, telemetry taxonomy, routing and user-visible behavior.
-
-## Helpers
-
-| Helper | Requires | Purpose |
+| Helper | Intended dependencies | Intended role |
 | --- | --- | --- |
-| `./AppAnalyticsNavigationIntegration` | `AppAnalytics`, `AppNavigation` | Maps navigation diagnostics into analytics events. |
-| `./AppAnalyticsNetworkingIntegration` | `AppAnalytics`, `AppNetworking` | Maps networking metrics/failures into sanitized analytics events. |
-| `./AppAnalyticsPushNotificationsIntegration` | `AppAnalytics`, `AppPushNotifications` | Maps push notification lifecycle events into analytics without titles/tokens. |
-| `./AppErrorsNetworkingIntegration` | `AppErrors`, `AppNetworking` | Maps generic networking failures into app-error surfaces. |
-| `./TchopProductLocalizationResourcesAppLocalizationIntegration` | `TchopProductLocalizationResources`, `AppLocalization` | Connects Tchop product resources to generic localization lookup. |
+| [AppAnalyticsNavigationIntegration](./AppAnalyticsNavigationIntegration/README.md) | AppAnalytics, AppNavigation | Map an explicitly approved subset of navigation diagnostics into analytics events. |
+| [AppAnalyticsNetworkingIntegration](./AppAnalyticsNetworkingIntegration/README.md) | AppAnalytics, AppNetworking | Map bounded network outcome metrics while leaving transport behavior with AppNetworking. |
+| [AppAnalyticsPushNotificationsIntegration](./AppAnalyticsPushNotificationsIntegration/README.md) | AppAnalytics, AppPushNotifications | Map approved notification lifecycle metadata into analytics; verify privacy in the selected revision. |
+| [AppErrorsNetworkingIntegration](./AppErrorsNetworkingIntegration/README.md) | AppErrors, AppNetworking | Map generic network error categories with safe handling for unknown values. |
 
-## Local SwiftPM Usage
+These are intended roles, not proof of implementation, privacy, compatibility, or verification. Product-specific integrations belong in their owning product documentation.
 
-Each helper can be consumed locally as a SwiftPM package:
+## Adoption and verification
 
-```swift
-.package(path: "../PackagesForReuse/IntegrationHelpers/AppAnalyticsNavigationIntegration")
-```
+Confirm compatible revisions, products, targets, data ownership, and the supported integration mode before adoption. Do not infer package compatibility from names or repository layout. Use verification only when it is enabled, safe, and authorized; a disabled verifier is unavailable, not a pass. Consumer-project verification follows that project's active task contract.
 
-Link only the helper product you need.
+## Documentation maintenance
 
-## Remote SwiftPM Usage
-
-SwiftPM Git URL mode requires the helper folder to be published as the root of its own repository:
-
-```swift
-.package(url: "https://github.com/<org>/AppAnalyticsNavigationIntegration.git", from: "0.1.0")
-```
-
-Do not point SwiftPM at a nested helper folder inside a documentation/app repository.
-
-## Verification
-
-From a helper package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-After copying a helper into a host app, run host-project verification.
-
-## Documentation Maintenance
-
-Every new helper must include:
-
-- helper-level `README.md`;
-- `PackageContract.md`;
-- `REUSE.md`;
-- package-local verification script where applicable;
-- entries in `./PackagesForReuse/PACKAGE_CATALOG.md` and central documentation-vault package docs.
+Each maintained helper should document its purpose, compatibility, ownership, data boundary, and current verification status. Include a verifier only when its operations have clear ownership and are safe; otherwise state that verification is unavailable. Keep the canonical helper docs and their governed distribution copies synchronized, and record reusable helpers in the applicable package catalogs.

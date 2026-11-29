@@ -1,124 +1,25 @@
 # AppPagination
 
-## Summary
+## Intended role
 
-Generic pagination state and page loading/merge mechanics.
+AppPagination is intended to provide reusable pagination values and coordination mechanics for cursor, offset, or page-number requests. Exact APIs and guarantees vary by revision; verify them against the selected revision before relying on them.
 
-## Status In This Repository
+## When to consider it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+Consider the package when multiple consumers need a shared pagination-state boundary. A consumer with one simple local list may not need a reusable coordinator.
 
-## What Problem It Solves
+## Ownership boundary
 
-- Avoids inconsistent load-next/previous state handling.
-- Keeps cursor/page/offset advancement validation explicit.
-- Centralizes loading-state cleanup on failures.
+The consumer owns query identity, endpoint and cursor meaning, DTO mapping, refresh and stale-result policy, deduplication, persistence, retry/auth behavior, and user-facing loading/error recovery. Keep page state scoped to account/session, filters, and sort order so results from an older query cannot replace newer state.
 
-## What It Does
+## Correctness and privacy
 
-- Pagination requests/responses.
-- State controller/loader mechanics.
-- Cursor/page/offset validation.
+Verify cursor progression, offset/page bounds, merge behavior, concurrent requests, cancellation, and failure cleanup against the selected revision. Do not assume exactly-once loading, durable storage, or previous-page behavior. Treat cursors, query filters, IDs, and page contents as potentially sensitive; do not log raw values.
 
-## When To Use It
+## Adoption
 
-- a feature consumes paginated backend/local data.
-- pagination state should be independent of endpoint DTOs.
+Select an exact package revision and inspect its manifest and public declarations. Follow the consumer's adoption contract for integration and permitted verification. This document does not prescribe SwiftPM, a repository path, or project-file edits.
 
-## When Not To Use It
+## Evidence boundary
 
-- the feed is fully local and not paginated.
-- backend cursor semantics are unusual and should remain app-owned.
-
-## Ownership Boundary
-
-Package owns pagination mechanics; host apps own endpoint semantics, DTO mapping, retry/auth policy and UI loading/error states.
-
-## Products And Targets
-
-- **Library products**: `AppPagination`
-- **SwiftPM targets**: `AppPagination`
-- **Repository path**: `./PackagesForReuse/AppPagination`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppPagination")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppPagination"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppPagination`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppPagination.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppPagination"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppPagination`.
-2. Copy/sync it into `./PackagesInUse/AppPagination`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppPagination
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Verifier availability and behavior depend on the selected revision. This README is not a package-verification receipt. Select permitted checks through the active task route and permission gates, then record results against the exact package revision and target.

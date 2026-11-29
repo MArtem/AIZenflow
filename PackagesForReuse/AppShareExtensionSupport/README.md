@@ -1,125 +1,38 @@
 # AppShareExtensionSupport
 
-## Summary
+## Purpose
 
-Share extension import, app-group JSON storage and pending-item transfer support.
+Reusable guidance and package capability area for importing content shared through an iOS share extension and handing accepted items to a containing app. The package is intended to keep generic import mechanics separate from product-specific decisions.
 
-## Status In This Repository
+Treat every concrete API and behavior as revision-bound. Before depending on an importer, store, quarantine operation, or durability guarantee, inspect the exact package source revision and confirm its implementation and supported targets.
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+## Responsibility boundary
 
-## What Problem It Solves
+The reusable package may provide generic import and handoff mechanics. The containing app owns:
 
-- Keeps extension/app handoff durable.
-- Handles app-group JSON item storage and corruption quarantine.
-- Separates generic share import mechanics from product mapping.
+- App Group identifiers, entitlements, and access policy.
+- Item schema, compatibility, and product mapping.
+- Input limits and validation policy for the product's accepted content.
+- User experience, authentication, publishing, and downstream actions.
+- Data classification, file protection, retention, cleanup, and failure presentation.
 
-## What It Does
+Treat share-extension items, provider data, URLs, and imported files as untrusted. Validate their source, type, size, count, duration, dimensions, and encoding before persistence or use. A successful import does not grant permission to display, publish, or act on the content.
 
-- App-group JSON item stores.
-- Share item importer helpers.
-- Pending item load/remove/quarantine operations.
+## When it may fit
 
-## When To Use It
+- An app needs a share-extension flow that transfers accepted items to its containing app.
+- The integration can define and enforce clear input, persistence, ownership, and cleanup rules.
 
-- an app has a share extension that writes pending content for the main app.
-- app-group storage must tolerate partial/corrupted items.
+## When it does not fit
 
-## When Not To Use It
+- There is no share-extension or cross-process handoff requirement.
+- The desired behavior is product-specific feed, card, or destination mapping that belongs in the containing app.
+- The exact package revision cannot meet the app's target, data-protection, or failure-handling requirements.
 
-- you need product-specific feed/card mapping; keep that in host app.
-- there is no app-group/share-extension flow.
+## Adoption checklist
 
-## Ownership Boundary
+Before integrating a selected revision, confirm its public API, supported targets, required entitlements, accepted input types and limits, persisted schema and compatibility, cross-process behavior, interruption and retry semantics, cleanup, and failure reporting. Confirm that any verifier is enabled and safe before relying on it; a disabled verifier is not a pass.
 
-Package owns share/app-group mechanics; host apps own app-group identifier, item schema, import mapping, UX and cleanup policy.
+## Related contract
 
-## Products And Targets
-
-- **Library products**: `AppShareExtensionSupport`
-- **SwiftPM targets**: `AppShareExtensionSupport`
-- **Repository path**: `./PackagesForReuse/AppShareExtensionSupport`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppShareExtensionSupport")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppShareExtensionSupport"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppShareExtensionSupport`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppShareExtensionSupport.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppShareExtensionSupport"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppShareExtensionSupport`.
-2. Copy/sync it into `./PackagesInUse/AppShareExtensionSupport`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppShareExtensionSupport
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+See [PackageContract.md](./PackageContract.md) for trust, ownership, persistence, and failure requirements.

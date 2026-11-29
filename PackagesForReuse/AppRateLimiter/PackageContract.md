@@ -1,88 +1,31 @@
 # AppRateLimiter Package Contract
 
-## Purpose
+This document describes intended reusable boundaries. The exact revision's public API, supported policies, cost and time units, concurrency guarantees, persistence behavior, failure semantics, and resource bounds must be verified before relying on them.
 
-`AppRateLimiter` provides standalone, app-independent rate limiting primitives for Swift apps and libraries.
+## Intended responsibility
 
-It owns:
+AppRateLimiter is intended to provide reusable decisions about whether bounded work may proceed under a rate policy. It does not own product authorization, request execution, user-facing responses, or backend policy.
 
-- safe rate-limit keys;
-- cost and quota values;
-- fixed-window policies;
-- sliding-window policies;
-- token-bucket policies;
-- rate-limit decisions;
-- a clock protocol for deterministic tests;
-- a store protocol for host-owned persistence boundaries;
-- an in-memory actor-backed store;
-- a high-level actor service.
+## Consumer-owned policy
 
-## Standalone guarantee
+The consumer owns key taxonomy and scope, limits and costs, what happens after rejection, fail-open or fail-closed behavior, persistent or distributed storage, telemetry, retention, and user-facing copy. A rate-limit decision is not authorization to perform an action.
 
-The package must remain a single-folder standalone Swift Package:
+Keys can contain stable or user-related identifiers. Text descriptions, logs, and diagnostics must not reveal raw keys; use bounded, reviewed categories if diagnostics are needed.
 
-```text
-AppRateLimiter/
-├── Package.swift
-├── README.md
-├── PackageContract.md
-├── Sources/AppRateLimiter/Documentation.docc/AppRateLimiter.md
-├── Tests/AppRateLimiterTests/
-├── Docs/
-└── Scripts/verify_package.sh
-```
+## Policy semantics
 
-Rules:
+Verify the selected revision's algorithms, clock source, boundary behavior, reset/refill rules, cost units, and retry semantics. Do not infer these from policy names. If a revision exposes an over-cost outcome, keep it distinct from a request that may proceed after waiting; a cost greater than the configured cap is not made valid by delay alone.
 
-1. No `.package(path: "../...")` dependencies.
-2. No `.package(url:)` dependencies.
-3. No imports of sibling Infrastructure SDK packages.
-4. No app-specific, product-specific, or feature-specific entities.
-5. No coupling to networking, logging, analytics, persistence, or diagnostics packages.
-6. All sources, tests, docs, and scripts must remain inside this package folder.
-7. Cross-package composition belongs in optional integration helpers outside this root package.
+## Concurrency, storage, and resources
 
-## Privacy and diagnostics
+Do not infer actor isolation, atomicity, `Sendable`, or process-wide coordination from this contract. Confirm the selected revision's concurrency and store guarantees. Keep persistence failures explicit so the consumer can apply its policy. Treat in-memory state as process-local and potentially unbounded unless the selected revision establishes otherwise; bound key cardinality or define a reset lifecycle.
 
-The package must not disclose application identifiers through default textual representations.
+Durable or distributed state requires an explicitly selected store boundary and consumer-owned recovery, retention, and privacy policy.
 
-Required behavior:
+## Package boundaries
 
-- `RateLimitKey.description` must not expose the key value.
-- `RateLimitRequest.description` must not expose the key value.
-- decisions must contain operational timing and remaining-unit information only.
-- the package must not own logging sinks or analytics sinks.
+Keep product-specific entities and integrations outside the reusable rate-limiting mechanism unless an explicitly reviewed integration contract assigns them there. Verify package dependencies and distribution layout against the exact selected revision.
 
-## Execution boundary
+## Verification status
 
-`AppRateLimiter` and `InMemoryRateLimitStore` are actors. They provide an explicit concurrency boundary for mutable limiter state.
-
-The package must not hide file system, database, or network work behind the in-memory API. Durable and distributed limiter storage belongs behind `RateLimitStore` in the host app or in a separate integration helper.
-
-`RateLimitStore` operations must be throwing. Storage failures must propagate to the host application or integration layer so product code can explicitly choose fail-open, fail-closed, retry, or fallback behavior.
-
-`InMemoryRateLimitStore` is process-local and unbounded by default. Hosts are responsible for avoiding high-cardinality keys or for providing a durable/bounded store when rate-limit keys can grow without a controlled reset lifecycle.
-
-Rejected decisions must distinguish ordinary rate limiting from `costExceedsLimit`, because an over-cost request cannot be made valid by waiting.
-
-## Verification contract
-
-`Scripts/verify_package.sh` must be executable and fail fast.
-
-The verifier must use a worktree-local scratch path outside the package folder:
-
-```bash
-WORKTREE_DIR="$(cd "${PACKAGE_DIR}/.." && pwd)"
-SCRATCH_ROOT="${WORKTREE_DIR}/WorktreeScratch/${PACKAGE_NAME}"
-```
-
-The verifier must clean that scratch path and must not leave `.build`, `.swiftpm`, `Package.resolved`, `.DS_Store`, `__MACOSX`, or `xcuserdata` inside the package folder.
-
-The verifier must run:
-
-```bash
-swift test
-swift test -Xswiftc -strict-concurrency=complete
-```
-
-It must also fail when SwiftPM emits `warning:` or `error:` output.
+The package verifier is intentionally disabled in this distribution and provides no package-verification result. Do not treat invoking it as a check. Any future verifier must establish exclusive ownership and containment of temporary state before cleanup and be reviewed before enablement.

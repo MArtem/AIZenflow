@@ -19,17 +19,6 @@
 3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
 4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
 
-## Verification
+## Verification status
 
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+This distribution's verifier is disabled and provides no verification result. Do not treat the script's presence or execution as a pass. Select checks for the exact package revision through the consumer's approved process; this guide does not authorize command execution.

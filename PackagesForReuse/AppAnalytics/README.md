@@ -2,47 +2,46 @@
 
 ## Summary
 
-Analytics event modeling and reporting primitives for app, navigation, networking and push events.
+Analytics event modeling and reporting primitives for apps and reusable feature adapters.
 
 ## Status In This Repository
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+The presence of this package snapshot in a reusable vault or consumer repository does not indicate that any consuming app has adopted it.
 
 ## What Problem It Solves
 
 - Keeps analytics payload shape consistent across features.
-- Separates event definition/reporting from product-specific analytics policy.
+- Separates event definition and reporting mechanics from product-specific analytics policy.
 - Provides a reusable base for adapter packages.
 
 ## What It Does
 
-- Core analytics event contracts.
-- Reporter/no-op reporter mechanics.
-- Adapter-friendly attributes and event flow.
+- Defines core analytics event contracts.
+- Provides reporter and no-op reporter mechanics.
+- Supports adapter-friendly attributes and event flow.
 
 ## When To Use It
 
-- you need a lightweight analytics boundary without binding features to one vendor SDK.
-- you want package-owned event contracts that can be reused across apps.
+- A consumer needs a lightweight analytics boundary without binding features to one vendor SDK.
+- A consumer needs package-owned event contracts that can be reused across apps.
 
 ## When Not To Use It
 
-- the app only needs one direct vendor SDK call and no shared event taxonomy.
-- the data contains secrets or raw user payloads; sanitize before reporting.
+- The consumer needs only one direct vendor SDK call and has no shared event taxonomy.
+- Data includes secrets or raw user payloads that have no approved sanitization policy.
 
 ## Ownership Boundary
 
-Package owns generic analytics mechanics; host apps own event taxonomy decisions, consent, privacy policy, vendor SDK wiring and redaction.
+The package owns generic analytics mechanics. Consuming apps own event taxonomy, consent, privacy policy, vendor SDK wiring, and product-specific redaction.
 
 ## Products And Targets
 
 - **Library products**: `AppAnalyticsCore`, `AppAnalytics`
 - **SwiftPM targets**: `AppAnalyticsCore`, `AppAnalytics`
-- **Repository path**: `./PackagesForReuse/AppAnalytics`
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The path example below applies only when the consuming project explicitly adopts the `PackagesForReuse` / `PackagesInUse` layout and its `Package.swift` is under `PackagesInUse`. The dependency path is relative to that manifest. Other layouts must select paths from their own package-adoption contract.
 
 ```swift
 dependencies: [
@@ -58,15 +57,15 @@ targets: [
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppAnalytics`.
+For Xcode, the `PackagesForReuse/AppAnalytics` selection applies only to that adopted layout; other consumers select the location recorded by their own package-adoption contract.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use remote integration only when the authoritative package catalog records a published repository and supported version policy. SwiftPM requires `Package.swift` at the root of the repository it consumes. The example is a template, not authorization to publish or select a release version.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppAnalytics.git", from: "0.1.0")
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ],
 targets: [
     .target(
@@ -80,15 +79,14 @@ targets: [
 
 Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
 
-## Current TchopApp Source-Only Usage
+## Source-Only Integration (When Selected)
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+Apply these steps only when the consuming project explicitly adopts the `PackagesForReuse` / `PackagesInUse` source-only layout. Package presence in the reusable vault alone does not establish adoption or target membership.
 
-1. Keep the reviewed package in `./PackagesForReuse/AppAnalytics`.
-2. Copy/sync it into `./PackagesInUse/AppAnalytics`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+1. Keep the reviewed package snapshot in the source location selected by the consuming project's package-adoption record.
+2. Copy it to the selected consumer destination only when that record selects it for a current requirement.
+3. Follow the consuming project's package-adoption contract to add required sources and resources to its targets; this page does not prescribe project-file edits.
+4. Keep product-specific policy in the consuming app.
 
 ## Basic Usage
 
@@ -100,19 +98,9 @@ import AppAnalyticsCore
 
 ## Verification
 
-From this package folder, run:
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `e9cc445837e4278165e2f2252ccbc4c4e61b1449ccaf5fee77a7bd1fa43bcdb4` shows that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; the script was not executed and no package verification was performed.
 
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Run package verification only when a current package-status source confirms availability and the active task permits it. For source-only consumer integration, follow the consuming project's current documentation route and permission gates. This page does not authorize host-app builds, tests, Simulator work, or other runtime checks.
 
 ## More Documentation
 
@@ -122,4 +110,4 @@ git diff --check
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Reusable package documentation follows the canonical package-documentation standard and is registered in the authoritative reusable catalog. When a consumer adopts this package, record adoption and update consumer documentation according to that project's package-adoption contract.

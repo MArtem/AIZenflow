@@ -1,27 +1,21 @@
 # Reuse Guide — AppShareExtensionSupport
 
-## Package Kind
+## Package identity
 
-`root-package`
+- Package name: `AppShareExtensionSupport`
+- Intended area: reusable share-extension import and handoff mechanics.
 
-## Products
+Confirm the package manifest, public products, supported targets, and APIs in the exact source revision before integration. This guide does not establish that a particular revision is buildable or verified.
 
-- `AppShareExtensionSupport`
+## Adoption
 
-## How To Connect Locally
+1. Identify the concrete share-extension flow and the owning extension and containing-app targets.
+2. Review the selected package revision, its dependencies, public API, target requirements, and data flow.
+3. Define the App Group identifier and entitlements, input limits, item schema and compatibility, data-protection level, retention, and failure behavior in the consuming app's architecture.
+4. Confirm the extension and containing app agree on serialization, concurrent access, retries, duplicate delivery, interrupted writes, and removal.
+5. Integrate only the needed package capabilities. Keep product-specific models, policy, routes, UI copy, authentication, and downstream actions in the consuming app.
+6. Verify the selected revision with commands that are present, enabled, and safe. A disabled verifier is not evidence of success.
 
-1. Copy this folder into the target project under `./Packages/AppShareExtensionSupport`.
-2. Run:
+## When not to adopt
 
-```zsh
-cd ./Packages/AppShareExtensionSupport
-./Scripts/verify_package.sh
-```
-
-3. Add the local Swift package path to Xcode or the host package manifest.
-4. Link only the required product(s).
-5. Keep app-specific policy, routes, DTOs, UI copy, persistence schema, and product decisions outside the package.
-
-## When Not To Connect
-
-Do not connect this package if the current app has no concrete use for the mechanism yet. Keep it in `./PackagesForReuse` until needed.
+Do not integrate this package without a concrete share-extension or cross-process handoff need. Reassess the boundary if the required behavior depends on product-specific policy or if the revision cannot satisfy the app's platform, data-protection, or reliability requirements.

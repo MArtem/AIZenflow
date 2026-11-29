@@ -1,12 +1,22 @@
 # New Project Start Contract
 
 ## Purpose
-Every new project, task, or worktree starts from the highest available engineering baseline unless the user explicitly approves a narrower local exception.
+Every new project, app, or worktree starts from the highest applicable engineering baseline unless
+the user explicitly approves a narrower local exception. Tasks in an existing project follow the
+selected reusable baseline and task-specific route.
 
-This contract is a preflight gate. Complete it before project creation, first implementation, documentation migration, package adoption, or task handoff.
+This contract is a preflight gate before project/app/worktree creation, first implementation,
+documentation migration, package adoption, or a task handoff that creates or restores project/task
+state. It does not require project/app documentation solely because a chat or task begins; create
+project-bound documentation when the task creates or modifies a project/app, while task recovery
+docs follow the Task State Documentation Standard.
 
 ## Codex App Bootstrap Responsibility
-When a new task, project, worktree, Xcode project, or app is created from Codex app, the assistant must create and maintain the documentation structure automatically. The user does not need to explicitly say "create plan/handoff/app-specific docs" each time.
+When a new project, Xcode project, or app is created from Codex app, the assistant must create and
+maintain the correct project documentation structure automatically. The user does not need to
+explicitly request bootstrap documentation each time. For a task in an existing project, create or
+update plan/handoff only when the task owns recoverable task state under the Task State Documentation
+Standard; a task start alone does not create an app-specific documentation root.
 
 For every new iOS/Xcode Git repository created through Codex, bootstrap is a blocking first action,
 not later cleanup. When Codex first encounters an externally created iOS/Xcode repository without
@@ -20,11 +30,11 @@ Required behavior:
   without a user reminder;
 - install the governed root `GLOBAL_RULES_PORTABLE_SNAPSHOT.md` portable snapshot so a clean clone can
   continue under tracked rules while explicitly reporting an unavailable canonical checkout;
-- create or update the task plan and handoff under `./.zenflow/tasks/<TaskId>/` when the current worktree owns the task state;
+- create or update the task plan and handoff under `./.zenflow/tasks/<TaskId>/` when the current worktree owns recoverable task state under the Task State Documentation Standard;
 - create or update the durable task recovery area under `/Users/Artem/.zenflow/worktrees/documentation-vault/tasks/<TaskId>/` when the task needs durable recovery outside the current worktree;
 - create or update a separate project-specific vault root under `/Users/Artem/.zenflow/worktrees/documentation-vault/apps/<AppName>/` for every new project or app, even before it has documented product decisions, architecture, history, ADRs, local rules, or exceptions; project-specific material applies only to that project;
 - keep reusable rules in `/Users/Artem/.zenflow/worktrees/documentation-vault/reusable/` and never mix app-specific decisions into reusable docs without explicit promotion approval;
-- continue maintaining the relevant plan, handoff, app-specific docs, and task recovery notes throughout the project lifecycle.
+- continue maintaining relevant task and app documentation while the task/project state exists; do not create a new app boundary for an ordinary task in an existing project.
 - record the applicable quality-control adoption state and testing, feature-flag, release, privacy,
   and other conditional applicability decisions;
 - when the current project profile and explicit scope adopt the quality engine, install its

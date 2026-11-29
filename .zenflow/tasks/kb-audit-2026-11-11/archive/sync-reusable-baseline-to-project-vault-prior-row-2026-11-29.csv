@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/scripts/sync_reusable_baseline_to_project.sh,tracked,text-utf8,.sh,499,af18ab601d45e986f4f7c6bb653c54460f6f968e2f3781aa0b258ebe10ab0851,16,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

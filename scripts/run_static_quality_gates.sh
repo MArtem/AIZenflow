@@ -6,6 +6,18 @@
 # - blocking gates fail the script;
 # - SwiftUI hot-path output remains review-candidate evidence, not an automatic failure.
 set -euo pipefail
+while IFS= read -r git_environment_name; do
+  unset "$git_environment_name"
+done < <(compgen -A variable 'GIT_')
+RESOLVED_GIT_BINARY="$(type -P git)"
+if [[ -z "$RESOLVED_GIT_BINARY" ]]; then
+  printf 'Git executable is unavailable.\n' >&2
+  exit 2
+fi
+git() {
+  GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL=/dev/null GIT_NO_REPLACE_OBJECTS=1 \
+    "$RESOLVED_GIT_BINARY" "$@"
+}
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if (( $# )); then
   SCOPE=("$@")
@@ -29,6 +41,17 @@ if SOURCE_SHA="$(git -C "$ROOT" rev-parse --verify HEAD 2>/dev/null)"; then
 else
   SOURCE_SHA="$EMPTY_TREE_SHA"
   SOURCE_IDENTITY_KIND=unborn-worktree
+fi
+set +e
+SOURCE_CLEANLINESS_OUTPUT="$(git -C "$ROOT" status --porcelain --untracked-files=normal --ignore-submodules=none 2>&1)"
+SOURCE_CLEANLINESS_EXIT_CODE=$?
+set -e
+if [[ "$SOURCE_CLEANLINESS_EXIT_CODE" -ne 0 ]]; then
+  SOURCE_WORKTREE_CLEAN=unknown
+elif [[ -z "$SOURCE_CLEANLINESS_OUTPUT" ]]; then
+  SOURCE_WORKTREE_CLEAN=true
+else
+  SOURCE_WORKTREE_CLEAN=false
 fi
 RULE_FILES=(
   scripts/run_static_quality_gates.sh
@@ -64,11 +87,12 @@ validate_rule_files() {
   done
 }
 validate_metadata_inputs() {
-  python3 - "$ROOT" <<'PY'
+  python3 - "$ROOT" "${RULE_FILES[@]}" <<'PY'
 import os
+import stat
 import subprocess
 import sys
-from fnmatch import fnmatch
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 root = Path(sys.argv[1]).resolve()
@@ -76,6 +100,7 @@ sys.path.insert(0, str(root / "scripts"))
 from static_gate_scope import (
     MAX_IGNORED_METADATA_BYTES,
     MAX_IGNORED_METADATA_PATHS,
+    git_subprocess_environment,
     iter_git_nul_records,
 )
 
@@ -86,7 +111,7 @@ inputs = (
     "docs",
     ".zenflow/tasks",
     ".codex/skills",
-)
+) + tuple(sys.argv[2:])
 
 # Task attachments and retained recovery evidence are intentionally Git-ignored and are not
 # authoritative inputs to a committed-SHA metadata gate. Keep this allowlist narrow: an ignored
@@ -103,32 +128,58 @@ ALLOWED_IGNORED_TASK_ARTIFACTS = (
 
 def matches_allowed_artifact(relative: str) -> bool:
     normalized = relative.rstrip("/")
-    return any(
-        fnmatch(normalized, pattern.rstrip("/"))
-        or fnmatch(normalized, pattern.rstrip("/") + "/*")
-        for pattern in ALLOWED_IGNORED_TASK_ARTIFACTS
-    )
+    path_parts = normalized.split("/")
+    if not normalized or any(part in {"", ".", ".."} for part in path_parts):
+        return False
+    for raw_pattern in ALLOWED_IGNORED_TASK_ARTIFACTS:
+        pattern = raw_pattern.rstrip("/")
+        pattern_parts = pattern.split("/")
+        if (
+            len(path_parts) >= len(pattern_parts)
+            and all(
+                fnmatchcase(path_part, pattern_part)
+                for path_part, pattern_part in zip(path_parts, pattern_parts)
+            )
+        ):
+            return True
+    return False
 
 def is_git_ignored(relative: str) -> bool:
     completed = subprocess.run(
         ["git", "-C", str(root), "check-ignore", "--no-index", "--quiet", "--", relative],
         capture_output=True,
+        env=git_subprocess_environment(),
     )
     return completed.returncode == 0
 
 for relative in inputs:
     candidate = root / relative
-    if candidate.is_symlink():
-        raise SystemExit(f"Static metadata input must not be a symlink: {relative}")
-    if not candidate.exists():
+    current = root
+    for component in Path(relative).parts:
+        current /= component
+        if current.is_symlink():
+            raise SystemExit(f"Static metadata input must not traverse a symlink: {relative}")
+    try:
+        candidate_metadata = candidate.lstat()
+    except FileNotFoundError:
         continue
+    except OSError as error:
+        raise SystemExit(f"Cannot inspect static metadata input {relative}: {error}") from error
+    if stat.S_ISLNK(candidate_metadata.st_mode):
+        raise SystemExit(f"Static metadata input must not be a symlink: {relative}")
     try:
         candidate.resolve().relative_to(root)
-    except ValueError as error:
+    except (OSError, RuntimeError, ValueError) as error:
         raise SystemExit(f"Static metadata input escapes repository root: {relative}") from error
-    if candidate.is_file():
+    if stat.S_ISREG(candidate_metadata.st_mode):
         continue
-    for directory, directories, files in os.walk(candidate, followlinks=False):
+    if not stat.S_ISDIR(candidate_metadata.st_mode):
+        raise SystemExit(f"Static metadata input is not a regular file or directory: {relative}")
+
+    def fail_walk(error):
+        raise SystemExit(f"Cannot inspect static metadata input tree {relative}: {error}") from error
+
+    for directory, directories, files in os.walk(candidate, followlinks=False, onerror=fail_walk):
         directory_path = Path(directory)
         for name in [*directories, *files]:
             path = directory_path / name
@@ -151,12 +202,19 @@ for raw_entry in iter_git_nul_records(
     max_records=MAX_IGNORED_METADATA_PATHS,
 ):
     entry = raw_entry.decode("utf-8", errors="surrogateescape")
-    if unexpected_ignored is None and not any(
-        fnmatch(entry, pattern) for pattern in ALLOWED_IGNORED_TASK_ARTIFACTS
-    ):
+    if unexpected_ignored is None and not matches_allowed_artifact(entry):
         unexpected_ignored = entry
 if unexpected_ignored is not None:
     raise SystemExit(f"Static metadata inputs include Git-ignored content: {unexpected_ignored}")
+
+has_skip_worktree = False
+for entry in iter_git_nul_records(
+    ["git", "-C", str(root), "ls-files", "-t", "-z", "--", *inputs],
+    "Cannot establish Git sparse-checkout metadata flags.",
+):
+    has_skip_worktree = has_skip_worktree or entry.startswith(b"S ")
+if has_skip_worktree:
+    raise SystemExit("Static metadata inputs contain skip-worktree entries.")
 
 has_assume_unchanged = False
 for entry in iter_git_nul_records(
@@ -188,9 +246,9 @@ emit_receipt() {
   cleanliness_output="$(git -C "$ROOT" status --porcelain --untracked-files=normal --ignore-submodules=none 2>&1)"
   cleanliness_exit_code=$?
   set -e
-  if [[ "$cleanliness_exit_code" -ne 0 ]]; then
+  if [[ "$SOURCE_WORKTREE_CLEAN" == unknown || "$cleanliness_exit_code" -ne 0 ]]; then
     worktree_clean=unknown
-  elif [[ -z "$cleanliness_output" ]]; then
+  elif [[ "$SOURCE_WORKTREE_CLEAN" == true && -z "$cleanliness_output" ]]; then
     worktree_clean=true
   else
     worktree_clean=false
@@ -211,18 +269,13 @@ emit_receipt() {
   else
     exact_identity=false
   fi
-  local encoder_exit_code receipt receipt_validation_exit_code
+  local encoder_exit_code receipt receipt_status receipt_validation_exit_code
   set +e
   receipt="$(printf '%s' "$output" | python3 -I -c '
 import json
 import sys
 
 output = sys.stdin.read()
-counts = {
-    "blocking": sum("[blocking]" in line for line in output.splitlines()),
-    "warning": sum("[warning]" in line for line in output.splitlines()),
-    "review_candidate": sum("[review-candidate]" in line for line in output.splitlines()),
-}
 severity_names = {
     "blocking": "blocking",
     "warning": "warning",
@@ -235,6 +288,7 @@ for line in output.splitlines():
     marker = line[3:].split("]", 1)[0]
     if marker in severity_names:
         reported_severity_counts[severity_names[marker]] += 1
+counts = reported_severity_counts.copy()
 
 scanner_checks = {
     "secrets",
@@ -321,7 +375,18 @@ elif scanner_summary_complete is True:
 else:
     advisory_counts = counts
 advisory = "warning" if advisory_counts["warning"] else "review_candidate" if advisory_counts["review_candidate"] else "none"
-status = "FAIL" if exit_code or not cleanliness_established or not head_unchanged else "BLOCKED" if not exact_identity else "NOT_APPLICABLE" if not_applicable else "PASS"
+blocking_findings = (
+    scanner_severity_counts["blocking"]
+    if severity_counts_complete is True
+    else reported_severity_counts["blocking"]
+)
+status = (
+    "FAIL" if not cleanliness_established or not head_unchanged
+    else "BLOCKED" if not exact_identity
+    else "FAIL" if exit_code or blocking_findings
+    else "NOT_APPLICABLE" if not_applicable
+    else "PASS"
+)
 print(json.dumps({
     "kind": "static-gate-evidence",
     "status": status,
@@ -351,15 +416,20 @@ print(json.dumps({
     return 2
   fi
   set +e
-  printf '%s' "$receipt" | python3 -I -c '
+  receipt_status="$(printf '%s' "$receipt" | python3 -I -c '
 import json
 import sys
 
 receipt = json.load(sys.stdin)
 required = {"kind", "status", "source_sha", "rule_version", "scope", "check"}
-if receipt.get("kind") != "static-gate-evidence" or not required.issubset(receipt):
+if (
+    receipt.get("kind") != "static-gate-evidence"
+    or not required.issubset(receipt)
+    or receipt.get("status") not in {"PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE"}
+):
     raise SystemExit(1)
-'
+print(receipt["status"])
+')"
   receipt_validation_exit_code=$?
   set -e
   if [[ "$receipt_validation_exit_code" -ne 0 ]]; then
@@ -367,6 +437,10 @@ if receipt.get("kind") != "static-gate-evidence" or not required.issubset(receip
   fi
   printf '%s\n' "$receipt"
   if [[ "$cleanliness_exit_code" -ne 0 || "$head_unchanged" != true || "$exact_identity" != true ]]; then
+    return 2
+  fi
+  if [[ "$receipt_status" == FAIL && "$exit_code" -eq 0 ]]; then
+    printf 'Receipt reports blocking findings despite a zero gate exit code.\n' >&2
     return 2
   fi
 }

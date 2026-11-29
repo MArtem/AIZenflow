@@ -1,30 +1,22 @@
-# AppStateMachine Reuse Notes
+# AppStateMachine Reuse Guide
 
-## Purpose
+## Intended role
 
-`AppStateMachine` is a standalone reusable package for app-independent state-machine primitives: safe identifiers, transition definitions, guarded transitions, action boundaries, snapshots, explicit store boundary, deterministic clocks, and actor-backed in-memory storage.
+Evaluate this package for generic state-machine mechanics when explicit states, events, guards, transition ordering, and persistence or effect boundaries improve domain clarity. Confirm the package identity, public products, supported targets, and APIs in the exact source revision.
 
-## SwiftPM Usage
+## Adoption steps
 
-Copy this folder into a project's package area and add it as a local package or dependency. The package has no sibling package dependencies and no remote dependencies.
+1. Name the domain owner for state, events, authorization, persistence, and external effects.
+2. Review the selected revision's manifest, dependencies, public API, state ownership, and failure behavior.
+3. Define concurrent-event, duplicate-delivery, stale-result, cancellation, retry, and transition-ordering semantics.
+4. Decide how durable commit and external effects recover from failure, including idempotency or replay requirements.
+5. Define snapshot compatibility and migration if state is persisted, and minimize diagnostic data.
+6. Use only verification that is present, enabled, safe, and authorized for the adoption task.
 
-Run package verification before adoption:
+## Keep domain policy outside the package
 
-```zsh
-cd ./PackagesForReuse/AppStateMachine
-./Scripts/verify_package.sh
-```
+The consuming domain owns concrete state/event taxonomies, authorization, product decisions, user experience, persistence schema and migration, side-effect idempotency, and recovery policy. Add an integration layer only when it has a concrete ownership or composition responsibility.
 
-## Source-Only Usage
+## When not to adopt
 
-For source-only integration, copy this package to the target project's active package/source area and add only `Sources/AppStateMachine/**/*.swift` to the relevant target. Keep `README.md`, `PackageContract.md`, DocC, tests, and `Scripts/verify_package.sh` with the package folder so it remains portable.
-
-## Host Ownership
-
-The package owns state-machine mechanics only. Host apps own concrete state/event taxonomies, UX copy, analytics, logging, persistence backend, side-effect idempotency, retry/compensation policy, and product-specific transition semantics.
-
-`StateMachineStore` is throwing by design so durable persistence failures remain visible to host policy. `AppStateMachine` serializes transition execution across awaiting guards/actions to avoid actor-reentrancy races. Transition actions execute before snapshot persistence, so host actions should be idempotent or compensatable when durable saves can fail after an action succeeds.
-
-## Current TchopApp Decision
-
-Vault-only. Current `TchopApp` already has product-specific app/session/navigation/lifecycle state owners. There is no direct generic state-machine runtime to migrate now; adopting this package would require a product/architecture decision and should not be done mechanically.
+Do not add a state-machine package until a concrete domain needs explicit transition ownership. Do not use this abstraction to conceal unresolved product rules or persistence and side-effect failure semantics.

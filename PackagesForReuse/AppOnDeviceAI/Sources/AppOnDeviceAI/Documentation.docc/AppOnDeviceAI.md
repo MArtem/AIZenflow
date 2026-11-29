@@ -1,21 +1,17 @@
-# ``AppOnDeviceAI``
+# AppOnDeviceAI
 
-@Metadata {
-    @DisplayName("AppOnDeviceAI")
-}
+Intended reusable boundaries for on-device AI capabilities.
 
 ## Overview
 
-Availability, translation, and text transformation support.
+This page describes intended scope only. Before adoption, confirm actual frameworks, public APIs, supported tasks, availability, session lifetime, fallback, and behavior against the exact selected revision.
 
-## Ownership
+The consumer owns prompts, model/provider choice, input privacy, output validation, evaluation, and fallback UX. Structured output does not prove accuracy. Model output does not authorize actions, and local-model unavailability does not authorize cloud transmission.
 
-`AppOnDeviceAI` is reusable infrastructure. It must expose mechanisms and stable contracts, not app-specific product decisions.
+## Availability and state
 
-## Boundary Rules
+Check current model, framework, locale, and language availability for the selected runtime. Bound prompt/history/context and generated output. Keep model session state within its intended consumer/request scope, support runtime cancellation, and validate generated results before use.
 
-- Concrete prompts and product-specific wording stay outside generic core.
+## Resource and privacy
 
-## Testing
-
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+Treat prompts, user input, model output, and diagnostics as sensitive. Exclude secrets and unnecessary data. Assess model compatibility, memory, storage, latency, thermal load, and battery impact before product claims. Downloaded artifact policy remains consumer-owned.

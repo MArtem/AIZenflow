@@ -11,6 +11,7 @@ from static_gate_scope import (
     FindingCollector,
     MAX_SCAN_BYTES,
     OversizedScanInputError,
+    ScanInputError,
     display_path,
     iter_baseline_gate_files,
     iter_matches_with_lines,
@@ -39,13 +40,17 @@ def main() -> int:
     blocking_found = False
     scanned = 0
 
-    # Test fixtures are not shipped SwiftUI/source hot paths; keep this production-pattern gate
-    # aligned across app and package test targets without weakening the shipped-source scan.
+    # Scan shipped Swift source across app and reusable-package roots. The shared iterator excludes
+    # test targets; this gate also excludes documentation.
     for path in iter_baseline_gate_files(scan_roots, "forbidden-patterns", {"docs"}):
         try:
             text = read_text_limited(path, MAX_SCAN_BYTES)
         except OversizedScanInputError:
             findings.add(("blocking", "unscanned oversized file", path, 0))
+            blocking_found = True
+            continue
+        except ScanInputError:
+            findings.add(("blocking", "unreadable or unstable file", path, 0))
             blocking_found = True
             continue
         except OSError:

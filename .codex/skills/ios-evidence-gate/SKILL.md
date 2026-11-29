@@ -7,15 +7,15 @@ description: "Use this skill whenever an iOS completion claim needs validation: 
 
 ## Workflow
 1. Extract all claims made by the agent or implementation.
-2. Require relevant evidence for each claim: code evidence, build, test, static check, manual check, profiler, or CI/release result, as appropriate to the claim. Document remaining risk separately; a risk record does not prove the claim.
+2. Match each claim to evidence that can actually support it (source, static check, build, test, manual observation, profiler, or CI/release result). Use only evidence available and authorized for this task; evidence not run, unavailable, stale, or out of scope remains a gap. Document remaining risk separately; a risk record does not prove the claim.
 3. Reject unsupported claims.
-4. Recommend the smallest verification that would prove each unsupported claim.
+4. Recommend the smallest verification currently authorized to address each unsupported claim; if needed evidence is unavailable or unauthorized, leave the claim unsupported and record the gap.
 
 ## Output
 - Supported claims.
 - Unsupported claims.
 - Evidence gaps.
-- Required verification.
+- Smallest currently authorized verification, or the specific gap when needed evidence is unrun, unavailable, or unauthorized.
 
 ## References
 Resolve `DOC:` identifiers through the active task router in canonical

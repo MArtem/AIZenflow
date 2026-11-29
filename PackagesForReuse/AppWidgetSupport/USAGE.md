@@ -2,34 +2,21 @@
 
 ## Purpose
 
-`AppWidgetSupport` is a single-folder standalone package. Copy the whole folder when moving this capability into another project.
+Use this guidance when evaluating generic snapshot storage shared between a containing app and its widget extension. Confirm concrete APIs and storage semantics in the selected source revision.
 
-## Use this package for
+## Shared snapshot flow
 
-- generic widget snapshot storage primitives.
+1. Have the consuming app prepare a compact, versioned snapshot with an explicit account and privacy boundary.
+2. Configure shared-container membership and entitlements for each participating target in the consumer-owned project setup.
+3. Write snapshots using the selected store's documented coordination and atomicity semantics. If a write can be interrupted, define recovery and reader behavior.
+4. Have the widget perform bounded reads without depending on the app process. Handle missing, stale, corrupt, partial, and unsupported snapshots with a safe fallback.
+5. Keep placeholder, snapshot, timeline, reload, configuration, and display policy in the widget target. WidgetKit controls refresh timing; reload requests are hints and should be budgeted. See Apple's [WidgetKit timeline guidance](https://developer.apple.com/documentation/widgetkit/timelineprovider).
+6. Define schema migration, data protection, retention, and cleanup for the shared container.
 
-## Keep in the host app
+## Ownership
 
-- widget timeline composition and product payload shape.
-
-## Integration rule
-
-1. Import `AppWidgetSupport` directly where the reusable API is needed.
-2. Do not add app-local wrappers around package APIs unless there is a concrete lifecycle, test, or target-composition seam.
-3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
-4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
+The consumer owns the App Group identifier and entitlements, snapshot payload type, account separation, timeline policy, widget UI, deep links, localization, privacy, and lifecycle. Shared storage is not an authorization decision.
 
 ## Verification
 
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+Inspect the exact package revision and use only verification that is present, enabled, safe, and authorized for the task. A disabled verifier or design statement is not a verification result.

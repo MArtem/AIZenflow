@@ -6,16 +6,16 @@ description: "Use this skill for iOS API contract work: DTO/domain/persistence m
 # iOS API Contracts
 
 ## Workflow
-1. Separate DTO, domain, persistence, and UI contracts.
-2. Check optional fields, unknown values, versioning, and decode failures.
-3. Review errors, retry/backoff, idempotency, pagination, offline, auth refresh, and cancellation.
-4. Check logging/metrics without sensitive payloads.
+1. Map only the boundaries involved (transport/DTO, domain, persistence, and UI); make ownership at each mapping explicit.
+2. Use the versioned backend contract and available evidence to define optionality, unknown values, versioning, and decode failure; state uncertainty instead of guessing.
+3. Assess error taxonomy, retry/backoff, idempotency, pagination, offline behavior, auth refresh, and cancellation only where relevant; route deeper network or offline work to the corresponding skill.
+4. Review logging and metrics at applicable boundaries without recording sensitive payloads.
 
 ## Output
 - Contract risks P0-P3.
 - Target contract state.
 - Remediation order.
-- Verification plan.
+- Verification plan limited to currently authorized checks, evidence sources, and gaps; this skill grants no environment or execution permission.
 
 ## References
 Resolve `DOC:` identifiers through the active task router in canonical

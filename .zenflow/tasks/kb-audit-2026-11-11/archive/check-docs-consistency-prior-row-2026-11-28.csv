@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/root-scripts/check_docs_consistency.py,tracked,text-utf8,.py,4278,eed58732a5073d3d2d6e3abf4d212857b81ca40a4ec4fc12a4c2ea87b2f449d2,129,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

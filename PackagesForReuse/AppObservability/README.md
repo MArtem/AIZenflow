@@ -1,125 +1,27 @@
 # AppObservability
 
-## Summary
+## Intended role
 
-Observability primitives for diagnostics, metrics and operational event reporting.
+AppObservability is intended to provide reusable, vendor-neutral observability mechanisms for operational diagnostics such as spans, breadcrumbs, measurements, and structured failure descriptions. The manifest and implementation were not inspected in this documentation-only audit, so exact APIs and guarantees are unverified for a selected revision.
 
-## Status In This Repository
+## When to consider it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+Consider the package when multiple consumers need a shared mechanism for recording bounded operational signals. It does not define what a product is allowed to collect or where data is sent.
 
-## What Problem It Solves
+## Ownership boundary
 
-- Separates operational diagnostics from feature code.
-- Provides reusable reporting contracts.
-- Keeps privacy boundaries visible.
+The consumer owns event taxonomy, collection purpose and consent, data classification, sink/export selection, redaction, retention, access, deletion, alerting, and compliance. Analytics, crash reporting, networking instrumentation, and remote export require separately reviewed consumer-owned integration.
 
-## What It Does
+## Privacy and reliability
 
-- Diagnostic event models.
-- Metric/reporting contracts.
-- No-op/testable reporters.
+Use stable, bounded names and allowlisted attributes. Do not record credentials, raw emails or phone numbers, raw URLs/query values, request or response bodies, raw error strings, or user-derived high-cardinality values. Privacy labels and redactors do not make unclassified input safe; minimize and classify before recording, then redact before every sink.
 
-## When To Use It
+Verify trace/correlation context, lifecycle, cancellation, concurrency, ordering, backpressure, and memory limits against the exact revision. Do not infer that spans end once, cancellation maps to a particular status, or recording is asynchronous merely from this document.
 
-- you need package-neutral observability hooks.
-- features should report operational state without vendor coupling.
+## Adoption
 
-## When Not To Use It
+Select an exact package revision and inspect its manifest and public declarations. Follow the consumer's adoption contract for integration and permitted verification. This document does not prescribe SwiftPM, a repository path, or project-file edits.
 
-- you do not have privacy/redaction policy.
-- analytics events are enough and operational metrics are unnecessary.
+## Verification status
 
-## Ownership Boundary
-
-Package owns observability mechanics; host apps own sinks, retention, redaction, alerting and compliance requirements.
-
-## Products And Targets
-
-- **Library products**: `AppObservability`
-- **SwiftPM targets**: `AppObservability`
-- **Repository path**: `./PackagesForReuse/AppObservability`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppObservability")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppObservability"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppObservability`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppObservability.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppObservability"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppObservability`.
-2. Copy/sync it into `./PackagesInUse/AppObservability`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppObservability
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./Docs/README.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 71ae668e7f0b22e83f6bb8dc3bec4e78f2aa04ec6c00cc9237398dda9b781091 is UNAVAILABLE. It prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable fixed-scratch cleanup, logging, build, and test tail were removed. Do not invoke this snapshot.

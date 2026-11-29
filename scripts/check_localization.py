@@ -11,6 +11,7 @@ from static_gate_scope import (
     FindingCollector,
     MAX_SCAN_BYTES,
     OversizedScanInputError,
+    ScanInputError,
     display_path,
     iter_baseline_gate_files,
     iter_matches_with_lines,
@@ -20,8 +21,8 @@ from static_gate_scope import (
 )
 
 
-# Heuristic only: flags simple Text("literal") occurrences that do not look like previews/debug/system symbols.
-TEXT_LITERAL = re.compile(r'\bText\s*\(\s*"([^"]*[A-Za-zА-Яа-я][^"]*)"\s*\)')
+# Detect only explicit literal arguments that bypass SwiftUI's localization-key initializer.
+TEXT_LITERAL = re.compile(r'\bText\s*\(\s*verbatim\s*:\s*"([^"]*[A-Za-zА-Яа-я][^"]*)"\s*\)')
 MAX_REPORTED_LITERAL_CHARS = 200
 
 
@@ -36,6 +37,9 @@ def main() -> int:
             text = read_text_limited(path, MAX_SCAN_BYTES)
         except OversizedScanInputError:
             findings.add(("unscanned oversized file", path, 0, ""))
+            continue
+        except ScanInputError:
+            findings.add(("unreadable or unstable file", path, 0, ""))
             continue
         except OSError:
             findings.add(("unreadable file", path, 0, ""))
@@ -54,7 +58,7 @@ def main() -> int:
     if not scanned and findings.total == 0:
         raise SystemExit("No eligible files for this scoped scan.")
     if findings.total:
-        print("Potential hard-coded user-facing Text literals (blocking until reviewed/localized):")
+        print("Potential user-facing Text literals that explicitly bypass localization (blocking until reviewed/localized):")
         for kind, path, line, literal in findings.items:
             if kind == "literal":
                 print(f'- [blocking] {display_path(path)}:{line}: "{literal}"')

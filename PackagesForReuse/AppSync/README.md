@@ -1,125 +1,35 @@
 # AppSync
 
-## Summary
+## Purpose
 
-Sync engine mechanics plus optional observable sync status layer.
+A reusable capability area for synchronization mechanics and, where useful, a separate boundary for observing sync status. Treat concrete APIs, products, and guarantees as revision-bound; confirm them in the exact source revision before adoption.
 
-## Status In This Repository
+## When it may fit
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- A domain needs explicit synchronization orchestration across local and remote state.
+- Durable mutations need stable operation identity, replay, retry, conflict handling, and recovery.
+- UI or diagnostics need sync status without coupling synchronization logic to a presentation framework.
 
-## What Problem It Solves
+## When it may not fit
 
-- Separates sync core from UI observation.
-- Makes sync operations/status reporting reusable.
-- Avoids duplicating sync queue/state logic in repositories.
+- The product has no synchronization requirement.
+- Local source of truth, backend semantics, mutation identity, or conflict ownership are undefined.
+- The selected revision cannot meet the required durability, recovery, privacy, or platform constraints.
 
-## What It Does
+## Ownership boundary
 
-- SyncCore engine/status contracts.
-- Sync status reporting.
-- Observation-backed status store in optional product.
+The consuming domain owns entity and DTO mapping, the local source of truth, backend and authorization contracts, conflict policy, retry and recovery policy, schema application, retention, and user-visible decisions. A status observation layer must remain distinct from persistence and business authority.
 
-## When To Use It
+## Durable sync checklist
 
-- features need reusable sync orchestration.
-- sync status should be reportable without binding core to SwiftUI.
+Define local, pending, acknowledged, failed, and conflicted states as needed. Give operations stable identity and a deduplication strategy. Use an outbox or equivalent for mutations that must survive relaunch and process death; commit the local change and outbound operation atomically where possible or specify a recoverable protocol. Preserve pending deletes, make cursor advancement recoverable, and define conflict resolution per entity or field. Reachability is only a hint to attempt a request.
 
-## When Not To Use It
+## Adoption checklist
 
-- there is no offline/sync model.
-- conflict resolution and backend semantics are undefined.
+Inspect the selected revision's manifest, products, public APIs, dependencies, target support, and failure behavior. Trace interruptions, duplicate replay, retries, partial push/pull, local apply failure, cancellation, and status publication. Use only verification that is present, enabled, safe, and authorized for the task. A disabled verifier or design statement is not a result.
 
-## Ownership Boundary
+## Related documentation
 
-Package owns sync mechanics; host apps own record mapping, conflict policy, backend contracts, retry strategy and user-visible states.
-
-## Products And Targets
-
-- **Library products**: `AppSyncCore`, `AppSyncObservation`
-- **SwiftPM targets**: `AppSyncCore`, `AppSyncObservation`
-- **Repository path**: `./PackagesForReuse/AppSync`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppSync")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppSyncCore"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppSync`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppSync.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppSyncCore"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppSync`.
-2. Copy/sync it into `./PackagesInUse/AppSync`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppSyncCore
-
-// Use the package APIs from the target that owns product-specific policy.
-```
-
-## Verification
-
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-- `./USAGE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- [PackageContract.md](./PackageContract.md)
+- [REUSE.md](./REUSE.md)
+- [USAGE.md](./USAGE.md)

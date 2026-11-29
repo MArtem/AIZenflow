@@ -1,92 +1,29 @@
 # AppSecureStorage Package Contract
 
-## Standalone rule
+This document describes intended reusable secure-storage boundaries; it is not evidence that a particular package revision meets them. Verify exact public APIs, platform backends, access-control behavior, persistence, concurrency, and failure semantics against the selected revision.
 
-`AppSecureStorage` must remain a single-folder standalone package.
+## Intended role
 
-It must not contain:
+AppSecureStorage is intended to provide a consumer-neutral boundary for storing and retrieving sensitive values through an approved secure local store. It does not provide identity, authentication, session, authorization, or server-secret protection. A stored credential does not authorize a domain action.
 
-- `.package(path: "../...")`
-- imports of sibling infrastructure packages
-- product-specific feature names
-- product-specific localization
-- analytics/logging dependencies
-- session/auth business rules
+## Secret and key handling
 
-## Public API contract
+Never place real secrets in package documentation, examples, tests, fixtures, logs, or reports. Use fake placeholders only. Storage keys and namespaces must be non-secret identifiers; avoid embedding personal data or credential values. Text descriptions and diagnostics must not expose values, raw keys, service names, access groups, or deterministic key hashes by default.
 
-The package exposes:
+Use Keychain or another explicitly approved secure local store for persistent runtime credentials. Do not silently fall back to files, `UserDefaults`, or a weaker accessibility policy when secure storage fails.
 
-- `SecureStorageManaging`
-- `SecureStorageKey`
-- `SecureStorageNamespace`
-- `SecureStorageAccessibility`
-- `SecureStorageAuthenticationPolicy`
-- `SecureStorageSaveOptions`
-- `SecureStorageRecord`
-- `SecureStorageError`
-- `InMemorySecureStorage`
-- `KeychainSecureStorage`
+## Protection and consumer authority
 
-## Concurrency contract
+The consumer owns access groups, service naming, data-protection/accessibility choices, local-user-presence or biometric requirements, the decision to request authentication, and user-facing recovery. Verify the exact platform contract and target configuration for every selected protection level. Requested protection must fail closed if it cannot be established; a package must not silently downgrade it.
 
-- Public storage operations are `async`.
-- `InMemorySecureStorage` is actor-isolated.
-- `KeychainSecureStorage` is value-based, product-neutral, and delegates synchronous Keychain I/O to a private actor worker.
-- The package must compile without `unsafeFlags`.
+## Lifecycle and failure semantics
 
-## Privacy contract
+The consumer defines rotation and revocation, account logout and deletion cleanup, migration, retention, backup behavior, and recoverability. Keep storage failures explicit so the consumer can choose a safe recovery path; do not convert a failure into an empty value or success. Define replacement and deletion semantics before relying on them.
 
-The package must not expose raw secure values or raw keys in diagnostics.
+## Concurrency and resource boundaries
 
-Allowed diagnostics:
+Do not infer actor isolation, ordering, atomicity, `Sendable`, cross-process coordination, or Keychain synchronization from this document. Verify them against the selected revision. Treat in-memory storage as non-durable and potentially unbounded unless the exact revision establishes otherwise; use fake values and bounded test data only.
 
-- sanitized error category
-- numeric platform status code
-- fully redacted key/namespace descriptions
+## Verification status
 
-Forbidden diagnostics:
-
-- stable hashes of secure-storage keys by default
-- silent local-auth/access-control downgrade
-- raw token values
-- raw secrets
-- raw access groups
-- raw service names in errors
-- raw platform debug strings
-
-## Testing contract
-
-Tests must cover:
-
-- save/load/delete
-- contains/keys
-- Codable helpers
-- invalid key behavior
-- size limit behavior
-- privacy-safe descriptions
-- unsupported-platform placeholder behavior where applicable
-
-
-
-## Iteration Standards Hardening
-
-This package follows the hardened single-folder standalone rules:
-
-- DocC is source-owned: `Sources/AppSecureStorage/Documentation.docc/`.
-- Verification uses an external SwiftPM scratch path and must not create `.build` or `.swiftpm` inside the package folder.
-- The package has no sibling path dependencies and no imports of sibling SDK modules.
-- Multi-target package layouts are allowed only when every target, test, fixture, script, and documentation file remains inside this package folder.
-- Swift source and package metadata must not contain unresolved template placeholders.
-
-
-## Security hardening update
-
-This archive fixes the first external review blockers:
-
-- Keychain calls cross a private actor execution boundary before running synchronous `SecItem*` operations.
-- `keys()` constructs keys explicitly with `SecureStorageKey(rawValue:)` to avoid initializer ambiguity on Apple toolchains.
-- Synchronizable lookup/delete operations use an any-synchronizable policy so values saved with per-call `synchronizable: true` can be read and removed by normal APIs.
-- Replacement writes use a non-destructive Keychain update path when the item already exists in the requested synchronizable scope; delete/add is reserved for the scope-change fallback where Keychain cannot update the item in place.
-- Requested `authenticationPolicy` is fail-closed: if `SecAccessControlCreateWithFlags` cannot create an access-control object, save throws `.accessControlCreationFailed` instead of silently downgrading to plain accessibility.
-- `SecureStorageKey.description` and `SecureStorageNamespace.description` now return generic redacted values without deterministic hashes.
+The package verifier is intentionally disabled in this distribution and provides no package-verification result. Do not treat invoking it as a check. Any future verifier must establish exclusive ownership and containment of temporary state before cleanup and be reviewed before enablement.

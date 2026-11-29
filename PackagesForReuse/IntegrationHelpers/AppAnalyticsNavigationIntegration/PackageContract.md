@@ -1,37 +1,19 @@
-# AppAnalyticsNavigationIntegration Integration Helper Contract
+# AppAnalyticsNavigationIntegration Contract
 
-## Status
+## Role and revision scope
 
-This is an optional integration helper, not a root infrastructure package. Root packages remain 100% single-folder standalone without this helper.
+This optional integration helper is intended to map an explicitly approved subset of navigation diagnostics into analytics events. Confirm actual products, targets, dependency constraints, and API behavior in the selected source revision. This contract describes requirements; it does not prove implementation or verification.
 
-## Requires
+## Package independence and compatibility
 
-AppAnalytics + AppNavigation
+AppAnalytics and AppNavigation must remain usable without this helper. Confirm compatible dependency versions and target composition for the selected revisions; do not infer compatibility from package names or repository layout.
 
-## Purpose
+## Data boundary and ownership
 
-Maps navigation diagnostic events into sanitized analytics events.
+The mapping must preserve an explicit, reviewed allowlist of bounded, non-sensitive fields. Exclude route parameters, deep-link or URL contents, query strings, free-form text, user identifiers, request/response bodies, headers, token-bearing URLs, notification copy, and raw error descriptions by default. Any proposed field requires a documented purpose and privacy classification.
 
-## Copy modes
+The consumer owns event taxonomy, consent and enablement, sampling, destination, access, retention, deletion, and data classification. This helper does not authorize collection or establish consent. Do not treat a mapping function as proof that emitted values are sanitized.
 
-1. **Copy-file mode:** copy the matching file from `Packages/IntegrationHelpers/CopyFiles/` into a host app/integration target that already imports the required root packages.
-2. **Helper-package mode:** use this folder as a small Swift Package when the required root packages are available beside it or when its manifest is adapted to Git URL dependencies.
+## Verification and evidence
 
-## Privacy rule
-
-Helpers must not send raw backend bodies, HTTP headers, token-bearing URLs, notification copy, or raw `String(describing: error)` into analytics/telemetry.
-
-## Verification
-
-From this folder, run:
-
-```bash
-swift test
-```
-
-From the package workspace, run:
-
-```bash
-./Packages/verify_integration_helpers.sh
-./Packages/verify_single_folder_standalone.sh
-```
+Inspect the exact dependency revisions, targets, mapping behavior, and reachable telemetry sinks before relying on a privacy guarantee. Where authorized, verify that only allowlisted fields are emitted and that excluded sensitive values do not reach analytics. A disabled verifier is unavailable, not a pass; use verification only when it is enabled, safe, and authorized for the task.

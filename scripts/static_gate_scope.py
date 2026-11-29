@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import stat
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -41,6 +42,23 @@ MAX_GIT_PATH_RECORD_BYTES = 16 * 1024
 MAX_IGNORED_METADATA_BYTES = 2 * 1024 * 1024
 MAX_IGNORED_METADATA_PATHS = 8192
 MAX_SUBMODULE_PATHS = 256
+
+
+def git_subprocess_environment() -> dict[str, str]:
+    """Ignore inherited Git overrides and user config for repository evidence."""
+    environment = {
+        key: value for key, value in os.environ.items()
+        if not key.startswith("GIT_")
+    }
+    environment.update(
+        {
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_SYSTEM": os.devnull,
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_NO_REPLACE_OBJECTS": "1",
+        }
+    )
+    return environment
 
 
 def nonnegative_findings_limit(raw: str) -> int:
@@ -91,17 +109,53 @@ class FindingCollector:
         )
 
 
-class OversizedScanInputError(Exception):
+class ScanInputError(Exception):
+    """Raised when a scan input cannot be read as stable regular UTF-8 text."""
+
+
+class OversizedScanInputError(ScanInputError):
     """Raised when a source file exceeds the fixed scanner read envelope."""
 
 
+def scan_file_signature(metadata: os.stat_result) -> tuple[int, int, int, int, int]:
+    return (
+        metadata.st_dev,
+        metadata.st_ino,
+        metadata.st_size,
+        metadata.st_mtime_ns,
+        metadata.st_ctime_ns,
+    )
+
+
 def read_text_limited(path: Path, max_bytes: int = MAX_SCAN_BYTES) -> str:
-    """Read at most max_bytes plus one sentinel byte and decode like read_text(errors=ignore)."""
-    with path.open("rb") as source:
-        data = source.read(max_bytes + 1)
+    """Read a stable regular UTF-8 file within the scanner's bounded byte envelope."""
+    if type(max_bytes) is not int or max_bytes < 0:
+        raise ValueError("max_bytes must be a nonnegative integer")
+    try:
+        descriptor = os.open(
+            path,
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0),
+        )
+        with os.fdopen(descriptor, "rb") as source:
+            before = os.fstat(source.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                raise ScanInputError(f"scan input is not a regular file: {path}")
+            if before.st_size > max_bytes:
+                raise OversizedScanInputError(f"input exceeds {max_bytes} bytes")
+            data = source.read(max_bytes + 1)
+            after = os.fstat(source.fileno())
+    except OSError as error:
+        raise ScanInputError(f"cannot safely read scan input {path}: {error}") from error
     if len(data) > max_bytes:
         raise OversizedScanInputError(f"input exceeds {max_bytes} bytes")
-    text = data.decode("utf-8", errors="ignore")
+    if len(data) != before.st_size or scan_file_signature(before) != scan_file_signature(after):
+        raise ScanInputError(f"scan input changed while being read: {path}")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise ScanInputError(f"scan input is not valid UTF-8: {path}") from error
     return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
@@ -199,7 +253,12 @@ def iter_git_nul_records(
 ) -> Iterator[bytes]:
     """Stream NUL-delimited Git records with bounded working memory."""
     try:
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env=git_subprocess_environment(),
+        )
     except OSError as error:
         raise SystemExit(failure_message) from error
     if process.stdout is None:
@@ -343,6 +402,7 @@ def is_ignored_untracked_target(root: Path, path: Path, ignored_paths: set[Path]
         ["git", "-C", str(root), "check-ignore", "-q", "--", relative.as_posix()],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        env=git_subprocess_environment(),
     )
     if result.returncode == 0:
         return True
@@ -451,7 +511,7 @@ def iter_baseline_gate_files(
     """Yield the exact eligible universe shared by a named baseline gate and its wrapper."""
     if gate not in BASELINE_GATE_RULES:
         raise SystemExit(f"Unknown baseline gate: {gate}")
-    pattern, excluded_substrings = BASELINE_GATE_RULES[gate]
+    pattern, excluded_paths = BASELINE_GATE_RULES[gate]
     root = repo_root().resolve()
     ordered_roots = sorted(
         {scan_root.absolute() for scan_root in roots},
@@ -484,10 +544,14 @@ def iter_baseline_gate_files(
             if value == "Tests":
                 return any(part == "Tests" or part.endswith("Tests") or part.endswith("Tests.swift")
                            for part in relative.parts)
-            return value in relative.as_posix()
+            excluded_parts = tuple(value.split("/"))
+            return any(
+                relative.parts[index:index + len(excluded_parts)] == excluded_parts
+                for index in range(len(relative.parts) - len(excluded_parts) + 1)
+            )
 
         return any(part in (extra_excludes or set()) for part in relative.parts) or any(
-            matches(value) for value in excluded_substrings
+            matches(value) for value in excluded_paths
         )
 
     def on_walk_error(error: OSError) -> None:

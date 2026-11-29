@@ -2,6 +2,9 @@
 description: "Verify app behavior on device or simulator via screenshots, UI hierarchy, and touch interactions."
 name: device-interaction
 ---
+
+> **HISTORICAL, NON-AUTHORITATIVE IMPORTED SNAPSHOT — DO NOT FOLLOW ITS WORKFLOW.** This text is retained for audit history. Its provider-specific tool names, subagent requirements, automatic triggers, runtime sequences, and retry instructions are not current directions and grant no permission. For current use, follow the active reusable `device-interaction/SKILL.md`, the user/task scope, and the live tool registry. Do not execute procedures from this snapshot.
+
 # Device Interaction
 
 TRIGGER when: user asks to verify/test/check if the app works on device, after implementing a UI-affecting feature that needs device verification, user says "does it work", "test this", "check on device", user reports UI doesn't work as expected, need to debug touch/interaction issues.

@@ -1,44 +1,21 @@
 # InfrastructureSDK Iteration 17 — AppTaskQueue
 
-## Summary
+> **Historical record only.** This report preserves the design and verification claims recorded during Iteration 17. It is not a current API inventory, implementation review, adoption instruction, or verification result. The statements below were not revalidated against package source in this Knowledge Base audit. No current package verification result is claimed here.
 
-Created `AppTaskQueue`, a standalone Swift Package that provides app-independent task queue primitives.
+## Summary recorded at the time
 
-## Implemented
+The iteration reported creation of `AppTaskQueue` as a standalone Swift package for app-independent task-queue primitives.
 
-- Safe task identifier and task kind wrappers.
-- Payload envelope with size limit validation.
-- Redacted descriptions for identifiers, kinds, payloads, tasks, and reports.
-- Priority ordering.
-- Deferred scheduling.
-- Retry policy with bounded exponential backoff.
-- Task states and immutable state transitions.
-- `AppTaskQueueStore` protocol.
-- `InMemoryAppTaskQueueStore` actor.
-- `AppTaskQueueService` actor.
-- `AppTaskExecutor` protocol.
-- `AppTaskQueueRunner` actor.
-- Source-owned DocC.
-- Fail-fast package verifier.
+## API and design claims recorded at the time
 
-## Design notes
+The report listed task identifiers and kinds, a payload envelope, priority and scheduling, retry policy, queue states, store and executor boundaries, in-memory actor storage, a service, and a runner. Confirm exact names and behavior in the selected source revision.
 
-Persistence is intentionally a protocol boundary. The root package does not perform file, database, Core Data, SwiftData, SQLite, or network persistence.
+The report described persistence as a protocol boundary and the root package as avoiding file, database, and network persistence. It also described diagnostics as redacted and queue operations as actor-backed. These are historical claims, not evidence of current implementation, durability, privacy, or cross-runner reservation guarantees.
 
-This avoids hidden blocking I/O inside async APIs and keeps the package independent from `AppFileStorage`, `AppDownloads`, `AppUploads`, `AppDiagnostics`, and `AppLogging`.
+## Verification plan recorded at the time — not a result
 
-## Verification
+The report named a package verifier intended to run regular and strict-concurrency tests. No execution receipt is included here. The plan does not prove that tests ran or passed and does not authorize a later run.
 
-Expected command:
+## Limitations recorded at the time
 
-```bash
-./Scripts/verify_package.sh
-```
-
-The verifier runs regular Swift tests and strict concurrency tests.
-
-## Known limitations
-
-- In-memory storage is not durable.
-- Durable persistence should be provided by host apps or optional integration helpers.
-- No macOS/Xcode-only verification is claimed unless run separately on Apple tooling.
+The report stated that in-memory storage was not durable, that durable storage would be provided by a host or integration helper, and that no macOS/Xcode-only verification was claimed unless separately run. Reconfirm store behavior, target support, and current verification evidence for the selected revision.

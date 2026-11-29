@@ -272,6 +272,7 @@ import UniformTypeIdentifiers
 @Observable
 final class TextDocument: Document {
     static let readableContentTypes = [UTType.plainText]
+    static let writableContentTypes = [UTType.plainText]
 
     var text: String
 
@@ -347,6 +348,7 @@ struct ImageSnapshot {
 @Observable
 final class ImageDocument: Document {
     static let readableContentTypes: [UTType] = [.jpeg]
+    static let writableContentTypes: [UTType] = [.jpeg]
 
     var displayImage: CGImage?
     var compressionQuality: Double = 0.9
@@ -481,6 +483,7 @@ struct NotebookPage: Equatable {
 @Observable
 final class NotebookDocument: Document {
     static let readableContentTypes: [UTType] = [.notebook]
+    static let writableContentTypes: [UTType] = [.notebook]
 
     var metadata: NotebookMetadata
     var pages: [UUID: NotebookPage]
@@ -512,13 +515,14 @@ extension NotebookDocument {
             var pages: [UUID: NotebookPage] = [:]
             for id in metadata.pageOrder {
                 let filename = "\(id.uuidString).txt"
-                if let data = pageWrappers[filename]?
+                guard let data = pageWrappers[filename]?
                     .regularFileContents,
-                   let text = String(
-                       data: data, encoding: .utf8
-                   ) {
-                    pages[id] = NotebookPage(text: text)
+                      let text = String(
+                          data: data, encoding: .utf8
+                      ) else {
+                    throw CocoaError(.fileReadCorruptFile)
                 }
+                pages[id] = NotebookPage(text: text)
             }
             return NotebookSnapshot(
                 metadata: metadata, pages: pages
@@ -579,7 +583,7 @@ extension NotebookDocument {
 }
 ```
 
-> **Important:** `FileWrapper` loads file contents **on demand**. A child file may be gone or inaccessible by the time you call `regularFileContents`, even if it existed when you opened the package. Always handle errors when reading children.
+> **Important:** `FileWrapper` loads file contents **on demand**. A child file may be gone or inaccessible by the time you call `regularFileContents`, even if it existed when you opened the package. The reader throws if any page named by the metadata is missing or invalid, so a later save cannot silently replace the package with an incomplete snapshot. If partial recovery is a product requirement, preserve the original package and make recovery explicit.
 
 ## Progress reporting with `Subprogress`
 
@@ -774,6 +778,7 @@ struct NotebookPage: Equatable {
 @Observable
 final class NotebookDocument: Document {
     static let readableContentTypes: [UTType] = [.notebook]
+    static let writableContentTypes: [UTType] = [.notebook]
 
     var metadata: NotebookMetadata
     var pages: [UUID: NotebookPage]

@@ -6,7 +6,7 @@ Secure generic upload service with URL, size, retry and cancellation policies.
 
 ## Status In This Repository
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+Reusable vault package stored under `./PackagesForReuse`; not connected to the consuming app unless copied into `./PackagesInUse`.
 
 ## What Problem It Solves
 
@@ -42,7 +42,10 @@ Package owns upload mechanics; host apps own endpoints, auth, progress UI, paylo
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The following path example applies only when the consuming project explicitly adopts the
+`PackagesForReuse` / `PackagesInUse` source-only layout and its `Package.swift` is under
+`PackagesInUse`. The dependency path is relative to that manifest. Other layouts must select
+paths from their own package-adoption contract.
 
 ```swift
 dependencies: [
@@ -58,7 +61,7 @@ targets: [
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppUploads`.
+For Xcode, the `PackagesForReuse/AppUploads` selection is likewise specific to that adopted layout; other consuming projects select the path recorded by their own package-adoption contract.
 
 ## Remote SwiftPM Usage
 
@@ -80,15 +83,14 @@ targets: [
 
 Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
 
-## Current TchopApp Source-Only Usage
+## Source-Only Integration (When Selected)
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+Apply these steps only when the consuming project explicitly adopts the `PackagesForReuse` / `PackagesInUse` source-only layout. Package presence in `PackagesForReuse` alone does not establish adoption or target membership.
 
-1. Keep the reviewed package in `./PackagesForReuse/AppUploads`.
-2. Copy/sync it into `./PackagesInUse/AppUploads`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+1. Keep the reviewed package snapshot in `./PackagesForReuse/AppUploads`.
+2. Copy it into `./PackagesInUse/AppUploads` only when the consuming project's package-adoption record selects it for a current requirement.
+3. Follow the consuming project's package-adoption contract to add required sources and resources to its targets; this package page does not prescribe project-file edits.
+4. Keep product-specific policy in the consuming app.
 
 ## Basic Usage
 
@@ -100,19 +102,15 @@ import AppUploads
 
 ## Verification
 
-From this package folder, run:
+When the current package status confirms that `Scripts/verify_package.sh` is available and the active task permits it, run the verifier from this package folder:
 
 ```zsh
 ./Scripts/verify_package.sh
 ```
 
-For source-only app integration, also run the host app's required verification, usually:
+The script's presence is not evidence that verification ran or passed. Record the exact package revision and terminal result; otherwise report the verifier as unavailable or not run.
 
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+For source-only consumer integration, follow the consuming project's current documentation route and permission gates. This package page does not authorize host-app builds, tests, Simulator work, or other runtime checks.
 
 ## More Documentation
 

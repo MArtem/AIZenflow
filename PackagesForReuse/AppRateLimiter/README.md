@@ -2,123 +2,40 @@
 
 ## Summary
 
-Fixed-window and token-bucket rate limiting mechanics.
+AppRateLimiter is intended to provide reusable rate-limiting decisions. The supported policies, public API, time and cost units, store behavior, and resource bounds are revision-specific; confirm them against the exact selected package revision.
 
-## Status In This Repository
+## When to use it
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+- Multiple consumers need a shared rate-limiting boundary with explicit policy.
+- Rejection behavior and store-failure policy have an owner in the consumer.
 
-## What Problem It Solves
+## When not to use it
 
-- Prevents repeated action/request storms.
-- Makes fail-open/fail-closed policy visible through store errors.
-- Provides reusable limits independent of product behavior.
+- A local interaction only needs simple debouncing.
+- The product has not defined what rate-limit rejection means.
+- The feature needs authorization; rate limiting does not grant permission to perform an action.
 
-## What It Does
+## Ownership boundary
 
-- Rate limit identifiers/costs.
-- Fixed-window/token-bucket evaluation.
-- Store-backed limit state.
+The consumer owns key scope, limits and costs, rejection behavior, fail-open or fail-closed policy, storage durability, user-facing copy, and diagnostic collection.
 
-## When To Use It
+## Privacy and resources
 
-- you need reusable throttling for actions, API calls or background work.
-- limits must survive or coordinate through a store.
+Keep raw keys out of textual descriptions, logs, and diagnostics. Bound key cardinality or define a reset lifecycle when state can grow with input. Confirm the selected revision's memory, persistence, concurrency, and eviction behavior.
 
-## When Not To Use It
+## Adoption
 
-- a simple button-level debounce is enough.
-- rate-limit rejection policy is not yet defined.
+Select an exact package revision and use the consumer's package-adoption contract for distribution, integration mode, target membership, and rollback. This document does not prescribe SwiftPM, repository paths, project edits, or source-only integration.
 
-## Ownership Boundary
+## Basic usage
 
-Package owns rate-limit mechanics; host apps own user-facing copy, fail-open/fail-closed policy, scopes and telemetry.
-
-## Products And Targets
-
-- **Library products**: `AppRateLimiter`
-- **SwiftPM targets**: `AppRateLimiter`
-- **Repository path**: `./PackagesForReuse/AppRateLimiter`
-
-## Local SwiftPM Usage
-
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
-
-```swift
-dependencies: [
-    .package(path: "../PackagesForReuse/AppRateLimiter")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppRateLimiter"
-        ]
-    )
-]
-```
-
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppRateLimiter`.
-
-## Remote SwiftPM Usage
-
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppRateLimiter.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppRateLimiter"
-        ]
-    )
-]
-```
-
-Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
-
-## Current TchopApp Source-Only Usage
-
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
-
-1. Keep the reviewed package in `./PackagesForReuse/AppRateLimiter`.
-2. Copy/sync it into `./PackagesInUse/AppRateLimiter`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
-
-## Basic Usage
-
-```swift
-import AppRateLimiter
-
-// Use the package APIs from the target that owns product-specific policy.
-```
+Verify the module and product names against the selected revision before importing the package.
 
 ## Verification
 
-From this package folder, run:
+Automated package verification is disabled in this distribution and provides no result. Do not treat invoking `Scripts/verify_package.sh` as a check. Select permitted verification for the exact revision through the consumer's package-adoption contract.
 
-```zsh
-./Scripts/verify_package.sh
-```
+## More documentation
 
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
-
-## More Documentation
-
-- `./PackageContract.md`
-- `./REUSE.md`
-
-## Documentation Maintenance
-
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+- `PackageContract.md`
+- `REUSE.md`

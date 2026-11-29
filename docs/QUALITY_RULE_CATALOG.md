@@ -66,7 +66,7 @@ This bounded catalog covers the active reusable norms used by bootstrap, routing
 - Source date: 2026-09-08
 - Revisit: Any change in commit authority, review threshold, or evidence contract
 
-## `QC.MODEL.ROUTING` v1.0
+## `QC.MODEL.ROUTING` v1.1
 
 - Owner: Documentation Vault
 - Scope: Model and reasoning selection for the named task or implementation plan

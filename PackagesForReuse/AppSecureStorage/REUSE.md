@@ -1,27 +1,19 @@
-# Reuse Guide — AppSecureStorage
+# AppSecureStorage Reuse Guide
 
-## Package Kind
+## Consumer fit
 
-`root-package`
+Consider this package for persistent local credentials or other sensitive values only when the consumer has an explicit access, lifecycle, and recovery policy. Use a non-sensitive store for ordinary cache or configuration.
 
-## Products
+## Adoption checks
 
-- `AppSecureStorage`
+1. Select an exact package revision and confirm its actual backend, public API, accessibility options, authentication controls, and failure behavior.
+2. Define access groups, service/namespace policy, user-presence requirements, and target configuration in the consumer. Do not infer platform protection from a type name.
+3. Define rotation/revocation, migration, logout, account deletion, retention, backup, and recovery before persisting production credentials.
+4. Treat keys and namespaces as sensitive identifiers; keep raw values and deterministic key fingerprints out of logs, diagnostics, and exports.
+5. Require secure storage to fail closed. Do not fall back to plaintext files, `UserDefaults`, or weaker protection when a requested control is unavailable.
+6. Keep authentication, session, authorization, access-group decisions, and user-facing recovery with the consumer.
+7. The package verifier is disabled in this distribution and provides no verification result. Follow only checks permitted by the consumer's active task.
 
-## How To Connect Locally
+## Ownership boundary
 
-1. Copy this folder into the target project under `./Packages/AppSecureStorage`.
-2. Run:
-
-```zsh
-cd ./Packages/AppSecureStorage
-./Scripts/verify_package.sh
-```
-
-3. Add the local Swift package path to Xcode or the host package manifest.
-4. Link only the required product(s).
-5. Keep app-specific policy, routes, DTOs, UI copy, persistence schema, and product decisions outside the package.
-
-## When Not To Connect
-
-Do not connect this package if the current app has no concrete use for the mechanism yet. Keep it in `./PackagesForReuse` until needed.
+Secure storage protects local material. It does not prove identity, session validity, or permission to perform a product action. The consumer owns the protected value's purpose and lifecycle.

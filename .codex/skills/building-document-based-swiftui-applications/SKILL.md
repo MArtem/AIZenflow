@@ -17,4 +17,10 @@ A skill never grants permission. Do not infer approval to edit application code,
 
 Read `references/apple-source/APPLE_SOURCE_REFERENCE.md` when this topic is active, then read only the linked reference files needed for the concrete question. The original references and helper script are preserved under `references/apple-source/`; they are not run or executed automatically.
 
+## Verified reference corrections
+
+- In `references/apple-source/references/creating-document-apps.md`, a page listed in metadata must not be silently skipped when its wrapper is missing, unreadable, or invalid; the canonical example throws a read error. Skipping it can return an incomplete document as success.
+- The chunked-write example truncates the destination before streaming. A write failure can therefore leave empty or partial data. Do not imply the previous destination is preserved or that the operation is atomic; stage and replace only when the required data-preservation contract and API semantics support it.
+- In `references/apple-source/references/uniform-type-identifiers.md`, custom identifiers must stay lowercase reverse-DNS; normalize the mixed-case examples (for example, `com.myapp.restaurantmenu`).
+
 Version-specific availability, behavior, and performance statements in the source must be checked against the project's deployment targets and active SDK before implementation. Do not present unverified source claims as current platform guarantees.

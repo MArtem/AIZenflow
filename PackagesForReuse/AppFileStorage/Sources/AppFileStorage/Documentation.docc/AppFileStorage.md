@@ -1,22 +1,21 @@
-# AppFileStorage
+# ``AppFileStorage``
 
-A standalone, app-independent file storage package for iOS infrastructure projects.
+`AppFileStorage` is intended to provide app-independent primitives for local files owned by a consuming project. This page describes the intended contract; the current package manifest and implementation were not inspected in this documentation-only audit. Verify the selected revision's exports, platform availability, and filesystem behavior before relying on this page.
 
-## Purpose
+## Intended Purpose
 
-`AppFileStorage` provides a privacy-aware mechanism for storing files under app-owned directories using safe relative paths, atomic writes, cleanup policies, size calculation, diagnostics, and test-friendly directory providers.
+The package contract covers storage domains, safe relative paths, copy/write/remove operations, cleanup, size accounting, and privacy-conscious diagnostics.
 
 ## Non-goals
 
-This package does not define product-specific file names, feature-specific repositories, media picker UI, downloads, uploads, image pipeline behavior, or diagnostics export formats.
+The intended root package does not own product-specific filenames, feature repositories, media-picker UI, downloads, uploads, image-pipeline behavior, or diagnostics export formats.
 
-## Standalone contract
+## Intended Safety Requirements
 
-The package has no sibling package dependencies and can be copied as a single folder into another project.
+Relative paths must be component-based and reject traversal/separator input. Reads and writes must remain within the configured storage domain after symlink resolution. Atomic replacement must preserve an existing destination until a replacement is ready. Descriptions and diagnostics must not reveal raw namespace values, relative or absolute paths, URL query values, tokens, user IDs, or private filenames. These are normative requirements, not evidence that the selected implementation meets them.
 
+Use only a directory the consumer owns and is prepared to manage. The consumer controls entitlements, retention, cleanup, backup, privacy classification, and user-facing errors. This package is not a secret-storage mechanism.
 
-## Safety Notes
+## Verification Status
 
-`LocalFileStorage` validates component-based relative paths and verifies resolved URLs stay inside the configured storage directory after symlink resolution. This prevents a file placed inside the storage tree from redirecting reads or writes to another location.
-
-Atomic writes use replacement semantics so an existing destination is not removed before the new file is ready.
+Static review on 2026-11-28 found `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` disabled before checks. This revision is `UNAVAILABLE`, was not executed, and provides no package-verification result. Do not run it. Future verification requires a reviewed available verifier revision and explicit authorization in the active task.

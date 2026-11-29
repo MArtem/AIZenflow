@@ -1,46 +1,31 @@
 # AppShareExtensionSupport Package Contract
 
-## Single-folder standalone status
+## Purpose
 
-This folder is a complete Swift Package. It can be copied by itself into another repository and opened/tested as a Swift Package without copying sibling packages from this repository.
+This package covers reusable mechanics for importing content shared through an iOS share extension and handing accepted items to a containing app. Product destinations, user experience, authentication, publishing, and product-specific models remain owned by the consuming app.
 
-Required contents:
+This document states design and ownership requirements. Treat concrete APIs, supported input types, persistence guarantees, and failure behavior as revision-bound: verify them against the exact package source revision before relying on them.
 
-```text
-AppShareExtensionSupport/
-  Package.swift
-  README.md
-  PackageContract.md
-  Sources/
-  Tests/
-```
+## Trust boundary
 
-## Responsibility
+Treat every item supplied through a share extension, `NSItemProvider`, URL, file, or other external source as untrusted input. Before persistence or downstream use, the consuming integration must define and enforce limits for accepted type, size, count, duration, dimensions, encoding, and source. Reject unsupported or malformed content safely. Do not interpret successful import as authorization to display, publish, or otherwise act on the content.
 
-Standalone share extension import/storage support package. It owns generic share-item mechanics, not product-specific destinations.
+Imported content must have an explicit storage location, file-protection policy, cleanup policy, and failure behavior. Avoid trusting provider-supplied filenames or paths; use a safe app-owned destination and ensure partial writes cannot be mistaken for complete items.
 
-## Dependency rule
+## Ownership and persistence
 
-This package must not contain sibling path dependencies such as `.package(path: "../AppNetworking")`. Source and test files must not import modules owned by sibling root packages.
+The containing app owns the App Group identifier and entitlements, item schema and compatibility policy, data classification and access rules, retention and cleanup, user-facing status, and product mapping. The extension and containing app must agree on the persisted representation and on how they handle concurrent access, retries, duplicate delivery, interruption, and removal.
 
-## Composition rule
+If a selected package revision provides a JSON store or quarantine behavior, verify its exact schema, atomicity, isolation, recovery, and deletion semantics in that revision. Do not infer durability, corruption handling, or same-identifier update behavior from a type name or this document.
 
-If this package needs to be composed with another root package, that composition must live in a host app target or in an optional integration helper package/file under `Packages/IntegrationHelpers`.
+## Composition and dependencies
 
-## Verification
+A standalone reusable package must declare the dependencies needed by its own source and must not rely on undeclared sibling paths. Product-specific composition belongs in the containing app or an explicitly maintained integration layer. Any additional dependency or shared contract must have a named owner and a documented compatibility boundary.
 
-From this folder, run:
+## Failure behavior
 
-```bash
-swift test
-```
+Import and persistence failures must remain distinguishable from success. Callers need a defined response for unsupported types, corrupt data, size-limit violations, unavailable shared storage, interrupted writes, and cleanup failures. Do not report an item as ready for use until the persistence contract for the selected revision confirms that it is complete and accessible to the intended process.
 
-From the repository package workspace, run:
+## Revision-bound verification
 
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_foundation_only_packages.sh
-# On macOS/Xcode:
-./Packages/verify_apple_packages_macos.sh
-./Packages/verify_strict_concurrency_macos.sh
-```
+Before adoption, inspect the exact package revision for its public API, supported OS and target requirements, entitlements, input limits, persistence format, concurrency behavior, and failure semantics. Use only verification commands that are present, enabled, and safe in that revision. A disabled verifier or a documentation statement is not evidence that the package passed verification.

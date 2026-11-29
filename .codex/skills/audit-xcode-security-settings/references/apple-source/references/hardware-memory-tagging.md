@@ -6,16 +6,17 @@ Hardware memory tagging (Memory Integrity Enforcement) uses ARM Memory Tagging E
 
 ## What It Does
 
-Each memory allocation and pointer receives an embedded **tag** value. When your app accesses memory through a pointer, the hardware checks that the pointer's tag matches the allocation's tag. If the tags don't match — because of a use-after-free, buffer overflow, or other memory corruption — the app crashes instead of performing the unsafe access.
+Each new memory allocation and pointers to that memory carry **tag** values. On access, the hardware compares the pointer tag with the allocation tag. A mismatch indicates a possible use-after-free, out-of-bounds access, or other memory error; hard mode terminates the process, while soft mode reports a simulated crash.
 
 Checked pointer arithmetic is the companion protection on platforms that support it: it stops pointer arithmetic from overflowing into the tag in the first place. See `checked-pointer-arithmetic.md`.
 
 ## What Vulnerabilities It Mitigates
 
-- **Use-after-free** — accessing memory after it has been freed (the freed memory gets a new tag)
-- **Heap buffer overflow** — accessing memory beyond the allocated region (adjacent allocations have different tags)
-- **Out-of-bounds access** — reading or writing past array boundaries
-- **Double-free** — freeing memory that has already been freed
+- **Use-after-free** — a stale pointer may be detected when the tag on the reused allocation differs from the pointer tag.
+- **Heap buffer overflow** — an access may be detected when it reaches memory with a different tag; adjacent allocations are not guaranteed to have different tags.
+- **Out-of-bounds access** — an access may be detected when the pointer tag differs from the tag for the accessed memory; this is not an exact sub-object bounds check.
+
+Hardware memory tagging checks tags on memory access; it does not guarantee detection of every memory error or double-free. The tag space is finite, so an invalid access can escape detection when pointer and allocation tags match; Arm’s [MTE white paper](https://developer.arm.com/-/media/Arm%20Developer%20Community/PDF/Arm_Memory_Tagging_Extension_Whitepaper.pdf?hash=D9F2FA87FEA090C2B20938F09BBAC71698FA18BA&la=en&revision=ef3521b9-322c-4536-a800-5ee35a0e7665) notes that different allocations are not guaranteed to receive different tags. Do not claim complete coverage.
 
 ## How to Enable
 
@@ -23,9 +24,11 @@ Checked pointer arithmetic is the companion protection on platforms that support
 
 **Entitlement:** `com.apple.security.hardened-process.checked-allocations`
 
+When adding entitlements manually, include the prerequisite `com.apple.security.hardened-process` and `com.apple.security.hardened-process.enhanced-security-version-string` entitlements documented by Apple; prefer Xcode’s capability editor to maintain dependencies.
+
 ### Soft Mode.
 
-Soft mode produces **simulated crashes** (crash reports) instead of actually terminating the app. Use this to find memory bugs without impacting users.
+Soft mode reports a **simulated crash** instead of terminating the process after a detected mismatch. It still changes runtime behavior and emits diagnostics; use it only within an authorized diagnostic scope, and do not treat a clean soft-mode run as proof that hard mode is safe.
 
 **Entitlement:** `com.apple.security.hardened-process.checked-allocations.soft-mode`
 
@@ -44,7 +47,7 @@ For detailed diagnostics during development, navigate to Scheme Editor > Run > D
 
 ## Code Changes Required
 
-None for basic adoption. Hardware memory tagging is a runtime enforcement mechanism — no source code annotations are needed. However, code with latent memory bugs will safely abort (or produce simulated crash reports in soft mode).
+Basic adoption needs no source annotations. Review code that stores application data in pointer high bits or performs custom pointer arithmetic: Apple identifies bits 56–59 as the memory tag and warns against repurposing them. Hardware checks only tag mismatches, so do not promise that all latent memory bugs will be detected.
 
 ## How to Disable
 
@@ -54,10 +57,10 @@ Remove the `com.apple.security.hardened-process.checked-allocations` entitlement
 
 ## Platform Availability
 
-- **Hardware:** Available on iPhone and iPad with an A19 chip or later, Mac and Apple Vision Pro with an M5 chip or later, and Apple Watch with an S11 chip or later. (The iPhone 17 family is the first A19 generation.)
+- **Hardware listed by Apple:** iPhone and iPad with an A19 chip or later, and Mac and Apple Vision Pro with an M5 chip or later. Apple’s current Enhanced Security documentation does not list Apple Watch/S11 for hardware memory tagging. Do not infer Watch support from watchOS Enhanced Security availability or from S11 support for `arm64e.x1`; treat it as unverified unless Apple documents it. On hardware without memory-tagging support, the setting has no effect. See [Apple’s Enhanced Security guide](https://developer.apple.com/documentation/xcode/enabling-enhanced-security-for-your-app) and [checked-allocations entitlement](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.hardened-process.checked-allocations).
 
 ## Performance and Stability Impact
 
-- **Performance:** Moderate overhead due to hardware tag checking on every memory access. Profile your app.
-- **Stability:** Code with latent memory bugs **will crash**. Use soft mode first to identify and fix issues before enforcing.
+- **Performance:** Apple warns that Enhanced Security can affect performance, but its current documentation does not establish a universal “moderate” overhead for memory tagging. Impact depends on workload and platform; measure only when an authorized performance decision requires it.
+- **Stability:** In hard mode, a detected tag mismatch terminates the process; soft mode reports a simulated crash. Tag checks do not detect every memory-safety bug, so do not promise that all latent bugs will be found. Use the documented soft-mode workflow where appropriate.
 - **Adoption path:** Enable soft mode > review simulated crash reports > fix memory bugs > disable soft mode for production.

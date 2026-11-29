@@ -1,11 +1,11 @@
 ---
 name: device-interaction
-description: "Interact with an explicitly authorized iOS Simulator or device through the currently registered Xcode MCP device-interaction tools."
+description: "Interact with an explicitly authorized iOS Simulator or device through the currently registered device-interaction tools."
 ---
 
 # device-interaction
 
-Authorized runtime UI verification using Xcode MCP.
+Authorized runtime UI verification through currently available device-interaction tools.
 
 ## Authority and permission boundary
 
@@ -17,8 +17,8 @@ A skill never grants permission. Do not infer approval to edit application code,
 
 Read `references/apple-source/APPLE_SOURCE_REFERENCE.md` when this topic is active, then read only the linked reference files needed for the concrete question. The original references and helper script are preserved under `references/apple-source/`; they are not run or executed automatically.
 
-## Current Xcode MCP compatibility
+## Tool compatibility
 
-Use only tools that are registered in the current session and follow their current schemas. The currently observed names are `mcp__xcode__DeviceInteractionStartSession`, `mcp__xcode__DeviceInteractionStartWorkspaceSession`, `mcp__xcode__DeviceInteractionSynthesize`, `mcp__xcode__DeviceInteractionInstallAndRun`, and `mcp__xcode__DeviceInteractionEndSession`. The event tool is `DeviceInteractionSynthesize` (not `DeviceEventSynthesize`); its session argument is `interactSessionKey` (not `interactionSessionKey`). No generic Agent/subagent tool is assumed or required.
+Discover device-interaction tools from the active tool registry at the point of use and follow their current schemas. Do not rely on a provider prefix or tool name copied into this document. If no matching device-interaction tools are registered, report the capability as unavailable instead of guessing a backend or substituting unrelated build tools.
 
-A device session may boot a Simulator; install-and-run builds, installs, and launches the app. These are runtime side effects and require explicit authorization for the current block. Start the narrowest authorized session, capture only needed evidence, protect sensitive UI/log content, and close the session. Do not inspect returned artifact paths outside `/Users/Artem/.zenflow`; consume structured response data only when the active filesystem rules permit it. UI interaction evidence does not replace Instruments/profiler evidence.
+A device session may boot a Simulator; install-and-run builds, installs, and launches the app. These are runtime side effects and require explicit authorization for the current block. Start the narrowest authorized session, capture only needed evidence, protect sensitive UI/log content, and close the session. Do not open or follow returned artifact paths outside the task's authorized workspace roots; consume structured response data only when the active filesystem rules permit it. UI interaction evidence supports UI claims but does not establish performance metrics. Use Instruments/profiler evidence only when a performance claim is in scope.

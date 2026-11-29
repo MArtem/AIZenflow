@@ -1,51 +1,22 @@
-# AppFormValidation Reuse Notes
+# AppFormValidation Reuse Guide
 
-## Назначение
+## Adoption Preconditions
 
-`AppFormValidation` — standalone пакет для product-neutral валидации форм: безопасные идентификаторы, redacted field values, built-in rules, async custom rules, snapshot store boundary, in-memory store, and serialized form-state controller.
+1. Confirm a need for reusable form validation/state behavior and select this package only through the consumer's current package-adoption contract.
+2. Verify product names, API, state semantics, privacy guarantees, and platform availability against the selected revision; this guide does not inspect implementation or manifest.
+3. Keep field labels, localization, accessibility phrasing, business-specific rules, backend validation, durable persistence, and recovery in the consuming project or a separately governed integration.
+4. Keep field values and raw identifiers out of descriptions, diagnostics, logs, analytics, and support payloads. Return machine-readable issues/codes for consumer presentation.
+5. Bind asynchronous validation results to the snapshot/revision they evaluated; confirm stale completions cannot replace newer state before relying on this behavior.
+6. Write or run package tests only when the active task explicitly authorizes test work.
 
-## Подключение через SwiftPM
+## Fit
 
-```swift
-.package(path: "PackagesForReuse/AppFormValidation")
-```
+Use the intended contract for generic form state and validation. Do not adopt it for a one-off guard or as a substitute for product-specific policy or durable storage.
 
-```swift
-.product(name: "AppFormValidation", package: "AppFormValidation")
-```
+## Local Integration
 
-## Source-only подключение
+Follow the consumer's approved package mode, location, target membership, and project-file workflow. A reusable-vault copy does not establish consumer adoption.
 
-Если проект использует source-only режим, копируйте `Sources/AppFormValidation/**/*.swift` в нужный target. `Package.swift`, `Tests`, `Docs`, `PackageContract.md`, `README.md`, `REUSE.md` и `Scripts/verify_package.sh` должны оставаться рядом с пакетом для переносимости.
+## Verification Status
 
-## Граница ответственности
-
-Пакет владеет:
-
-- безопасными form/field/rule/code identifiers;
-- redacted diagnostics для значений и идентификаторов;
-- deterministic local validation rules;
-- async custom validation rule boundary;
-- snapshot/store/controller primitives;
-- сериализацией `FormStateController` операций через suspending store calls.
-
-Host app владеет:
-
-- localized/user-visible validation messages;
-- field labels and accessibility phrasing;
-- product-specific password/email/business policies;
-- network-backed validation checks;
-- analytics/logging/error presentation;
-- durable storage implementation beyond in-memory store.
-
-## Текущее решение для TchopApp
-
-Connected source-only. `TchopApp` использует `./PackagesInUse/AppFormValidation` в `./TchopApp/ViewModels/LoginViewModel.swift` для product-neutral механики валидации login form.
-
-App-owned остаются localized/user-visible сообщения, email format policy, default-password strength policy, ReqRes trimming behavior, auth callbacks, throttling, analytics/error presentation, и любые будущие backend-backed validation checks.
-
-## Проверка
-
-```bash
-./Scripts/verify_package.sh
-```
+Static review on 2026-11-28 found `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` disabled before checks. This revision is `UNAVAILABLE`, was not executed, and provides no verification result. Do not invoke it. A future verification requires a reviewed available verifier revision and explicit authorization in the active task.

@@ -5,6 +5,14 @@ This is the deep reference for Figma implementation. Start with `FIGMA_TASK_ROUT
 prompt when that router identifies complex layout/components, unclear assets or behavior, repeated
 visual mismatch, or an explicit request for a full Figma implementation plan.
 
+## Execution Scope
+The prompt's implementation goal does not widen the user's requested deliverable or grant project
+access. A request for analysis, mapping, estimates, or an implementation plan is plan-only: return
+that deliverable and do not edit project files. Implement only when the current request explicitly
+asks for implementation and the target project/scope is clear. Follow current task permissions for
+Figma access, file inspection, code edits, tests, builds, Simulator, and other external actions;
+each remains separately authorized where required.
+
 Ты Senior iOS Engineer, SwiftUI Architect и Design Systems Engineer.
 
 Твоя задача: через Figma MCP внимательно прочитать дизайн из Figma и реализовать его как нативный SwiftUI-интерфейс в существующем iOS-проекте, не генерируя web-код, React, HTML, CSS или Tailwind.
@@ -58,7 +66,10 @@ iOS / SwiftUI
    - `pixel-perfect` — максимально сохранять Figma numbers, даже если часть значений локальна для экрана;
    - `native-adaptive` — сохранять визуальную идею и hierarchy, но адаптировать к SwiftUI, Dynamic Type, safe area и project tokens;
    - `design-system-first` — использовать existing tokens/components как приоритет, а Figma считать визуальной reference.
-4. Целевые устройства/ориентации: один simulator size, все iPhone widths, iPad, landscape, keyboard states.
+4. Целевые устройства/ориентации для реализации: только нужные экрану iPhone/simulator sizes,
+   orientation и keyboard states. Перед планированием проверок прочитай текущие user/project
+   verification overrides; не добавляй запрещённые ими устройства и способы проверки. Помечай
+   исключённые проверки как `OMITTED_BY_USER`, если они входят в исходный план.
 5. Нужные states/variants: empty, filled, loading, error, disabled, selected, pressed, focused, keyboard opened, dark mode.
 6. Наличие design-system page или component library, если Figma frame использует shared components.
 7. Assets/icons/images/fonts: есть ли их можно экспортировать/заменять SF Symbols/существующими assets, или нужен список missing assets.
@@ -639,14 +650,11 @@ Features/Home/Presentation/HomeScreenPreviewData.swift
 сама по себе не разрешает запуск. Build, tests, Simulator и визуальную
 проверку выполняет пользователь, пока он отдельно не делегировал конкретное
 действие; иначе рекомендуй нужную команду и отметь evidence как `not_run`.
-Если build отдельно разрешён, используй проектную команду с выходами и кэшами
-в разрешённом sandbox, например:
-
-```bash
-xcodebuild build
-```
-
-или релевантную проектную build-команду.
+Если build отдельно разрешён, сначала определи project, scheme и destination. Задай
+DerivedData, package state и прочие generated outputs внутри разрешённой workspace-песочницы.
+Не считай голую команду `xcodebuild build` безопасной: если подходящие локальные output/cache
+paths неизвестны, не запускай и не предлагай команду, которая пишет за пределы разрешённой
+области; отметь build как `not_run` и укажи, какое значение пути нужно уточнить.
 
 При отдельном разрешении на соответствующее действие и если оно релевантно:
 

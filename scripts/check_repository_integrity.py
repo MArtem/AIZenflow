@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Produce a read-only integrity receipt for explicitly allowlisted Git worktrees.
+"""Produce a bounded integrity receipt for explicitly allowlisted Git worktrees.
 
-The checker never fetches, writes, stages, cleans, or removes anything.  Each repository is
-provided as ``NAME|ABSOLUTE_PATH|BRANCH|REMOTE``.  A PASS requires an authenticated local branch
-and matching remote branch SHA, a checkout whose current HEAD agrees when that branch is checked
-out, and no staged/unstaged tracked deletions or untracked files.  Ignored files are deliberately
-excluded from the cleanliness claim.  Dirty user-owned files are reported as FAIL, not silently
-preserved as PASS.  Missing or unavailable identity evidence is BLOCKED.
+Local Git checks disable optional index writes and do not update refs, the worktree, or config.
+Remote parity uses ``git ls-remote`` and can contact the network or invoke a configured credential
+helper; effects outside the repository are outside this checker's control.  Each repository is
+provided as ``NAME|ABSOLUTE_PATH|BRANCH|REMOTE``.  A PASS requires a valid local branch whose SHA
+matches the remote branch, a checkout whose current HEAD agrees when that branch is checked out,
+and no staged/unstaged tracked deletions or untracked files.  Local branch, HEAD, and status are
+rechecked after the remote lookup; this is a sequential observation, not a lock on remote refs.
+Ignored files are deliberately excluded from the cleanliness claim.  Dirty user-owned files are
+reported as FAIL, not silently preserved as PASS.  Missing or unavailable identity evidence is
+BLOCKED.
 """
 
 from __future__ import annotations
@@ -15,8 +19,11 @@ import argparse
 import json
 import os
 import re
+import selectors
+import signal
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -49,7 +56,9 @@ def bounded_text(value: str) -> str:
 
 def safe_error(value: str) -> str:
     """Keep remote credentials out of a diagnostic receipt."""
-    redacted = re.sub(r"(https?://)([^/@\s]+)@", r"\1<redacted>@", value)
+    redacted = re.sub(r"((?:https?|ssh)://)([^/@\s]+)@", r"\1<redacted>@", value)
+    redacted = re.sub(r"(?i)([?&][^=\s&#]+)=([^&\s#]*)", r"\1<redacted>", redacted)
+    redacted = re.sub(r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s]+", r"\1<redacted>", redacted)
     return bounded_text(redacted)
 
 
@@ -87,14 +96,18 @@ def parse_spec(raw: str) -> RepositorySpec:
 
 
 def git_environment(allow_credential_helper: bool = False) -> dict[str, str]:
-    environment = os.environ.copy()
-    for key in (
-        "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
-        "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM",
-        "GIT_CONFIG_COUNT", "GIT_CONFIG_PARAMETERS",
-    ):
-        environment.pop(key, None)
-    environment.update({"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_SYSTEM": os.devnull, "GIT_NO_REPLACE_OBJECTS": "1"})
+    environment = {
+        key: value for key, value in os.environ.items()
+        if not key.startswith("GIT_")
+    }
+    environment.update(
+        {
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_SYSTEM": os.devnull,
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_NO_REPLACE_OBJECTS": "1",
+        }
+    )
     if allow_credential_helper:
         environment["GIT_TERMINAL_PROMPT"] = "0"
     else:
@@ -110,25 +123,116 @@ def run_git(
     allow_credential_helper: bool = False,
 ) -> str:
     try:
-        result = subprocess.run(
+        process = subprocess.Popen(
             ["/usr/bin/git", "-C", str(spec.path), *arguments],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env=git_environment(allow_credential_helper=allow_credential_helper),
-            timeout=COMMAND_TIMEOUT_SECONDS,
-            check=False,
+            start_new_session=True,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except OSError as error:
         raise IntegrityError(f"{spec.name}: bounded Git command failed: {error}") from error
-    if len(result.stdout) > maximum_bytes or len(result.stderr) > MAX_ERROR_LENGTH:
+    if process.stdout is None or process.stderr is None:
+        process.kill()
+        process.wait(timeout=COMMAND_TIMEOUT_SECONDS)
+        raise IntegrityError(f"{spec.name}: Git output pipes were unavailable")
+
+    stdout_buffer = bytearray()
+    stderr_buffer = bytearray()
+    output_exceeded = False
+    capture_error: OSError | ValueError | None = None
+    timed_out = False
+    termination_error: OSError | None = None
+    deadline = time.monotonic() + COMMAND_TIMEOUT_SECONDS
+
+    def stop_process() -> None:
+        nonlocal termination_error
+        try:
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGKILL)
+            else:
+                process.kill()
+        except ProcessLookupError:
+            pass
+        except OSError as error:
+            termination_error = error
+
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(process.stdout, selectors.EVENT_READ, (stdout_buffer, maximum_bytes))
+            selector.register(process.stderr, selectors.EVENT_READ, (stderr_buffer, MAX_ERROR_LENGTH))
+            while selector.get_map():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    timed_out = True
+                    break
+                try:
+                    ready = selector.select(timeout=remaining)
+                except OSError as error:
+                    capture_error = error
+                    break
+                for key, _ in ready:
+                    buffer, limit = key.data
+                    remaining_bytes = limit - len(buffer)
+                    try:
+                        chunk = os.read(key.fd, min(64 * 1024, remaining_bytes + 1))
+                    except OSError as error:
+                        capture_error = error
+                        break
+                    if not chunk:
+                        selector.unregister(key.fileobj)
+                        continue
+                    if len(chunk) > remaining_bytes:
+                        if remaining_bytes > 0:
+                            buffer.extend(chunk[:remaining_bytes])
+                        output_exceeded = True
+                        break
+                    buffer.extend(chunk)
+                if output_exceeded or capture_error is not None:
+                    break
+    except (OSError, ValueError) as error:
+        capture_error = error
+
+    if not output_exceeded and not timed_out and capture_error is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            timed_out = True
+        else:
+            try:
+                process.wait(timeout=remaining)
+            except subprocess.TimeoutExpired:
+                timed_out = True
+
+    if output_exceeded or timed_out or capture_error is not None:
+        stop_process()
+    try:
+        returncode = process.wait(timeout=COMMAND_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired:
+        stop_process()
+        try:
+            returncode = process.wait(timeout=1)
+        except subprocess.TimeoutExpired as error:
+            raise IntegrityError(f"{spec.name}: bounded Git process could not be stopped") from error
+    finally:
+        process.stdout.close()
+        process.stderr.close()
+
+    if termination_error is not None:
+        raise IntegrityError(f"{spec.name}: bounded Git process could not be stopped") from termination_error
+    if output_exceeded:
         raise IntegrityError(f"{spec.name}: Git output exceeded the immutable limit")
+    if timed_out:
+        raise IntegrityError(f"{spec.name}: bounded Git command timed out")
+    if capture_error is not None:
+        raise IntegrityError(f"{spec.name}: bounded Git output could not be read") from capture_error
+
     allowed = {0} if allowed_returncodes is None else allowed_returncodes
-    if result.returncode not in allowed:
-        message = result.stderr.decode("utf-8", errors="replace")
+    if returncode not in allowed:
+        message = bytes(stderr_buffer).decode("utf-8", errors="replace")
         raise IntegrityError(f"{spec.name}: {safe_error(message) or 'Git command failed'}")
     try:
-        return result.stdout.decode("utf-8", errors="strict")
+        return bytes(stdout_buffer).decode("utf-8", errors="strict")
     except UnicodeDecodeError as error:
         raise IntegrityError(f"{spec.name}: Git output is not valid UTF-8") from error
 
@@ -228,6 +332,27 @@ def inspect(spec: RepositorySpec) -> dict[str, Any]:
     if len(remote_fields) != 2 or remote_fields[1] != f"refs/heads/{spec.branch}":
         raise IntegrityError(f"{spec.name}: remote branch ref has an unexpected shape")
     remote_sha = require_sha(spec, remote_fields[0], "remote branch revision")
+
+    latest_local_sha = require_sha(
+        spec,
+        run_git(spec, ["rev-parse", "--verify", "--end-of-options", f"{spec.branch}^{{commit}}"]),
+        "local branch revision",
+    )
+    latest_head_sha = require_sha(spec, run_git(spec, ["rev-parse", "HEAD"]), "HEAD revision")
+    latest_branch = run_git(
+        spec,
+        ["symbolic-ref", "--quiet", "--short", "HEAD"],
+        allowed_returncodes={0, 1},
+    ).strip()
+    latest_deletions, latest_dirty_entries = tracked_deletions(spec)
+    if (
+        latest_local_sha != local_sha
+        or latest_head_sha != head_sha
+        or latest_branch != current_branch
+        or latest_deletions != deletions
+        or latest_dirty_entries != dirty_entries
+    ):
+        raise IntegrityError(f"{spec.name}: local repository state changed during integrity inspection")
 
     branch_head_matches = current_branch != spec.branch or head_sha == local_sha
     parity = local_sha == remote_sha

@@ -88,7 +88,9 @@ and lifetime at the consuming boundary; the annotation does not remove those con
 ## Interoperability
 - Objective-C APIs may carry nullability, dynamic dispatch, KVO, exception, callback-thread, and lifetime semantics that Swift types do not fully express.
 - C/C++ boundaries require explicit memory ownership, layout, pointer validity, and error conventions.
-- Do not use or retain `@unchecked Sendable`, `nonisolated(unsafe)`, `@preconcurrency`, warning suppressions, or blanket/fake `@MainActor` workarounds. An interoperability audit is not an exception to the active baseline. Express real ownership/isolation, explicit bridge lifetime and valid cross-actor transfer instead.
+- Use `@preconcurrency` only at a documented source/ABI compatibility or incremental migration boundary supported by the actual toolchain profile. It can change diagnostics but does not prove thread safety; record its compatibility reason and a recheck or removal trigger.
+- Use `@unchecked Sendable` or `nonisolated(unsafe)` only when a reviewed synchronization and lifetime invariant makes the escape safe. Do not use them, warning suppressions, or blanket/fake `@MainActor` annotations to hide unresolved ownership or isolation.
+- Keep bridge lifetime and cross-actor transfer explicit, and revalidate unsafe invariants after relevant changes.
 - Avoid exposing Swift-only implementation details through a public Objective-C or C boundary without a stable bridging contract.
 
 ## Performance Discipline
@@ -118,6 +120,9 @@ not compiled examples or a measured specialization result.
 
 ## Primary Sources And Review Triggers
 - [The Swift Programming Language](https://docs.swift.org/swift-book/documentation/the-swift-programming-language/)
+- [Swift standard library: Span](https://docs.swift.org/latest/documentation/swift/span/)
+- [Swift Evolution SE-0302: Sendable and concurrent closures](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0302-concurrent-value-and-concurrent-closures.md)
+- [Swift Evolution SE-0337: Incremental migration to concurrency checking](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0337-support-incremental-migration-to-concurrency-checking.md)
 - [Swift book: opaque and boxed protocol types](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/OpaqueTypes.md)
 - [Swift book: generics](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/Generics.md)
 - [Swift API Design Guidelines](https://www.swift.org/documentation/api-design-guidelines/)

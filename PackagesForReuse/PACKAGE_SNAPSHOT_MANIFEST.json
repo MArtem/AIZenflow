@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "generated_by": "scripts/generate_package_snapshot_manifest.py",
-  "documentation_vault_revision": "d6bd1cd01cd48012238e86f023809dc2e0e665bc",
+  "documentation_vault_revision": "ce19f7ef764a9af9800c514e5752c62a6beb77bd",
   "counts": {
     "reusable_root": 40,
     "reusable_helpers": 5,
@@ -19,7 +19,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "8ab1d192228525fb91b4597dd61e8a64f02978f4be2c4d77877f7c2f9f8b9ca4",
-      "content_sha256": "9a04e4bc47a9e77e1e53a4523f4c94d5e40bd5bf27aab3ef205aaf7ce9cf190e",
+      "content_sha256": "197faa5afc7508163494cf2e6f165bee4fa6dff971706e474a6ddf9cb1f4eef9",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -41,7 +41,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "299e4039eb36e8a4599159647a538a595590ae4995d8e87307f3df0d53f92b3e",
-      "content_sha256": "692ef1dd81c1f7b4c7160137e9699dc63acd21676e69cacab18d1236f1698cc1",
+      "content_sha256": "610212852ae0a9fce722ad66e75c3bff25c3d4b8fd9ae91cb48e4c42b824a193",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -63,7 +63,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "73e6d5446926a6d974b8b5429b62de24f1eb87b5641daecfbe6314b7f018d093",
-      "content_sha256": "d5f4199964b8f1a90edd9c70449083f8553cd9f4a11dbe848c796f8465e71eb8",
+      "content_sha256": "f10faccd9ec65aab1d17b3d288457e9378939647896e5472d55200628e7f4ce7",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -80,7 +80,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "d84f9f83f67e4601a141b7bda922555dc61605adefd6ff349ec574de03f5e853",
-      "content_sha256": "6725357de92a8ccf7b993f75a9cdcd1fd526088106cabbc60b13cf6ec53121ea",
+      "content_sha256": "88ab0b9fb1f7c35b4fa48106651ac5ebafb484e698e6748a6ed74698b3fd1613",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -102,7 +102,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "3caeea217dafc03d1de73388952a6a7fc09e239798e7ba2597879b4eb91da6b5",
-      "content_sha256": "ab736f4ea35f08b9a00192616aff9eb3a99b1489ab17f8c8d24660942299a9d5",
+      "content_sha256": "70de59c0e166ca0381ca46d24076ffa9e9dcb7ccdf10b7c7dc89bebcf5f1678f",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -119,7 +119,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "3b1d04be20625775d1657bb5bfb397879a87b5e1594a2d15fcf9152c36ac8481",
-      "content_sha256": "a67a1e33022743b4250d7b80427d1621eeeb2d6671063cf5c00128ee7d826a87",
+      "content_sha256": "bdb9de80a246dfbf382c60d2d9a2cca4df73e5830d288442491619b318050989",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -141,7 +141,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "33b70347f73bb5618cfb64bab5b02c42993e487931315d80aecfa6ecd88fcf7e",
-      "content_sha256": "23faa241b48e594a4bf6e426c100985e72c5318d2281a5d214fc4554ea3dc446",
+      "content_sha256": "886131345efdb59204d28d1a77b7da446decabb22be96dc936e36861485b6a01",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -162,7 +162,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "2510e9205da4a91cd130016bc356961a205b350a2e91ca4862b5394802b53473",
-      "content_sha256": "f5d7ebb322d8a3281019a1d5153787b4458bfa331055731359c6e8127532d30d",
+      "content_sha256": "231dfe31f7b2a8d4571471e1ebe140ef740e92918ef867a5c09dc9436709161a",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -184,7 +184,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "a3d69d93b4240bdc6cd04ee4624f05bd675252d2ba99ea296bafc1333e2515ce",
-      "content_sha256": "fad7e8c2e39f0a1e44e84a9cf5c0432f1c6f5d06b1d72dd5d28ae2204b6fae24",
+      "content_sha256": "dc9e84d0699b9a46a7d219f53d5e6736bae0f471019ffded7a74ea4c4dee8389",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -201,7 +201,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "f4d3e0dde5855aea269f66cbad58f58f2e5c9da68b0e83588fe51a748475e6b9",
-      "content_sha256": "902861b8bd70f2ec5a913bf078ef1035ec8ccc40a84bed4c996c9699aeec331a",
+      "content_sha256": "36afd92144c65d42b28a977d4d76ce411b09bdff1dc388532fa17265d6f9e371",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -218,7 +218,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "7ffeb83c08cb20b3ffa2dfe69f7472961d6098cdfc0f74d9e1d58705abbd9061",
-      "content_sha256": "8eee874781ab638abd949f8f556b0ec1de8154ff3d9f9ae66c13ddee95b10b2b",
+      "content_sha256": "048b11dd924e52da644a9368817a0c64750dca82f6964f5add64f10eed903ada",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -241,7 +241,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "a03c1bd157a4ca9f03048eba2de3c3a3a678ba5358cabe7f1bcdce24289e2cfc",
-      "content_sha256": "f3a8d72a78211d2b6aba0002305532db7d9328df9a122210dd368d829f4ad258",
+      "content_sha256": "51ff26fec00e5f8db044b103ccf4e4a0483dc2dcb76b4571cb6304edf22920dc",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -263,7 +263,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "357e0dd4fa5ecc727fe7c407b858e340482a1dfbcde33109302e2e5cb1c4646e",
-      "content_sha256": "560e6c9fd33994906a4498457d9569142426e3d62dc1b84851d0895701c41b03",
+      "content_sha256": "9493723a5d351889d2cd3302edaa5be88d4ba80ee9841bf4dc31ce03846c6c9f",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -280,7 +280,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "3c204c74cddaf11a3f70382f8948511e669b95b11dfcedefd2ee1d005aaf401e",
-      "content_sha256": "99a751fd3719ef94ac555f1e8c5a5fdcaad96eeaaf87823121f24a7e5c89ca9c",
+      "content_sha256": "45eb9cb1df21af7acae6852f11228597dd6f62c42eff2b3e2f18e5520e2e3ee5",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -302,7 +302,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "e560ff814a59e1dea148dd7d16316962f1caa3a169a688d029ef8a3d36477d79",
-      "content_sha256": "d318fc071e84601365e878ffb3d1af5bfec04d6d185c291c74d75b28f8a20fa8",
+      "content_sha256": "5b06663343598ff53229dce5d520e7a816a095e275dd8e6af7a8c8b8fd5b744f",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -324,7 +324,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "6831aabd0081022c0c05a57dbb53a9e3c75ce5284289b11c0425d6e6d0df57bf",
-      "content_sha256": "ba81438dcb911212a898796b5892c03ca82f847232fb84f32a1e97ea41b15d1e",
+      "content_sha256": "cb887135e0c4e3cae08b22d29a53d49759078bb9e82693726e9df27033a4598f",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -346,7 +346,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "a0f1d930333399c51312f1aa2cdf63a059c0be83a40359cd1b8bc55ac6b995eb",
-      "content_sha256": "06124411f6080ff0a8c762e7bb9c7b94e9460e68c4c63cf0413b4082ec94e31d",
+      "content_sha256": "082a22d22d01ecbebd4605e1f79982d7a7b1434802353fb06824e46231107d1b",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -363,7 +363,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "866eb9029263a68370b3f88348f422798a9f02028c6116e48944e8a4472e145f",
-      "content_sha256": "66d4c469022135a83e684f2a75e4129d49e70812d97906db60c45732e8524176",
+      "content_sha256": "de0d68845d1d45dfdb19c5dac940ccb74d807df6bbcb6c1ea5d57a278b4268d6",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -380,7 +380,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "2607294402a8122f3f6b16522f560f2fb158512f4abc37aa634ae19718777910",
-      "content_sha256": "88c288cdabbdcfef701ac02c5c083b25212c2e75091ad19faf3f5babf9c40ef2",
+      "content_sha256": "7eddde8d13e3fa0a72401d565c47a466f2369f9d54d7b6deaf2e4590267aa3db",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -402,7 +402,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "26110a1aed9ef0efc5be54ada210dd1e4f3f0b81cc0c66c8f15886174feb1849",
-      "content_sha256": "9600015e54b86f7b8c53760a8a1932e1db622a82fc9d8175fc98e55371c2d7d4",
+      "content_sha256": "fc168d50d5661aec54356e9078279431bdd34e7309c8aac3257d30c2308d66d8",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -424,7 +424,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "6e426afd4c47a0fa5c77c044336a02ce7b7144c0de2daa5c0dcfb7e03a964599",
-      "content_sha256": "dafeab52f1da08ab8b1b33d5378aa62ee2fa2b82823434bfa97fd3257f8aa5e5",
+      "content_sha256": "fcd99e8552b48bca3220398393174120e2565dd5b143ca8cbcf0866264f73683",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -446,7 +446,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "087fd6558ac57e00bde5ad370294e30690d68f22cc43adf57486f306619e5221",
-      "content_sha256": "e198d51979aaab3108400dd5680513407dca32410e9845e19e4901eb23805dd1",
+      "content_sha256": "38fbbd84f84b17cbe42d042788d88fb537e8c49a23d2922a456e78e72506a812",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -463,7 +463,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "96473e423a62634a0f7875977e3b8f42090f7aeb367ac9f5f66bb2f2a1d820ff",
-      "content_sha256": "b27cf5f0f5c242d0c0960adb3f4e95995b43624afe6df8e91eba1de2a85f9b01",
+      "content_sha256": "798257dd6394be4cfcc4f0809b3f1d894c031c8a9f87ac736d94ca1de7c10dd3",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -485,7 +485,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "ed51e7c4d93274fb18c9490b4bd8072db93bf81ecc6ecad85e4ef66945bd0ca0",
-      "content_sha256": "d023b481176662c044f8b880af945e22004f4dd546d61932b23313c20ed4878b",
+      "content_sha256": "cfd5c382957613c97e99b207dbae3cab390d1f1f238137d2a6518a91839b6d6e",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -494,7 +494,7 @@
       },
       "active_snapshot": {
         "path": "PackagesInUse/AppNetworking",
-        "content_sha256": "a5b111d9443ad73d755ba30ef8650d975c8fdd36cf60ee6a1b8b32a0221a9c13",
+        "content_sha256": "e37e4a9d7b7f81931f2e14af41601cf8af793d2a2ef72acb85b5fc5b48ab08af",
         "maturity": "source-only-active"
       }
     },
@@ -507,7 +507,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "7586f7b1239ae9207e4143442e2077100523eb0850813f0759eb7a39c2e3c452",
-      "content_sha256": "53a817dbf591ca042b2c801635f3ffe03700864a1f815cec911acd6a82e95aef",
+      "content_sha256": "3d4591865dac75d0bf71ff51bd0a997140de0400ddefb564609d77a898b967df",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -524,7 +524,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "ec3b9f3a31574639e04e813f6821db47709cc97fc446e88b40fc711a186da8ae",
-      "content_sha256": "8c2f3c1e160a6e2f87da389977c7a439939c973d97984727cdc3b761b4ed25b9",
+      "content_sha256": "278fa7de1dc9e9d83aca1f2204bbf09ae89ff5ecdb25aec162c7cd45f82ba921",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -546,7 +546,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "a98d3fe3832c41b763dcc9d61ebe660f0af554229f8e6f754914ef2f4ee5e6eb",
-      "content_sha256": "b3280fe74ca3c14ada8863772512d154e6f93ee1d3e92467fb4a5f034001211b",
+      "content_sha256": "d6729ba2f43d4748f9f906d48cdeb6c2ae8a18b5902eabccc15d5d31bc379c05",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -563,7 +563,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "051db1f7548c9ec464e2672b8e28b15a7aae4223da6252da228776b7118b2ea3",
-      "content_sha256": "dcb989a07f7f1bef917b64512d2921b13735a5b8d5537873d1d7beea94099d34",
+      "content_sha256": "53c86965a87fa0a8e9daf9ff8aff77c0523f33665f249eb7306faa835834c75f",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -585,7 +585,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "78143254f0c8cff0b74159696b842b0f419bf99aa48f4562eb9e3afea9e7c821",
-      "content_sha256": "cb8bc6bcc1643b9a68142405e6fad18b05819f44d022d81d0cf7270553ae804e",
+      "content_sha256": "05902011aa8c48c8002a60a97685513f5a666c6fd96cdccaf5a0021905cf7825",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -594,7 +594,7 @@
       },
       "active_snapshot": {
         "path": "PackagesInUse/AppPushNotifications",
-        "content_sha256": "8d333c291ee61ba2a7f6f5ab8c39ae29fc810d9ea1ddce817a71803c8065a5ce",
+        "content_sha256": "94b686151ea60adf1f3da29b5993d2daba58a7ac81bb69be96de6d96cb0404b0",
         "maturity": "source-only-active"
       }
     },
@@ -607,7 +607,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "7a5ec3a9b6dae9753a3f06ad8d3f85e6a9cd9d982399af0e863520f4d180baa2",
-      "content_sha256": "d14dc809bb367aafe36b6f95247b87602e194cf1774782b5493d174fd8adec3a",
+      "content_sha256": "7bbc6b5b7a2f9f501f290e65f5bd51b792c206c39e1f3bc84ce399da1397a71e",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -624,7 +624,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "ba43f5d795161839409d31afd2b4c8b04e895988e48d924f753a4f93a4733f0b",
-      "content_sha256": "1af5afaf700baf8641b59a9ba5788e463af096057fe77075a77c8add11c7c70e",
+      "content_sha256": "e85c6299a76bfeaf68d3b6e0cd17255f86ff11bd35089ad4fe2bf7230fa73375",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -641,7 +641,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "38d5e42b210798cc27491a22c578030ec51a04e2addc69d77635b3ee2ea2b87b",
-      "content_sha256": "9ddecae909020b06453edb77b604bac99594afb8b5a5d27d8aebc13a76174f27",
+      "content_sha256": "3bf5356c59ec6478c57e985cf9a7c30d97035452bdb2c043291bc45ace32b6a7",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -658,7 +658,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "c067d7f3ce212e4b423e23fd98302443234477af3d37d7efeddbf4136d22126e",
-      "content_sha256": "11e85861032ba06fd788aefebb2ac44b9e3ab4bd8e05822cc296b38cd982de38",
+      "content_sha256": "edf4c49c29d4e1001d52e1a310db3b600536be3080ab44222d44ea7da005b816",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -680,7 +680,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "d95dcdbeddff5c42547780786f27fa74628e822a55b227548aa0aab5df34239f",
-      "content_sha256": "987b13ed4fd2c92104b37d168f8efa027a3a49670734aa022bcad2eaf27159b2",
+      "content_sha256": "e1296c31cc481e528035fb5ccd07903912313ee62e94cb849a12f17501348fe1",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -698,7 +698,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "31e53536d7e0e697b06e745b5284dd8625f98c45d6879027783c839dca141c76",
-      "content_sha256": "ce4a8de4afa3e57df103a6310695915395cc7007d06a1921e24521be3dca607e",
+      "content_sha256": "6a21b1da4c775b5c90b27a6e0023ad2069acedf989be9f0b9709effff7385a59",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -715,7 +715,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "b33216828db0677182a0b075564fd7303764a55fcd83238b1b961ea5d9431c05",
-      "content_sha256": "5be7a5ba402ba7a4f836bfbcf747bc0b1381ccb0e820e2cdf2dd6ab6e544b5cc",
+      "content_sha256": "4fc5fc1a506ba4b4f750c0d9f62bf0a7eddb2047871ee2d0f35eef24f5affe92",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -732,7 +732,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "4955feed3d6600a9a7048dd58b75d99e56242de6003bbe2e3aa735f010523a83",
-      "content_sha256": "c8288f65d19b730c0af08f68d3807f0ef91822867078d8240af0d2529aeca3e8",
+      "content_sha256": "9f0b2d3c5582daa88cf3b290118e0499486957ccf55fe9d45476cc1ea29f9503",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -749,7 +749,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "809d6150889d084ccb6ab800f44d2f2a115458602ad83b44d42abad8507c8cf3",
-      "content_sha256": "fe3427b85b676c9e8135f8f94a5cf1917c976928f11ae0e348385804b8622409",
+      "content_sha256": "933748ed9ffeba2d3f1f047fec532b93974e639e9827729400e3cd6b377fa5dc",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -766,7 +766,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "f469dfd11a0db14a6a189bfa96009a470a12dfc541300a269535e8612fedebcf",
-      "content_sha256": "0a98b51f56bb7287e0785c4558694b7dac0dcffe74dfbf09525c0e5475a11a54",
+      "content_sha256": "eb1f3a95683fa8ec84157e84edf094d880582c84615ca9f91740077f91d9380a",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -810,7 +810,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "2c5f22389776866b8de89f83b63d717893facc7f5210911910ac98d23d0e045f",
-      "content_sha256": "4dd6bae74f188bec11ddf4aa46c446c1ad5df418f897ab349a17e89be5854d6b",
+      "content_sha256": "95b5d753b8a5696fda6047c7c328f95929241cc9630d28e64892bf9c8c46ebb7",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -832,7 +832,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "3228d00d8ff1b4625167e78e2d41a4cf9c498d16063399610c6ee5dcd926aa79",
-      "content_sha256": "0af5fa8737a3776295565f628785423ad746d9dc96f0b85a0f10756a5baa1dd5",
+      "content_sha256": "33a3d395bb1d700010066d74e127043ef9f9b6d4727290195be01b85133a36a1",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -841,7 +841,7 @@
       },
       "active_snapshot": {
         "path": "PackagesInUse/IntegrationHelpers/AppAnalyticsNetworkingIntegration",
-        "content_sha256": "56bc96dda682f05781e220229ca6fde443a9f99ded658a3e43fbdb9ea2eafc46",
+        "content_sha256": "58c5eae595f2492438e6f291e6ee2ddf739eb3bba09f27c8d217727b0238a4df",
         "maturity": "source-only-active"
       }
     },
@@ -854,7 +854,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "9bee238469cc13553a20fc56abb9387b91dfeed61990d5ea01e7f1a94b60c387",
-      "content_sha256": "a018ebc3055bbce4bcd665eef4e90a05d86036704ea6f0ab2ff23f8e28f1e360",
+      "content_sha256": "aa948508f04c06a8e9a1f35e5f47d6c3ef62fe26299e3d3f7cfdedba836a9570",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -863,7 +863,7 @@
       },
       "active_snapshot": {
         "path": "PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration",
-        "content_sha256": "2bdc710aa0e54b97da81eda5032f4239f581fd72953130b07f1f96f6e6f4aec7",
+        "content_sha256": "870121cb06bf2c22efec81907d8e6224c24a56d1b5c5c6ffd8a233b07a210272",
         "maturity": "source-only-active"
       }
     },
@@ -876,7 +876,7 @@
       ],
       "maturity": "vault-cataloged",
       "package_manifest_sha256": "06604e7f5f3604c0731422d7de889ab66c7ce752d8cbb082154e78cf4653743c",
-      "content_sha256": "204bf5a9b479e9d950881412e50951a42addfc0d58883aff192776f591d9351f",
+      "content_sha256": "ee45aa505a7d32deba8510c42cace26979ea1a55f4ab2c8d491d74bc5e774edc",
       "required_surfaces": {
         "README.md": true,
         "PackageContract.md": true,
@@ -1003,7 +1003,7 @@
     },
     {
       "path": "PackagesInUse/AppNetworking",
-      "content_sha256": "a5b111d9443ad73d755ba30ef8650d975c8fdd36cf60ee6a1b8b32a0221a9c13",
+      "content_sha256": "e37e4a9d7b7f81931f2e14af41601cf8af793d2a2ef72acb85b5fc5b48ab08af",
       "maturity": "source-only-active",
       "kind": "root-package",
       "package_name": "AppNetworking"
@@ -1024,7 +1024,7 @@
     },
     {
       "path": "PackagesInUse/AppPushNotifications",
-      "content_sha256": "8d333c291ee61ba2a7f6f5ab8c39ae29fc810d9ea1ddce817a71803c8065a5ce",
+      "content_sha256": "94b686151ea60adf1f3da29b5993d2daba58a7ac81bb69be96de6d96cb0404b0",
       "maturity": "source-only-active",
       "kind": "root-package",
       "package_name": "AppPushNotifications"
@@ -1059,14 +1059,14 @@
     },
     {
       "path": "PackagesInUse/IntegrationHelpers/AppAnalyticsNetworkingIntegration",
-      "content_sha256": "56bc96dda682f05781e220229ca6fde443a9f99ded658a3e43fbdb9ea2eafc46",
+      "content_sha256": "58c5eae595f2492438e6f291e6ee2ddf739eb3bba09f27c8d217727b0238a4df",
       "maturity": "source-only-active",
       "kind": "integration-helper",
       "package_name": "AppAnalyticsNetworkingIntegration"
     },
     {
       "path": "PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration",
-      "content_sha256": "2bdc710aa0e54b97da81eda5032f4239f581fd72953130b07f1f96f6e6f4aec7",
+      "content_sha256": "870121cb06bf2c22efec81907d8e6224c24a56d1b5c5c6ffd8a233b07a210272",
       "maturity": "source-only-active",
       "kind": "integration-helper",
       "package_name": "AppAnalyticsPushNotificationsIntegration"

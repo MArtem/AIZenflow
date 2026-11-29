@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/docs/STATIC_GATE_ADOPTION.md,tracked,text-utf8,.md,1957,67061199cb4148b797697d4a642215798b9bdd806bfceaa6040c5857a61cd2be,41,UNREAD,,

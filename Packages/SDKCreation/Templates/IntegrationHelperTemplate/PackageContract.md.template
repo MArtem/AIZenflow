@@ -4,14 +4,21 @@
 
 Integration helper.
 
+## Package identity and platform
+
+- Standalone status (yes/no) and rationale: TODO
+- Required platforms and minimum versions: TODO
+- Required Apple frameworks, or none: TODO
+- Package revision/hash or published tag at adoption: TODO
+
 ## Responsibility
 
 This helper owns:
 
 ```text
 - mapping/composition between root packages;
-- privacy-safe transformation;
-- helper-specific tests.
+- field-level transformations defined in the data/privacy contract below;
+- helper-specific tests only when their creation is authorized for the current task.
 ```
 
 This helper does not own:
@@ -25,12 +32,29 @@ This helper does not own:
 
 ## Dependencies
 
-List the root packages this helper integrates:
+List direct root packages this helper integrates, including the revision/version identity used:
 
 ```text
 - TODO
 ```
 
-## Privacy contract
+List any external dependencies and justify each one, or state none:
 
-This helper must not emit raw sensitive data by default.
+```text
+- TODO
+```
+
+## Data and privacy contract
+
+- Input and output fields crossing this helper boundary: TODO
+- Consumer-approved allowlist and bounds for those fields: TODO
+- Event purpose, privacy classification, consent where applicable, retention, and sink/access policy: consumer-owned; identify the governing policy.
+- Telemetry: none by default; if emitted, define the event schema and permitted fields.
+
+Raw sensitive values must not be forwarded by default. Redaction or transformation alone does not
+prove that a value is safe.
+
+## Test contract
+
+The test target is absent unless the current task explicitly authorizes test creation. When tests
+are present, record their purpose and evidence here; this contract grants no test authorization.

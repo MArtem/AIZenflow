@@ -52,7 +52,7 @@ HelperName/
 ├── README.md
 ├── PackageContract.md
 ├── Sources/
-├── Tests/
+├── Tests/                         # only when test creation is explicitly authorized
 ├── Sources/<Module>/Documentation.docc/
 └── Scripts/verify_package.sh
 ```
@@ -75,16 +75,17 @@ notification title/body;
 String(describing: error) for arbitrary errors.
 ```
 
-Use sanitized codes/categories instead:
+Use only bounded values selected by the consuming app's event and privacy policy. Sanitizing a raw
+value does not make it safe; event purpose, privacy classification, and retention remain
+consumer-owned. Omit hosts unless an explicit privacy review permits them.
 
 ```text
-error_category
-error_code
-status_code
-is_retryable
-has_title
-url_host
-url_path_without_query
+error_category (fixed allowlist)
+error_code (bounded allowlist)
+status_code (bounded integer)
+is_retryable (boolean)
+has_title (boolean)
+url_route_category (fixed allowlist)
 ```
 
 ## Naming

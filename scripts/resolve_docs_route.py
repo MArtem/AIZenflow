@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from static_gate_scope import MAX_SCAN_BYTES, ScanInputError, read_text_limited
+
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
 ROUTES_REL = Path("docs/TASK_DOCUMENT_ROUTES.json")
@@ -18,10 +20,20 @@ LOCAL_ROUTES_REL = Path("docs/TASK_DOCUMENT_ROUTES.overlay.json")
 LEVELS_REL = Path("docs/DOCUMENT_ROUTING_REGISTRY.json")
 
 
+def reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError(f"duplicate JSON key: {key}")
+        value[key] = item
+    return value
+
+
 def load_json(path: Path) -> dict[str, Any]:
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        text = read_text_limited(path, MAX_SCAN_BYTES)
+        value = json.loads(text, object_pairs_hook=reject_duplicate_json_keys)
+    except (OSError, ValueError, ScanInputError) as error:
         raise ValueError(f"cannot read {path}: {error}") from error
     if not isinstance(value, dict):
         raise ValueError(f"{path} must contain a JSON object")
@@ -30,8 +42,9 @@ def load_json(path: Path) -> dict[str, Any]:
 
 def validate_route_overlay(base: dict[str, Any], overlay: dict[str, Any]) -> list[str]:
     failures: list[str] = []
-    if overlay.get("schema_version") != 1:
-        failures.append(f"{LOCAL_ROUTES_REL} schema_version must be 1")
+    schema_version = overlay.get("schema_version")
+    if type(schema_version) is not int or schema_version != 1:
+        failures.append(f"{LOCAL_ROUTES_REL} schema_version must be integer 1")
     overrides = overlay.get("route_overrides")
     if not isinstance(overrides, dict) or not overrides:
         failures.append(f"{LOCAL_ROUTES_REL} route_overrides must be a non-empty object")
@@ -91,16 +104,36 @@ def load_route_registry(root: Path) -> tuple[dict[str, Any], list[str]]:
 
 
 def relative_path(root: Path, value: str) -> Path:
-    if (not isinstance(value, str) or not value.startswith("./")
-            or not value[2:] or Path(value[2:]).is_absolute()
-            or ".." in Path(value[2:]).parts):
-        raise ValueError(f"documentation path must stay inside its root: {value!r}")
-    candidate = root / value[2:]
+    parts = normalized_relative_parts(value)
+    if parts is None:
+        raise ValueError(f"documentation path must be normalized and stay inside its root: {value!r}")
+
+    root = root.resolve()
+    candidate = root
+    for part in parts:
+        candidate = candidate / part
+        if candidate.is_symlink():
+            raise ValueError(f"documentation path traverses a symlink: {value!r}")
     try:
-        candidate.resolve().relative_to(root.resolve())
+        candidate.resolve().relative_to(root)
     except (ValueError, OSError, RuntimeError) as error:
         raise ValueError(f"documentation path escapes its root: {value!r}") from error
     return candidate
+
+
+def normalized_relative_parts(value: Any) -> list[str] | None:
+    if not isinstance(value, str) or not value.startswith("./"):
+        return None
+    relative = value[2:]
+    parts = relative.split("/")
+    if (
+        not relative
+        or "\\" in relative
+        or Path(relative).is_absolute()
+        or any(part in {"", ".", ".."} for part in parts)
+    ):
+        return None
+    return parts
 
 
 def ordered_unique(values: list[str]) -> tuple[list[str], list[str]]:
@@ -141,22 +174,98 @@ def discover_task_id(root: Path, requested: str | None) -> tuple[str | None, lis
     return None, notes
 
 
+def path_pattern_matches(path: str, pattern: str) -> bool:
+    """Match `*` within one path segment and `**` across zero or more segments."""
+    path_parts = normalized_relative_parts(path)
+    pattern_parts = normalized_relative_parts(pattern)
+    if path_parts is None or pattern_parts is None:
+        return False
+
+    pending = [(0, 0)]
+    visited: set[tuple[int, int]] = set()
+    while pending:
+        path_index, pattern_index = pending.pop()
+        state = (path_index, pattern_index)
+        if state in visited:
+            continue
+        visited.add(state)
+
+        if pattern_index == len(pattern_parts):
+            if path_index == len(path_parts):
+                return True
+            continue
+        if pattern_parts[pattern_index] == "**":
+            pending.append((path_index, pattern_index + 1))
+            if path_index < len(path_parts):
+                pending.append((path_index + 1, pattern_index))
+            continue
+        if (
+            path_index < len(path_parts)
+            and fnmatch.fnmatchcase(path_parts[path_index], pattern_parts[pattern_index])
+        ):
+            pending.append((path_index + 1, pattern_index + 1))
+    return False
+
+
+def validate_documentation_registry(registry: dict[str, Any]) -> list[str]:
+    failures: list[str] = []
+    for level in ("level0", "level1", "level2", "level3"):
+        entries = registry.get(level)
+        if not isinstance(entries, list) or not entries:
+            failures.append(f"DOCUMENT_ROUTING_REGISTRY.json {level} must be a non-empty list")
+        elif any(normalized_relative_parts(path) is None for path in entries):
+            failures.append(f"DOCUMENT_ROUTING_REGISTRY.json {level} must contain normalized paths")
+
+    patterns = registry.get("path_patterns")
+    if not isinstance(patterns, dict):
+        failures.append("DOCUMENT_ROUTING_REGISTRY.json path_patterns must be an object")
+        return failures
+    for key in ("level2", "level3", "archive"):
+        if not isinstance(patterns.get(key), list) or not patterns[key]:
+            failures.append(f"DOCUMENT_ROUTING_REGISTRY.json path_patterns.{key} must be a non-empty list")
+    for key, values in patterns.items():
+        if (
+            not isinstance(key, str)
+            or not key
+            or not isinstance(values, list)
+            or any(
+                not isinstance(pattern, str)
+                or not pattern
+                or pattern != pattern.strip()
+                or normalized_relative_parts(pattern) is None
+                for pattern in values
+            )
+        ):
+            failures.append("DOCUMENT_ROUTING_REGISTRY.json path_patterns entries must be named lists of normalized strings")
+            break
+    return failures
+
+
 def is_classified(path: str, levels: dict[str, Any]) -> bool:
     for level in ("level0", "level1", "level2", "level3"):
-        if path in levels.get(level, []):
+        entries = levels.get(level)
+        if isinstance(entries, list) and path in entries:
             return True
-    for patterns in levels.get("path_patterns", {}).values():
+    path_patterns = levels.get("path_patterns")
+    if not isinstance(path_patterns, dict):
+        return False
+    for patterns in path_patterns.values():
         if not isinstance(patterns, list):
             continue
-        if any(fnmatch.fnmatch(path, pattern) for pattern in patterns if isinstance(pattern, str)):
+        if any(
+            path_pattern_matches(path, pattern)
+            for pattern in patterns
+            if isinstance(pattern, str)
+        ):
             return True
     return False
 
 
 def validate_route_registry(registry: dict[str, Any]) -> list[str]:
     failures: list[str] = []
-    if registry.get("schema_version") != 1:
-        failures.append("TASK_DOCUMENT_ROUTES.json schema_version must be 1")
+    schema_version = registry.get("schema_version")
+    if type(schema_version) is not int or schema_version != 1:
+        failures.append("TASK_DOCUMENT_ROUTES.json schema_version must be integer 1")
     level0 = registry.get("level0")
     if not isinstance(level0, dict) or not isinstance(level0.get("documents"), list):
         failures.append("TASK_DOCUMENT_ROUTES.json level0.documents must be a list")
@@ -204,7 +313,7 @@ def resolve_routes(
     root = root.resolve()
     routes_registry, route_failures = load_route_registry(root)
     levels_registry = load_json(relative_path(root, "./" + LEVELS_REL.as_posix()))
-    failures = list(route_failures)
+    failures = [*route_failures, *validate_documentation_registry(levels_registry)]
     routes = routes_registry.get("routes", {})
     unknown_routes = [name for name in route_names if name not in routes]
     if unknown_routes:

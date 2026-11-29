@@ -7,7 +7,7 @@ description: Review iOS security/privacy when the task audits or changes a sensi
 
 ## Workflow
 1. Apply the security gate to the affected assets, entry points, trust boundaries, and data lifecycle.
-2. For a requested scoped or whole-project audit, use the security review prompt for evidence, reachability, confidence, and unknowns; do not treat keyword matches as vulnerabilities.
+2. For a requested scoped or whole-app security/privacy audit, use the security review prompt for evidence, reachability, confidence, and unknowns; do not treat keyword matches as vulnerabilities.
 3. Classify severity from demonstrated impact and exposure, not from the API name alone. A review request is read-only; implement only when the user requests an implementation or fix.
 
 ## Output

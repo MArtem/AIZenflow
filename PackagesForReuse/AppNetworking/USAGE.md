@@ -1,35 +1,21 @@
 # AppNetworking Usage Guide
 
-## Purpose
+This guide describes consumer responsibilities, not a verified package API. Confirm declarations and behavior against the exact package revision before use.
 
-`AppNetworking` is a single-folder standalone package. Copy the whole folder when moving this capability into another project.
+## Consumer integration outline
 
-## Use this package for
+1. Define approved endpoints/origins, authorization, credentials, session scope, and request/response mapping in the consumer.
+2. Inspect the selected revision's timeout, redirect, retry, body replay, and cancellation behavior.
+3. Bound attempts and resources; retry only operations that are safe to repeat and define idempotency for mutations.
+4. If queueing is available, define persistence, retention, size, ordering, replay, and account-switch/logout behavior before using it.
+5. Map transport outcomes into consumer domain and user-facing error behavior.
 
-- request models, URLSession execution, retries, auth refresh coordination, cancellation, and HTTP failure context.
+A cancelled request may already have reached the server. Retry, queue, and auth-refresh behavior must not outlive or cross the consumer's active session.
 
-## Keep in the host app
+## Diagnostics and privacy
 
-- endpoint semantics, DTO mapping, auth/session product behavior, and UI messages.
+Treat credentials, URLs, headers, query values, request/response bodies, and interceptor data as sensitive until classified. Do not log secrets or raw bodies. Redact before each sink and keep telemetry policy with the consumer.
 
-## Integration rule
+## Verification status
 
-1. Import `AppNetworking` directly where the reusable API is needed.
-2. Do not add app-local wrappers around package APIs unless there is a concrete lifecycle, test, or target-composition seam.
-3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
-4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
-
-## Verification
-
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh is UNAVAILABLE and must not be invoked. It was not run; this guide records no package-verification result. Select checks through the active task route and permission gates.

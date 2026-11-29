@@ -9,7 +9,7 @@ Use this checklist for every new package.
 [ ] README.md
 [ ] PackageContract.md
 [ ] Sources/PackageName
-[ ] Tests/PackageNameTests
+[ ] Tests/PackageNameTests and `.testTarget` only when test creation is explicitly authorized
 [ ] Sources/PackageName/Documentation.docc/PackageName.md
 [ ] Scripts/verify_package.sh
 ```

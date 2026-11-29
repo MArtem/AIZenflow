@@ -12,6 +12,7 @@ from static_gate_scope import (
     FindingCollector,
     MAX_SCAN_BYTES,
     OversizedScanInputError,
+    ScanInputError,
     display_path,
     iter_baseline_gate_files,
     iter_matches_with_lines,
@@ -23,7 +24,7 @@ from static_gate_scope import (
 
 PATTERNS = [
     ("private key", re.compile(r"-----BEGIN (RSA |EC |OPENSSH |)PRIVATE KEY-----")),
-    ("aws access key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("aws access key", re.compile(r"(?:AKIA|ASIA)[0-9A-Z]{16}")),
     ("generic token assignment", re.compile(r'(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*["\'][^"\']{16,}["\']')),
 ]
 SAFE_TEST_FIXTURE_LITERALS = frozenset(
@@ -52,6 +53,9 @@ def main() -> int:
             text = read_text_limited(path, MAX_SCAN_BYTES)
         except OversizedScanInputError:
             findings.add(("oversized", path))
+            continue
+        except ScanInputError:
+            findings.add(("unreadable", path))
             continue
         except OSError:
             findings.add(("unreadable", path))

@@ -1,48 +1,29 @@
-# AppUploads
+# ``AppUploads``
 
-Prepare and send app-independent uploads through standalone Swift primitives.
+@Metadata {
+    @DisplayName("AppUploads")
+}
 
 ## Overview
 
-`AppUploads` provides a small infrastructure layer for upload requests. It models upload IDs, URLs, payloads, file references, multipart forms, progress, responses, retry policy, transport, and an explicit worker boundary for file reading.
+This package area concerns reusable upload request and transfer mechanics. Exact APIs, supported inputs, memory behavior, endpoint policy, and transport guarantees depend on the selected source revision and must be verified there.
 
-The package is standalone and has no dependency on other SDK packages.
+## Input and file safety
 
-`UploadRequest` is `https`-only by default. Hosts may explicitly allow `http` for concrete local-development or fixture needs.
+Treat file URLs, provider values, filenames, metadata, and response bodies as untrusted. Define accepted source, type, size, count, duration, dimensions, and encoding before use. Enforce limits before buffering or encoding, use safe app-owned names and destinations, and define temporary-file protection, cleanup, and partial-read behavior.
 
-The default body worker prepares upload payload bytes in memory before transport. Use `maximumPayloadBytes` for untrusted files or user-selected media. Streaming, resumable, or background uploads should be implemented through a host-owned transport or a dedicated future package.
+## Request and response handling
 
-Swift task cancellation is preserved as cancellation and is not retried or collapsed into generic transport failure.
+Define endpoint and scheme allowlists, authentication ownership, request and response limits, status and content-type handling, redirects, and semantic validation. Use HTTPS and platform trust evaluation by default. Do not place credentials in URLs, logs, or user-visible errors. A successful HTTP status alone does not prove the upload was accepted by the product's server contract.
 
-## Topics
+## Resource and transfer behavior
 
-### Request Modeling
+Stream large files and bodies. If the selected transport buffers, enforce a strict payload cap before allocating unbounded memory. Define concurrency limits and the ownership of temporary upload files. `async` alone does not prove blocking file work runs away from a caller's executor.
 
-- ``UploadRequest``
-- ``UploadID``
-- ``UploadHTTPMethod``
-- ``UploadPayload``
-- ``UploadRetryPolicy``
+## Retry, cancellation, and privacy
 
-### Payloads
+Retry only classified transient failures when replay is safe, bounded, and supported by request-body replayability and the server's idempotency contract. Define cancellation, backoff, server retry hints, partial-upload recovery, and progress accuracy. Minimize diagnostics and redact paths, filenames, field values, credentials, payloads, and host errors.
 
-- ``UploadFileReference``
-- ``UploadFormField``
-- ``UploadMultipartForm``
-- ``SafeUploadName``
-- ``UploadMediaType``
+## Revision-bound verification
 
-### Execution
-
-- ``UploadService``
-- ``UploadTransport``
-- ``FoundationUploadTransport``
-- ``UploadBodyLoadWorker``
-- ``PreparedUpload``
-
-### Results
-
-- ``UploadProgress``
-- ``UploadResponse``
-- ``UploadFailure``
-- ``UploadURLRedactor``
+Review the exact source revision and its enabled verifier before relying on any guarantee. A disabled verifier is unavailable, not a pass. Where authorized, verify size/type rejection, malformed content, partial transfer, cancellation, replay safety, response validation, memory/storage limits, cleanup, and redaction.

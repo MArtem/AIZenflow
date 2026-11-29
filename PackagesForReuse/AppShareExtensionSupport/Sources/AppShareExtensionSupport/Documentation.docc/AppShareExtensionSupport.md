@@ -6,19 +6,20 @@
 
 ## Overview
 
-App-group JSON stores, share item import contracts, durable file copy helpers, and quarantine support.
+This package area concerns reusable share-item import and handoff from an extension to its containing app. The exact public API, supported inputs, persistence format, and guarantees depend on the selected source revision and must be verified there.
 
 ## Ownership
 
-`AppShareExtensionSupport` is reusable infrastructure. It must expose mechanisms and stable contracts, not app-specific product decisions.
+Reusable infrastructure may provide generic import and handoff mechanics. The containing app owns its App Group identifier and entitlements, item schema and compatibility, input policy, data classification and protection, retention, user experience, product mapping, and downstream authorization.
 
-## Boundary Rules
+## Boundary rules
 
-- Validate imported files and keep app-specific card mapping outside the package.
-- Treat `AppGroupJSONItemDirectoryStore` as an identifiable key-value store: same-ID saves replace the current
-  value, and same-ID revision history or claim/ack delivery belongs in a higher-level policy with distinct
-  operation identifiers.
+- Treat provider values, URLs, and imported files as untrusted input. Validate source, type, size, count, duration, dimensions, and encoding before persistence or use.
+- Define safe destination naming, partial-write handling, cross-process access, retry, duplicate delivery, interruption, removal, and cleanup semantics.
+- Do not infer same-identifier replacement, revision history, claim/ack behavior, atomicity, or corruption recovery from an API or type name. Confirm those guarantees in the exact revision and document the contract for both extension and containing app.
+- If a revision supports quarantine, define its access control, privacy, retention, and recovery behavior; quarantine is not a substitute for input validation.
+- Keep product-specific models and decisions outside the reusable package.
 
-## Testing
+## Verification guidance
 
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+Package-level verification should exercise the import limits, persistence contract, cross-process behavior, and failure cases claimed by the selected revision. Confirm that the relevant test target and verification commands exist and are enabled before relying on their results.

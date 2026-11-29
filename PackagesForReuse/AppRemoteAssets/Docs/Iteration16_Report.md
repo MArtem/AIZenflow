@@ -1,5 +1,7 @@
 # Iteration 16 Report — AppRemoteAssets
 
+> Historical record only: this report captures claims and checks for the snapshot examined during Iteration 16. Its API, behavior, and verification statements do not establish the current state of any later revision and do not authorize running checks. Preserve it for historical context.
+
 ## Built
 
 Created `AppRemoteAssets`, a standalone Swift package for remote asset manifest loading and fetch planning.

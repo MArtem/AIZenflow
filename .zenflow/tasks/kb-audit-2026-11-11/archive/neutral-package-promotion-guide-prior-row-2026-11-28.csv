@@ -1,0 +1,2 @@
+repository,head,path,source_status,format_class,extension,bytes,sha256,line_count_utf8,review_status,evidence_or_error,finding_ids
+Vault,ce19f7ef764a9af9800c514e5752c62a6beb77bd,reusable/baseline/NEUTRAL_PACKAGE_PROMOTION_GUIDE.md,tracked,text-utf8,.md,3526,6d1d5c96d877bbf97a29920ea3a8b05f8eea030e36dacba9e05e413122c98d1d,49,UNREAD,No intact per-path receipt was recoverable from the surviving active ledger or duplicate archive. Current fingerprint refreshed; full review required before completion.,

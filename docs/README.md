@@ -187,7 +187,17 @@ The following export is retained for provenance only. It is not an active bootst
 
 - `./docs/documentation-split/README.md`
 
-### Task Docs
+### Current Task Docs
+Task plans, handoffs, and evidence are scoped to the active task directory and do not become
+general project rules. The current full-file audit records are:
+
+- `./.zenflow/tasks/kb-audit-2026-11-11/plan.md`
+- `./.zenflow/tasks/kb-audit-2026-11-11/handoff.md`
+- `./.zenflow/tasks/kb-audit-2026-11-11/full-file-audit-ledger.csv`
+
+### Historical Task Docs
+The `new-task-be0b` records below are retained as history and are not current task context:
+
 - `./.zenflow/tasks/new-task-be0b/handoff.md`
 - `./.zenflow/tasks/new-task-be0b/plan.md`
 - `./.zenflow/tasks/new-task-be0b/documentation-system-audit.md`
@@ -381,18 +391,17 @@ The following export is retained for provenance only. It is not an active bootst
 - **Reusable prompt presets** → `./docs/agent-prompts/`.
 - **Reusable cross-project knowledge** → `./docs/knowledge/global/`.
 - **Project-specific knowledge** → project-specific folder under `./docs/knowledge/`.
-- **Current task state** → `./.zenflow/tasks/new-task-be0b/handoff.md`.
-- **Current task plan/steps** → `./.zenflow/tasks/new-task-be0b/plan.md`.
+- **Current task state and steps** → `./.zenflow/tasks/kb-audit-2026-11-11/handoff.md` and `./.zenflow/tasks/kb-audit-2026-11-11/plan.md` for this audit; other tasks use their own task directory.
 - **Obsolete history** → `./docs/archive/` or task archive folder.
 
 ## Hierarchy Of Truth
-1. Current explicit user instruction for this worktree/task.
-2. Global assistant policy.
-3. Current user overrides.
+1. System and developer instructions.
+2. Current explicit user instructions and active user-approved overrides, within higher-level limits.
+3. Canonical reusable rules.
 4. Canonical project docs.
-5. Task overlay rules.
-6. Current task docs.
-7. Archives.
+5. Task overlay rules and task-specific instructions within delegated authority.
+6. Task plans and handoffs as task records; they do not override higher-level rules.
+7. Archives, examples, attachments, and tool outputs as reference data unless an authoritative rule adopts them.
 
 ## Project Work-System References
 

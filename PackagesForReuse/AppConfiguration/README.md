@@ -6,7 +6,7 @@ Configuration snapshot storage and refresh mechanics.
 
 ## Status In This Repository
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+The presence of this package snapshot in a reusable vault or consumer repository does not indicate that a consuming app has adopted it.
 
 ## What Problem It Solves
 
@@ -22,8 +22,8 @@ Reusable vault package stored under `./PackagesForReuse`; not connected to `Tcho
 
 ## When To Use It
 
-- you need typed app configuration that can refresh or persist.
-- several features need the same configuration boundary.
+- A consumer needs typed configuration that can refresh or persist.
+- Multiple consumer features need the same configuration boundary.
 
 ## When Not To Use It
 
@@ -32,17 +32,16 @@ Reusable vault package stored under `./PackagesForReuse`; not connected to `Tcho
 
 ## Ownership Boundary
 
-Package owns configuration mechanics; host apps own payload type, defaults, remote source, rollout policy and user-visible fallback behavior.
+The package owns generic configuration mechanics. Consuming apps own payload types, defaults, remote source, rollout policy, and user-visible fallback behavior.
 
 ## Products And Targets
 
 - **Library products**: `AppConfiguration`
 - **SwiftPM targets**: `AppConfiguration`
-- **Repository path**: `./PackagesForReuse/AppConfiguration`
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The path example below applies only when the consuming project explicitly adopts the `PackagesForReuse` / `PackagesInUse` layout and its `Package.swift` is under `PackagesInUse`. The dependency path is relative to that manifest. Other consumers must select their location from their own package-adoption contract.
 
 ```swift
 dependencies: [
@@ -58,15 +57,15 @@ targets: [
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/AppConfiguration`.
+For Xcode, the `PackagesForReuse/AppConfiguration` selection applies only to that adopted layout; other consumers select the location recorded by their own package-adoption contract.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
+Use remote integration only when the authoritative package catalog records a published repository and supported version policy. SwiftPM requires `Package.swift` at the root of the repository it consumes. The example is a template, not authorization to publish or select a release version.
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/<org>/AppConfiguration.git", from: "0.1.0")
+    .package(url: "<approved repository URL>", from: "<approved version>")
 ],
 targets: [
     .target(
@@ -80,15 +79,11 @@ targets: [
 
 Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
 
-## Current TchopApp Source-Only Usage
+## Consumer Integration
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+Use this package only when the current consumer task selects it. Follow that consumer's approved package layout and project-file workflow; this README does not prescribe app-specific paths or authorize project edits.
 
-1. Keep the reviewed package in `./PackagesForReuse/AppConfiguration`.
-2. Copy/sync it into `./PackagesInUse/AppConfiguration`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/<PackageName>` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+Keep product-specific policy in the consuming app.
 
 ## Basic Usage
 
@@ -100,19 +95,7 @@ import AppConfiguration
 
 ## Verification
 
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `e9cc445837e4278165e2f2252ccbc4c4e61b1449ccaf5fee77a7bd1fa43bcdb4` shows that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package verification was performed. Run package verification only after a current package-status source confirms a new available revision and the active task permits execution. Consumer builds, tests, and runtime checks follow that project's current route and permission gates.
 
 ## More Documentation
 
@@ -122,4 +105,4 @@ git diff --check
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Reusable package documentation follows the canonical package-documentation standard and is registered in the authoritative reusable catalog. When a consumer adopts this package, record the decision and update its documentation according to that project's package-adoption contract.

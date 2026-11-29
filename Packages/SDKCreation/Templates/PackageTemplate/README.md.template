@@ -2,7 +2,8 @@
 
 ## Purpose
 
-`{{PackageName}}` is a single-folder standalone infrastructure package.
+`{{PackageName}}` is a starting point for a single-folder infrastructure package. The generated
+package still needs review against its standalone contract.
 
 It provides:
 
@@ -15,19 +16,21 @@ It does **not** provide app-specific product behavior.
 ## Standalone status
 
 ```text
-Standalone: yes
-Requires sibling packages: no
-Requires IntegrationHelpers: no
+Intended standalone: yes
+Standalone verification: <UNAVAILABLE | VERIFIED with evidence>
+Sibling package dependencies: none by default; list any additions
+IntegrationHelper dependencies: none by default; list any additions
 ```
 
 ## Installation
 
 Copy this folder into a project or add it as a Swift Package.
 
-```bash
-cd {{PackageName}}
-./Scripts/verify_package.sh
-```
+## Verification status
+
+The template's `Scripts/verify_package.sh` is an inert disabled stub. It exits 2 without running
+checks. Do not use it as verification evidence. Keep it disabled until a bounded, ownership-safe
+replacement is reviewed and its verification plan is explicitly authorized and completed.
 
 ## What belongs here
 
@@ -46,7 +49,7 @@ cd {{PackageName}}
 - feature-specific routes;
 - product-specific models;
 - sibling package imports;
-- raw sensitive telemetry.
+- raw sensitive data by default; record any consumer-approved bounded exception in the package contract.
 ```
 
 ## Basic usage
@@ -59,12 +62,21 @@ import {{PackageName}}
 
 ## Concurrency
 
-Document actor isolation, `Sendable` behavior, and cancellation expectations here.
+Document actual actor isolation, `Sendable` constraints, and cancellation behavior. Mark guarantees
+that are not supported by implementation evidence or authorized verification as unverified.
 
 ## Privacy
 
-Document whether this package handles sensitive data, telemetry, logs, or diagnostics.
+The consuming app owns data purpose, privacy classification, consent where applicable, destination,
+access, and retention. Document exact approved fields and bounds; do not forward raw sensitive values
+by default. Redaction or transformation alone does not make data safe.
 
 ## Integration helpers
 
 List optional helpers here, if any.
+
+## Test coverage
+
+Test target and source files are included only when the current task explicitly authorizes test
+creation. The package generator omits them by default. Missing tests are unverified coverage, not a
+pass.

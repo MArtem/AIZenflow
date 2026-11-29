@@ -1,5 +1,9 @@
 # Iteration 00 Report
 
+This is a historical report of the original SDK baseline and plan. It is not current package
+status or a mandatory implementation sequence. Current package creation and verification rules are
+owned by `README.md`, `TESTING_POLICY.md`, and the selected user/task permissions.
+
 ## Purpose
 
 Iteration 00 creates the SDK creation baseline before any new package implementation begins.
@@ -44,10 +48,12 @@ Any package that logs, reports, or exports diagnostics must avoid raw sensitive 
 
 ### 5. Quality over speed
 
-The SDK should be built in many small iterations. Each package must be complete, tested, documented, and verified before moving on.
+The original plan proposed small iterations with complete documentation and verification. Any
+test creation or execution remains subject to the current task's explicit authorization and
+`TESTING_POLICY.md`; this historical report does not require tests.
 
 ## Next iteration
 
 ```text
-Iteration 01 — AppSecureStorage
+Historical next step at report creation: Iteration 01 — AppSecureStorage
 ```

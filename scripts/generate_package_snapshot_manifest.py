@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import NoReturn
 
 SCHEMA_VERSION = 1
 EXCLUDED_NAMES = {".build", ".swiftpm", "Package.resolved", ".DS_Store"}
+FILE_READ_CHUNK_BYTES = 1024 * 1024
 PACKAGE_NAME_RE = re.compile(r"\bname\s*:\s*\"([^\"]+)\"")
 PRODUCT_RE = re.compile(r"\.library\s*\(\s*name\s*:\s*\"([^\"]+)\"", re.DOTALL)
 
@@ -29,32 +31,125 @@ def sha256_bytes(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
 
+def read_regular_file(path: Path) -> bytes:
+    try:
+        descriptor = os.open(
+            path,
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0),
+        )
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                fail(f"package snapshot input is not a regular file: {path}")
+            contents = stream.read()
+            after = os.fstat(stream.fileno())
+            if len(contents) != before.st_size or file_signature(before) != file_signature(after):
+                fail(f"package snapshot input changed while being read: {path}")
+            return contents
+    except OSError as error:
+        fail(f"cannot read package snapshot file: {path}: {error}")
+
+
+def file_signature(metadata: os.stat_result) -> tuple[int, int, int, int, int]:
+    return (
+        metadata.st_dev,
+        metadata.st_ino,
+        metadata.st_size,
+        metadata.st_mtime_ns,
+        metadata.st_ctime_ns,
+    )
+
+
+def update_regular_file_digest(digest, path: Path) -> None:
+    try:
+        descriptor = os.open(
+            path,
+            os.O_RDONLY
+            | getattr(os, "O_NOFOLLOW", 0)
+            | getattr(os, "O_NONBLOCK", 0),
+        )
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode):
+                fail(f"package snapshot input is not a regular file: {path}")
+            digest.update(before.st_size.to_bytes(8, "big"))
+            bytes_read = 0
+            while chunk := stream.read(FILE_READ_CHUNK_BYTES):
+                bytes_read += len(chunk)
+                digest.update(chunk)
+            after = os.fstat(stream.fileno())
+            if bytes_read != before.st_size or file_signature(before) != file_signature(after):
+                fail(f"package snapshot input changed while being read: {path}")
+    except OSError as error:
+        fail(f"cannot read package snapshot file: {path}: {error}")
+
+
 def sha256_tree(root: Path) -> str:
+    if root.is_symlink() or not root.is_dir():
+        fail(f"package snapshot root must be a non-symlink directory: {root}")
+
     digest = hashlib.sha256()
     files = []
-    for path in root.rglob("*"):
-        if not path.is_file() or any(part in EXCLUDED_NAMES for part in path.parts):
-            continue
-        if path.name == "PACKAGE_SNAPSHOT_MANIFEST.json":
-            continue
-        files.append(path)
+
+    def fail_walk(error: OSError) -> None:
+        fail(f"cannot traverse package snapshot tree: {error}")
+
+    for directory, directory_names, file_names in os.walk(
+        root,
+        topdown=True,
+        followlinks=False,
+        onerror=fail_walk,
+    ):
+        parent = Path(directory)
+        for name in list(directory_names):
+            path = parent / name
+            if name in EXCLUDED_NAMES:
+                directory_names.remove(name)
+                continue
+            if path.is_symlink():
+                fail(f"package snapshot tree contains a symlink: {path}")
+        for name in file_names:
+            path = parent / name
+            if any(part in EXCLUDED_NAMES for part in path.parts):
+                continue
+            if name == "PACKAGE_SNAPSHOT_MANIFEST.json":
+                continue
+            if path.is_symlink():
+                fail(f"package snapshot tree contains a symlink: {path}")
+            if not path.is_file():
+                fail(f"package snapshot input is not a regular file: {path}")
+            files.append(path)
+
     for path in sorted(files, key=lambda item: item.relative_to(root).as_posix()):
         relative = path.relative_to(root).as_posix().encode("utf-8")
         digest.update(len(relative).to_bytes(8, "big"))
         digest.update(relative)
-        contents = path.read_bytes()
-        digest.update(len(contents).to_bytes(8, "big"))
-        digest.update(contents)
+        update_regular_file_digest(digest, path)
     return digest.hexdigest()
 
 
 def git_revision(root: Path) -> str:
     try:
+        environment = {
+            key: value for key, value in os.environ.items()
+            if not key.startswith("GIT_")
+        }
+        environment.update(
+            {
+                "GIT_CONFIG_NOSYSTEM": "1",
+                "GIT_CONFIG_SYSTEM": os.devnull,
+                "GIT_CONFIG_GLOBAL": os.devnull,
+                "GIT_NO_REPLACE_OBJECTS": "1",
+            }
+        )
         result = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "HEAD"],
             check=True,
             capture_output=True,
             text=True,
+            env=environment,
         )
     except (OSError, subprocess.CalledProcessError) as exc:
         fail(f"cannot resolve Documentation Vault revision: {exc}")
@@ -65,10 +160,23 @@ def git_revision(root: Path) -> str:
 
 
 def parse_package(package_root: Path, repository_root: Path, kind: str, maturity: str) -> dict:
+    try:
+        relative_package = package_root.relative_to(repository_root)
+    except ValueError:
+        fail(f"package root escapes repository: {package_root}")
+    current = repository_root
+    for part in relative_package.parts:
+        current = current / part
+        if current.is_symlink():
+            fail(f"package root traverses a symlink: {current}")
     manifest_path = package_root / "Package.swift"
-    if not manifest_path.is_file():
-        fail(f"missing Package.swift: {package_root}")
-    text = manifest_path.read_text()
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        fail(f"missing or linked Package.swift: {package_root}")
+    try:
+        manifest_contents = read_regular_file(manifest_path)
+        text = manifest_contents.decode("utf-8")
+    except UnicodeDecodeError as error:
+        fail(f"Package.swift is not valid UTF-8: {manifest_path}: {error}")
     package_names = PACKAGE_NAME_RE.findall(text)
     products = sorted(set(PRODUCT_RE.findall(text)))
     if not package_names:
@@ -93,7 +201,7 @@ def parse_package(package_root: Path, repository_root: Path, kind: str, maturity
         "package_name": package_name,
         "products": products,
         "maturity": maturity,
-        "package_manifest_sha256": sha256_bytes(manifest_path.read_bytes()),
+        "package_manifest_sha256": sha256_bytes(manifest_contents),
         "content_sha256": sha256_tree(package_root),
         "required_surfaces": required,
     }
@@ -108,14 +216,34 @@ def package_roots(root: Path, integration: bool) -> list[Path]:
     )
 
 
+def repository_directory(path: Path, repository_root: Path, label: str) -> Path:
+    absolute_path = Path(os.path.abspath(path))
+    try:
+        relative_path = absolute_path.relative_to(repository_root)
+    except ValueError:
+        fail(f"{label} must be inside the knowledge-base repository: {path}")
+
+    current = repository_root
+    for component in relative_path.parts:
+        current /= component
+        if current.is_symlink():
+            fail(f"{label} must not traverse a symlink: {current}")
+    if not current.is_dir():
+        fail(f"required directory does not exist: {current}")
+    return current
+
+
 def build_manifest(args: argparse.Namespace) -> dict:
     repository_root = Path(__file__).resolve().parents[1]
-    reusable_root = Path(args.reusable_root).resolve()
-    active_root = Path(args.active_root).resolve()
+    reusable_root = repository_directory(
+        Path(args.reusable_root), repository_root, "reusable package root"
+    )
+    active_root = repository_directory(
+        Path(args.active_root), repository_root, "active package root"
+    )
     documentation_root = Path(args.documentation_vault_root).resolve()
-    for required_root in (reusable_root, active_root, documentation_root):
-        if not required_root.is_dir():
-            fail(f"required root does not exist: {required_root}")
+    if not documentation_root.is_dir():
+        fail(f"required documentation vault root does not exist: {documentation_root}")
 
     docs_revision = git_revision(documentation_root)
     reusable_entries = []

@@ -1,35 +1,19 @@
 # AppNavigation Usage Guide
 
-## Purpose
+This guide describes consumer responsibilities, not a verified package API. Confirm all declarations and behavior against the exact package revision before use.
 
-`AppNavigation` is a single-folder standalone package. Copy the whole folder when moving this capability into another project.
+## Consumer integration outline
 
-## Use this package for
+1. Map a product action or deep link to a consumer-owned, allowlisted route.
+2. Use package route or snapshot values only after confirming the selected revision's actual declarations and serialization contract.
+3. Before restoring or navigating, validate schema/version, supported route, current account/session, and authorization.
+4. Handle unknown, removed, or stale routes without silently selecting a different destination.
+5. Keep destination views, deep-link policy, persistence policy and backing-store/lifecycle choices, migration/restoration decisions, side effects, and recovery behavior with the consumer. A selected revision may provide generic snapshot or persistence mechanics, but they do not choose whether, when, or under which account the product persists or restores them.
 
-- tab/router primitives, navigation transitions, snapshots, and diagnostics contracts.
+## Diagnostics
 
-## Keep in the host app
+Treat routes, payloads, URLs, query values, and user identifiers as potentially sensitive. Do not log raw navigation state. Use only allowlisted diagnostic values, and keep navigation diagnostics separate from analytics or remote telemetry unless an explicit reviewed consumer contract allows it.
 
-- route payloads, deep-link policy, and feature navigation semantics.
+## Verification status
 
-## Integration rule
-
-1. Import `AppNavigation` directly where the reusable API is needed.
-2. Do not add app-local wrappers around package APIs unless there is a concrete lifecycle, test, or target-composition seam.
-3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
-4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
-
-## Verification
-
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh is UNAVAILABLE and must not be invoked. It was not run; this guide records no package-verification result. Select checks through the active task route and permission gates.

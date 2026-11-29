@@ -21,22 +21,30 @@ String(describing: error) for unknown errors
 File paths containing user names
 ```
 
+## Explicit URL policy
+
+Removing only query and fragment is insufficient. A path or slug may contain an identifier,
+private name or token. The consumer owns event purpose, privacy classification and retention.
+Include URL data only when the event schema permits a bounded value from a fixed allowlist; omit
+raw hosts by default and map any required host context to an approved category. Redact sensitive
+path segments; a redacted string is not automatically safe.
+
 ## Preferred telemetry values
 
-Use sanitized values:
+These are candidate fields, not safe-by-name defaults. Each emitted field must be permitted by an
+event-specific consumer policy, use a bounded schema/cardinality, and serve a declared purpose.
 
 ```text
-status_code
-error_category
-error_code
-is_retryable
-has_body
-body_size
-url_host
-url_path_without_query
-source
-state
-attempt_count
+status_code (bounded integer)
+error_category (fixed allowlist)
+error_code (fixed allowlist)
+is_retryable (boolean)
+has_body (boolean)
+body_size_bucket (fixed buckets)
+url_route_category (fixed allowlist)
+source (fixed allowlist)
+state (fixed allowlist)
+attempt_count (bounded integer or bucket)
 ```
 
 ## Redaction
@@ -53,4 +61,7 @@ public protocol ValueRedacting: Sendable {
 
 ## Tests
 
-Every package that emits telemetry must have tests proving that sensitive data does not leak.
+When test creation is explicitly authorized for a package that emits telemetry, include relevant
+redaction and non-disclosure cases in its test scope. Without that authorization, do not create or
+run tests and do not claim the privacy behavior was test-verified; use only permitted static
+inspection and report the missing evidence.

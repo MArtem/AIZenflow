@@ -1,14 +1,14 @@
 ---
 name: ios-production-auditor
-description: Use this skill for broad production-readiness audits of any iOS app or feature. Trigger whenever the user asks if an iOS implementation is production-ready, asks for a full iOS audit, says review should not be narrowly scoped, or wants to find hidden production risks across lifecycle, UI, data, networking, security, accessibility, observability, testing, and release readiness.
+description: "Use for an explicitly broad production-readiness or cross-cutting production-domain review of iOS app code/features, or to assess a production-ready claim. Trigger only when that app-code scope is requested; documentation/KB/tooling audits and full-audit wording alone do not activate it."
 ---
 
 # iOS Production Auditor
 
 ## Workflow
-1. Read project active docs first if available.
+1. Follow active global bootstrap/router startup: read mandatory Level 0 once, then load only task-selected docs, the current task plan/handoff when present, and project-specific routes required for the approved app-code scope.
 2. Apply the production readiness standard and review completeness gate.
-3. Inspect beyond the immediate bug: lifecycle, UI hot paths, state ownership, persistence, network/sync, security/privacy, accessibility, observability, release, and verification.
+3. Inspect relevant lifecycle, UI hot-path, state-ownership, persistence, network/sync, security/privacy, accessibility, observability, release, and verification risks within the approved app-code scope; mark unrelated areas not applicable with a reason.
 4. Classify findings P0/P1/P2/P3.
 5. Do not say production-ready unless every relevant area is checked or explicitly not applicable.
 

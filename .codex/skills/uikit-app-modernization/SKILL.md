@@ -17,6 +17,13 @@ A skill never grants permission. Do not infer approval to edit application code,
 
 Read `references/apple-source/APPLE_SOURCE_REFERENCE.md` when this topic is active, then read only the linked reference files needed for the concrete question. The original references and helper script are preserved under `references/apple-source/`; they are not run or executed automatically.
 
+## Verified reference corrections
+
+- In `references/apple-source/references/uiscreen-task.md`, keep Objective-C declarations and definitions syntactically valid: an interface declaration has one terminating semicolon; a method definition has no semicolon between its signature and body.
+- The same reference's `window.windowScene.screen` example dereferences an optional `windowScene`. Guard or unwrap the scene before reading `screen`; Apple declares `UIWindow.windowScene` as optional ([documentation](https://developer.apple.com/documentation/uikit/uiwindow/windowscene)).
+- In `references/apple-source/references/scene-lifecycle-task.md`, finding a type that conforms to `UIWindowSceneDelegate` alone does not prove migration is complete. Check scene configuration and whether lifecycle responsibilities were actually moved; classify incomplete combinations as partial.
+- Resolve the UIScreen argument rule by the approved task boundary: argument occurrences inside explicitly scoped files are in scope for that migration, while the rule does not authorize edits to other files or a whole-project sweep by itself.
+
 ## Workflow constraints
 
 The archived UIKit source contains a conflict: one rule forbids replacing deprecated APIs with shared/global state, while another wrapper example appears to forward through shared state. Do not apply that wrapper mechanically; resolve the call site against the current API contract and higher-priority project rules.

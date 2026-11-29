@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""Validate that the reusable iOS production framework index is present.
+"""Validate the reusable iOS production framework index and its required documents.
 
 This gate ensures broad production reviews can load every required standard before claiming
-quality or readiness. It checks presence only; semantic consistency is covered elsewhere.
+quality or readiness. It checks contained regular-file presence and framework links; semantic
+consistency is covered elsewhere.
 """
 
 from pathlib import Path
 import sys
 
+from resolve_docs_route import relative_path
+
 ROOT = Path(__file__).resolve().parents[1]
+MAX_FRAMEWORK_BYTES = 5 * 1024 * 1024
 REQUIRED = [
     './docs/IOS_PRODUCTION_FRAMEWORK.md',
     './docs/IOS_PLATFORM_SCOPE_AND_KNOWLEDGE_POLICY.md',
@@ -66,15 +70,38 @@ REQUIRED = [
     './.codex/skills/ios-code-documentation/SKILL.md',
 ]
 
-missing = [path for path in REQUIRED if not (ROOT / path[2:]).exists()]
+try:
+    required_paths = {path: relative_path(ROOT, path) for path in REQUIRED}
+except ValueError as error:
+    print(f'iOS production framework path is invalid: {error}')
+    sys.exit(1)
+
+missing = [path for path, candidate in required_paths.items() if not candidate.is_file()]
 if missing:
     print('iOS production framework missing required files:')
     for path in missing:
         print(f'- {path}')
     sys.exit(1)
 
-framework = (ROOT / 'docs/IOS_PRODUCTION_FRAMEWORK.md').read_text(errors='ignore')
-not_linked = [path for path in REQUIRED if path.startswith('./docs/') and not path.startswith('./docs/agent-prompts/') and path not in framework and path != './docs/IOS_PRODUCTION_FRAMEWORK.md']
+framework_path = required_paths['./docs/IOS_PRODUCTION_FRAMEWORK.md']
+try:
+    with framework_path.open('rb') as source:
+        framework_data = source.read(MAX_FRAMEWORK_BYTES + 1)
+    if len(framework_data) > MAX_FRAMEWORK_BYTES:
+        raise ValueError(f'framework document exceeds 5 MiB: {framework_path}')
+    framework = framework_data.decode('utf-8')
+except (OSError, ValueError) as error:
+    print(f'iOS production framework document cannot be validated: {error}')
+    sys.exit(1)
+
+not_linked = [
+    path
+    for path in REQUIRED
+    if path.startswith('./docs/')
+    and not path.startswith('./docs/agent-prompts/')
+    and path not in framework
+    and path != './docs/IOS_PRODUCTION_FRAMEWORK.md'
+]
 if not_linked:
     print('iOS production framework does not reference required docs:')
     for path in not_linked:

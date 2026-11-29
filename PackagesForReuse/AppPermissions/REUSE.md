@@ -1,21 +1,16 @@
-# Reuse Guide — AppPermissions
+# AppPermissions Reuse Guide
 
-## Package Kind
+## Consumer adoption
 
-`root-package`
+1. Identify a concrete shared permission-state need and select an exact package revision.
+2. Define the feature purpose, request timing, rationale, fallback, and product authorization in the consumer.
+3. Verify the actual state and request semantics for each capability, including partial access, denied/restricted states, and changes made in system settings.
+4. Confirm target-specific framework availability, entitlements, and privacy usage descriptions for the consuming app.
+5. Recheck current permission state before capability use; do not treat an earlier snapshot or request outcome as a durable grant.
+6. Keep platform error mapping, user education, diagnostics, retention, and export policy with the consumer.
 
-## Product
+This guide does not select a repository path, SwiftPM/source integration mode, permission copy, or project edit.
 
-- `AppPermissions`
+## Verification status
 
-## How To Connect Locally
-
-1. Copy this standalone folder into the target project's package area.
-2. Add `./PackagesForReuse/AppPermissions` as a local Swift package or copy it into the consuming project's package root.
-3. Link only the `AppPermissions` product.
-4. Keep Info.plist copy, education screens, request timing, fallback UX and analytics in the host app.
-5. Run `./Scripts/verify_package.sh` from the package folder before adoption.
-
-## When Not To Connect
-
-Do not request a capability without a current product need, a platform permission contract and an approved user education flow.
+Automated package verification is unavailable in this distribution because the script is intentionally disabled. Do not treat invoking it as evidence of verification; select checks for the exact package revision under the consuming project's approved process.

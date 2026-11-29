@@ -2,34 +2,22 @@
 
 ## Purpose
 
-`AppSync` is a single-folder standalone package. Copy the whole folder when moving this capability into another project.
+Use this guidance when evaluating reusable synchronization orchestration or a separate sync-status observation boundary. Confirm concrete APIs, products, dependencies, and behavior in the selected source revision.
 
-## Use this package for
+## Define the data flow
 
-- sync entities, mutations, conflict primitives, sync engine, and optional observation store.
+1. Identify the local source of truth and who owns each mutation.
+2. Define stable operation identity, deduplication, retry, cancellation, and failure behavior.
+3. Represent pending, acknowledged, failed, and conflicted work distinctly where those differences affect recovery or user decisions.
+4. Persist a local mutation and its outbound operation atomically when possible. Otherwise define and verify a durable recovery protocol for interruption at every boundary.
+5. Preserve pending deletes until acknowledgment, and make remote-apply and cursor-advance ordering recoverable.
+6. Choose conflict behavior per entity or field. Treat reachability only as a hint to attempt synchronization.
+7. Keep UI observation separate from the source of truth and authorization policy.
 
-## Keep in the host app
+## Ownership
 
-- domain merge policy, endpoint semantics, and local schema application.
-
-## Integration rule
-
-1. Import `AppSync` directly where the reusable API is needed.
-2. Do not add app-local wrappers around package APIs unless there is a concrete lifecycle, test, or target-composition seam.
-3. If behavior is generic and entity-agnostic, extend this package and keep tests in this package folder.
-4. If behavior is product-specific, keep it in the app and document the boundary near the app composition point.
+The consuming domain owns entity and DTO mapping, backend contracts, local schema and migrations, conflict and retry policy, authorization, recovery, and user-visible status. Keep reusable sync mechanics independent of those product decisions.
 
 ## Verification
 
-From this package folder:
-
-```bash
-./Scripts/verify_package.sh
-```
-
-From the repository root:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_everything.sh
-```
+Inspect the exact revision and use only verification that is present, enabled, safe, and authorized for the task. A disabled verifier or a design statement is not a verification result.

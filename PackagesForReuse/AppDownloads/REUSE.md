@@ -1,44 +1,21 @@
-# AppDownloads Reuse Notes
+# AppDownloads Reuse Guide
 
-## Current TchopApp state
+## Adoption Preconditions
 
-`AppDownloads` is preserved in `./PackagesForReuse` as a vault-only package.
+1. Confirm a concrete consumer need for bounded download-to-file behavior and select this package only through the consumer's current package-adoption contract.
+2. Check product names, platform availability, API surface, and behavior against the selected package revision. This guide does not verify package source or the manifest.
+3. Choose an appropriate `maximumAllowedBytes` limit for untrusted or potentially large responses. Custom transports must enforce limits while receiving data.
+4. Select a dedicated cleanup directory. Standard roles are intended to use an `AppDownloads` child directory; a custom directory must be exclusively owned by downloaded files. Never use a mixed-use Documents or shared-container root as a cleanup scope.
+5. Keep endpoint semantics, authorization, entitlements, user-facing progress and errors, retention, and telemetry decisions in the consuming project.
 
-It is not copied into `./PackagesInUse` in this block because current `TchopApp` does not have a product-level generic download feature to migrate. The active `./PackagesInUse/AppNetworking` package already owns API-oriented request/download behavior used by networking clients. Replacing or layering that with `AppDownloads` now would duplicate mechanisms and risk weakening existing networking contracts.
+## Fit
 
-## When to adopt
+Use the intended package contract for bounded transfers persisted to files. Use a consumer-owned transport or a separately reviewed capability for streaming, resumable, background, authenticated, retried, or offline-queued work.
 
-Use this package when a project needs app-independent small/bounded download primitives with:
+## Local Integration
 
-- secure-by-default `https` request validation;
-- safe destination file-name validation/sanitization;
-- redacted request/destination/receipt descriptions;
-- actor-isolated file writes and cleanup;
-- replacement/unique-name destination policy;
-- response size limits for bounded in-memory downloads;
-- package-owned tests and strict-concurrency verification.
+Follow the consumer's approved package location, integration mode, target-membership, and project-file workflow. The reusable vault location does not select a consumer or project path.
 
-The default Foundation transport keeps response data in memory before persistence. Use it for bounded downloads with `maximumAllowedBytes`. Streaming, resumable, background, authenticated, retried, or offline-queued downloads should use a host-owned transport or a dedicated package/integration layer.
+## Verification Status
 
-## SwiftPM usage
-
-Copy `AppDownloads` into a project package area, then link the product:
-
-```swift
-.package(path: "Packages/AppDownloads")
-```
-
-```swift
-.product(name: "AppDownloads", package: "AppDownloads")
-```
-
-Run package verification before adoption:
-
-```zsh
-cd ./Packages/AppDownloads
-./Scripts/verify_package.sh
-```
-
-## Source-only usage
-
-For the current disk-light source-only mode, copy this folder into `./PackagesInUse/AppDownloads` only when a concrete app integration is approved, then add `Sources/AppDownloads/**/*.swift` to relevant Xcode targets and run project verification.
+Static review on 2026-11-27 found `Scripts/verify_package.sh` at SHA-256 `f3a2ea12d18f16e5acb91f2f2c9456dbc333056d87ec6a27cc1967060152e024` disabled before checks. This revision is `UNAVAILABLE`, was not executed, and provides no verification result. Do not invoke it. A future verification requires a reviewed available verifier revision and explicit authorization in the active task.

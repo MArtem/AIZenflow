@@ -6,7 +6,7 @@
 
 ## Overview
 
-Backend selection and database manager resolution.
+Intended mechanisms for resolving a consumer-selected database backend and database managers.
 
 ## Ownership
 
@@ -14,8 +14,9 @@ Backend selection and database manager resolution.
 
 ## Boundary Rules
 
+- The consumer owns backend selection and persistence policy; composition resolves the decisions supplied by that consumer.
 - Composition must not import app navigation or feature policy.
 
 ## Testing
 
-Package-level tests for this module or its adapters must live under `Tests/` in the same Swift package so the module can be moved with its test coverage.
+When an explicitly authorized package change adds or updates tests for this module or its adapters, keep them under `Tests/` in the same Swift package so the module can move with its test coverage.

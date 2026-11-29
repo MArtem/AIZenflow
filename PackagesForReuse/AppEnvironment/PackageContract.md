@@ -1,5 +1,7 @@
 # AppEnvironment Package Contract
 
+This document defines the intended package contract. The current manifest and implementation were not inspected in this documentation-only audit; requirements below are not evidence that a selected revision implements them. Verify integration-critical claims against that revision before relying on them.
+
 ## Purpose
 
 `AppEnvironment` provides a product-independent environment snapshot for iOS/macOS/tvOS/watchOS applications.
@@ -15,7 +17,7 @@ This package must remain 100% single-folder standalone:
 - no imports of sibling SDK packages;
 - all sources, tests, scripts and DocC live inside this folder;
 - DocC is source-owned under `Sources/AppEnvironment/Documentation.docc/`;
-- verification must use a worktree-local scratch path and must not leave `.build` or `.swiftpm` inside this folder.
+- any future authorized verifier must use a fresh, unique scratch path inside the consuming worktree and outside this folder; it may remove only the exact path it created after confirming containment, and must fail closed when ownership cannot be proven; verification must not leave `.build` or `.swiftpm` inside this folder.
 
 ## Public API ownership
 
@@ -47,6 +49,10 @@ Only allowlisted build/runtime fields may enter `AppEnvironmentSnapshot`.
 All public value types must be `Sendable`.
 
 Provider protocols are `Sendable` and async-compatible, even if current implementations are lightweight.
+
+## Current verification status
+
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package-verification result exists. Its unreachable fixed-path scratch cleanup and test/build tail were removed. Do not invoke this revision. Reassess only after a new verifier revision is reviewed and the active task authorizes verification.
 
 ## Multi-target policy
 

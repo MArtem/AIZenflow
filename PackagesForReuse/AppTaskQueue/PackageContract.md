@@ -1,83 +1,31 @@
 # AppTaskQueue Package Contract
 
-## Purpose
+## Purpose and revision scope
 
-`AppTaskQueue` provides app-independent primitives for building a local task queue in Swift applications and libraries.
+The intended capability area is generic local task-queue mechanics with explicit storage and execution boundaries. Confirm the exact public API, task states, supported payload types and limits, dependencies, and runtime guarantees in the selected source revision. This document defines requirements; it is not implementation or verification evidence.
 
-It owns only the queue mechanism:
+## Ownership boundary
 
-- task identity and kind value types;
-- payload envelope validation;
-- priority ordering;
-- deferred scheduling;
-- retry and backoff policy;
-- queue state transitions;
-- explicit store and executor boundaries;
-- in-memory actor-backed queue storage.
+The reusable mechanism may coordinate task identity, queue state, scheduling, reservation, retry decisions, and executor results. The consuming domain owns task-kind meaning, payload schema and migration, durable storage, background scheduling, authorization, external effects, user-visible failure, and recovery policy. Keep product-specific workflows and task types outside the generic queue.
 
-It does not own application workflows, network clients, file storage, diagnostics, logging, analytics, feature flags, session state, or product-specific task types.
+## Execution and reservation semantics
 
-## Standalone guarantees
+- Define task acceptance, due, reservation, execution, retry, cancellation, success, and failure states and the allowed transitions between them.
+- Give tasks stable identities and define duplicate enqueue, deduplication, and replay behavior. Do not claim exactly-once execution unless both the store and external effects provide a proven transactional guarantee; otherwise design for at-least-once delivery with idempotent or deduplicated effects.
+- Reservation and state updates must be atomic in the backing store when multiple runners or processes can see the queue. Actor isolation in one process does not establish cross-process exclusion.
+- If reservations expire, define lease ownership, expiry, renewal, crash recovery, and what happens when an old runner returns after expiry.
+- Define execution ownership and cancellation. Cancellation or process death does not undo a completed external effect.
 
-This root package must remain fully standalone:
+## Durability, retry, and resource bounds
 
-1. No sibling package imports.
-2. No sibling path dependencies.
-3. No remote package dependencies.
-4. No app-specific or product-specific logic.
-5. No Tchop/news/profile/feed-specific models.
-6. All sources, tests, docs, fixtures, and scripts must live inside this package folder.
-7. Multi-target structure is allowed only if every target lives inside this package folder.
-8. Cross-package composition belongs in optional integration helpers, not in this root package.
+A store protocol or in-memory store does not itself provide durability. Claim durable queue behavior only when the selected backing store persists state and its commit, reservation, and recovery behavior are verified for the required failure model.
 
-## Source-owned DocC
+Retry attempts and delays must be finite and bounded. Define attempt counting, backoff and jitter, clock semantics, retryable versus terminal failures, and behavior after exhaustion. Bound payload bytes, queue depth, concurrent runners, and retained history as required by the consumer; specify how payload size is measured and enforced before storage or execution.
 
-DocC must stay under:
+## Privacy and diagnostics
 
-```text
-Sources/AppTaskQueue/Documentation.docc/AppTaskQueue.md
-```
+Treat task payloads and identifiers as potentially sensitive. Minimize diagnostic fields, redact payload content and secrets by default, and sanitize host errors before reporting them. Define retention and cleanup for completed, failed, and abandoned tasks.
 
-A root-level `.docc` catalog is not allowed.
+## Revision-bound verification
 
-## Execution boundary
-
-The package uses actors for queue service, in-memory storage, and runner coordination.
-
-The root package must not hide blocking file, database, or network operations inside decorative async wrappers. Persistent storage belongs behind `AppTaskQueueStore`; execution work belongs behind `AppTaskExecutor`.
-
-`AppTaskQueueService` serializes its own actor entry points, but `AppTaskQueueStore` implementations still own backend-level atomicity. Durable stores must prevent duplicate reservation when multiple runners/processes can observe the same queued task. Hosts that need leases, reserved-task expiry, or crash recovery must implement that policy in their store/integration layer instead of relying on the root package to guess product-specific timing.
-
-Tasks can be marked succeeded or failed only after they are reserved. This preserves the queue invariant that execution ownership is explicit before terminal completion.
-
-Retry policy values must stay finite and bounded. `maximumAttempts` must be within the package-supported range, and `maximumDelay` must not be lower than `initialDelay`.
-
-## Privacy baseline
-
-The package must not expose payload contents, task identifiers, or task kinds through descriptions or debug descriptions.
-
-Diagnostics must be redacted by default. The package must not log or report analytics by itself.
-
-## Verifier scratch policy
-
-`Scripts/verify_package.sh` must use a worktree-local scratch path outside the package folder:
-
-```text
-../WorktreeScratch/AppTaskQueue
-```
-
-The verifier must clean that scratch path after verification and must not leave `.build`, `.swiftpm`, `Package.resolved`, `.DS_Store`, `__MACOSX`, or `xcuserdata` inside the package folder.
-
-## Forbidden source patterns
-
-Sources must not introduce privacy, security, or concurrency shortcuts such as:
-
-- unsafe diagnostic exposure of errors;
-- localized user-facing error strings as diagnostics;
-- unchecked sendability;
-- stable privacy hashes;
-- telemetry content leakage;
-- backend payload/header leakage;
-- credential leakage;
-- silent security fallback;
-- hidden blocking I/O inside async APIs.
+Inspect the exact package revision and enabled verifier before relying on behavior claims. A disabled verifier is unavailable, not a pass. Where authorized, verify duplicate enqueue and replay, concurrent and cross-process reservation, cancellation, crash recovery, retry exhaustion, payload limits, lease expiry, and failure after an external effect for the selected architecture.

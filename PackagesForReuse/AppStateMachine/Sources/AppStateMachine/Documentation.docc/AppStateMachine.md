@@ -1,55 +1,27 @@
-# AppStateMachine
+# ``AppStateMachine``
 
-`AppStateMachine` is a standalone Swift package for app-independent state machine primitives.
+@Metadata {
+    @DisplayName("AppStateMachine")
+}
 
-It provides validated identifiers, transition definitions, guarded transitions, action boundaries, snapshot storage contracts, an in-memory actor store, deterministic clocks for tests, and privacy-safe descriptions.
+## Overview
 
-## Design goals
+This package area concerns reusable, product-neutral state-machine mechanics. Exact public APIs, target support, storage behavior, and concurrency guarantees depend on the selected source revision and must be verified there.
 
-- Keep every root package single-folder standalone.
-- Keep state machine logic independent from any product domain.
-- Avoid sibling SDK imports and remote dependencies.
-- Keep persistence and side effects behind explicit host-owned protocol boundaries.
-- Avoid exposing full state, event, guard, action, metadata, or machine identifiers in diagnostic descriptions.
+## State ownership and event ordering
 
-## Basic usage
+Assign one clear isolation owner to mutable machine state. Actor isolation protects that state but does not make a multi-step operation atomic across `await`. Define whether concurrent events queue, reject, merge, or supersede one another, and prevent a transition from silently committing against a stale snapshot. Specify duplicate-event, retry, cancellation, and stale-result behavior.
 
-Create states, events, and transitions:
+## Persistence and effects
 
-```swift
-let draft = try StateID("draft")
-let published = try StateID("published")
-let publish = try StateEventID("publish")
+Keep persistence and external effects explicit. Define the ordering among guards, durable commits, and effects, and distinguish a rejected transition from execution or persistence failure. If an effect can succeed while its state commit fails, require idempotency, compensation, or another recovery contract. If durable state commits before an effect, define pending-effect delivery and replay behavior.
 
-let definition = try StateMachineDefinition(
-    id: try StateMachineID("article"),
-    states: [draft, published],
-    initialState: draft,
-    transitions: [
-        StateTransition(from: draft, event: publish, to: published)
-    ]
-)
+Persisted snapshots need an explicit version, compatibility rule, and recovery or migration path. Time-based transitions need a defined clock source and a policy for clock changes.
 
-let machine = AppStateMachine(definition: definition)
-let result = try await machine.send(StateMachineEvent(id: publish))
-```
+## Privacy and failure behavior
 
-## Persistence boundary
+Keep diagnostics data-minimizing and sanitize host errors before exposing them. Do not assume identifiers or metadata are safe to log. Failures must not be reported as successful transitions, and cancellation must not be described as undoing an already committed side effect.
 
-The package includes `InMemoryStateMachineStore` for tests and lightweight runtime use. Durable persistence belongs to the host app through `StateMachineStore`.
+## Revision-bound verification
 
-`StateMachineStore` operations throw so storage failures stay visible to host policy.
-
-## Transition serialization
-
-`AppStateMachine` serializes transition execution across awaiting guards and actions. This avoids reentrant actor interleaving where concurrent events could otherwise evaluate from the same snapshot.
-
-## Side-effect boundary
-
-Transition guards and actions are host-owned implementations of `StateTransitionGuard` and `StateTransitionAction`. The package does not hide file, database, network, analytics, or notification work inside the root mechanism.
-
-Actions execute before the next snapshot is persisted. Host actions should be idempotent or compensatable when durable storage can fail after a side effect succeeds.
-
-## Diagnostics
-
-Public `description` and `debugDescription` implementations redact identifiers and metadata values by default.
+Review the exact package revision and its enabled verifier before relying on any API or guarantee. A disabled verifier is unavailable, and a design statement is not implementation evidence. Where authorized, verification should cover concurrent and reentrant events, duplicate/stale delivery, cancellation, effect and persistence failure ordering, snapshot compatibility, and diagnostic redaction.

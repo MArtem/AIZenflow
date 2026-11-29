@@ -1,5 +1,7 @@
 # AppFileStorage Package Contract
 
+This document defines the intended package contract. The current package manifest and implementation were not inspected in this documentation-only audit, so product membership, platform support, concurrency, and filesystem behavior are not verified for a selected revision. Confirm integration-critical guarantees against that revision before relying on them.
+
 ## Identity
 
 - Package name: `AppFileStorage`
@@ -7,7 +9,7 @@
 - Product: `AppFileStorage`
 - Primary target: `AppFileStorage`
 
-## Standalone rules
+## Intended standalone requirements
 
 `AppFileStorage` must remain a 100% single-folder standalone package.
 
@@ -30,15 +32,11 @@ Forbidden:
 - product-specific routes, screens, resources, or copy;
 - raw sensitive file paths in diagnostics or descriptions.
 
-## Verification
+## Current verification status
 
-The local verifier uses a worktree-local scratch path outside the package folder:
+Static review on 2026-11-28 of `Scripts/verify_package.sh` at SHA-256 `960e8d11ccfd646734d515ccb96015345b9be59fe79ae21248f9af27bc05e5b8` confirms that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; it was not executed and no package-verification result exists. Its unreachable fixed-path scratch cleanup and strict-test tail were removed. Do not invoke this revision.
 
-```text
-../WorktreeScratch/AppFileStorage
-```
-
-The verifier must not create package-local SwiftPM artifacts.
+Any future verifier must use a fresh, uniquely owned scratch path outside the package, refuse to reuse an existing target, and remove only the exact path it created after confirming containment. It must fail closed if ownership is uncertain. A future verification requires a reviewed available verifier and explicit authorization in the active task.
 
 ## Concurrency
 
@@ -57,4 +55,4 @@ Public descriptions and diagnostics must not expose raw namespace values, raw re
 
 ## Integration policy
 
-If another package wants to use `AppFileStorage`, the composition must live in host app code or in optional `IntegrationHelpers`. This package must not depend on `AppDownloads`, `AppUploads`, `AppImagePipeline`, `AppDiagnostics`, `AppLogging`, or `AppErrors`.
+Cross-package composition belongs in consumer composition or a separately governed optional integration helper outside this root package. This package must not depend on sibling storage, download, upload, image, diagnostics, logging, or error packages.

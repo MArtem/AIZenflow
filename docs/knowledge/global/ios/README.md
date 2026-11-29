@@ -1,7 +1,11 @@
 # Global iOS Production Knowledge
 
 ## Purpose
-Reusable iOS production knowledge that is not tied to one app. The implementation core covers supported iPhone and iPad platforms; verification remains subject to `CURRENT_USER_OVERRIDES.md` and current permission. watchOS, visionOS, tvOS, and macOS-specific guidance is added only when an explicit task trigger requires it.
+Reusable iOS production knowledge that is not tied to one app. The implementation core covers supported iPhone and iPad platforms; verification remains subject to `./docs/CURRENT_USER_OVERRIDES.md` and current permission. watchOS, visionOS, tvOS, and macOS-specific guidance is added only when an explicit task trigger requires it.
+
+## Path Notation
+
+Paths written as `./docs/...` or `./scripts/...` below are rooted at an adopted worktree's repository root; they are not relative to this canonical source file. In the documentation vault, the listed deep iOS topics are canonical siblings under `reusable/knowledge-global/ios/`; worktree paths are distribution mirrors governed by the baseline manifest, not separate authorities.
 
 ## Scope And Maturity
 - `./docs/IOS_PLATFORM_SCOPE_AND_KNOWLEDGE_POLICY.md`

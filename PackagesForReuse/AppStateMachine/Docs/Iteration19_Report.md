@@ -1,10 +1,14 @@
 # Iteration 19 Report — AppStateMachine
 
-## Summary
+> **Historical record only.** This report preserves the design and verification claims recorded during Iteration 19. It is not a current API inventory, implementation review, adoption instruction, or verification result. The statements below were not revalidated against package source in this Knowledge Base audit. No current package verification result is claimed here.
 
-Created `AppStateMachine`, a standalone app-independent Swift package for validated state machine definitions, guarded transitions, side-effect boundaries, snapshots, and in-memory actor-backed state storage.
+## Summary recorded at the time
 
-## Included API areas
+The iteration reported creation of `AppStateMachine` as a standalone, app-independent Swift package for state-machine definitions, guarded transitions, side-effect boundaries, snapshots, and in-memory actor-backed storage.
+
+## API names recorded at the time
+
+The report listed these API names; confirm every name and contract in the exact source revision before use:
 
 - `StateMachineID`
 - `StateID`
@@ -26,39 +30,28 @@ Created `AppStateMachine`, a standalone app-independent Swift package for valida
 - `ManualStateMachineClock`
 - `AppStateMachine`
 
-## Architecture decisions
+## Design decisions recorded at the time
 
 ### Persistence boundary
 
-Durable persistence is intentionally not implemented inside the package. Host apps can provide persistence through `StateMachineStore`. This keeps the root package independent from files, databases, caches, and sibling SDK packages.
+The report described durable persistence as outside the root package and named `StateMachineStore` as a possible host-provided boundary. Confirm that design and its failure semantics in the selected revision.
 
 ### Side-effect boundary
 
-Guards and actions are explicit host-owned protocol implementations. The package does not silently perform analytics, logging, networking, notification, file, or database work.
+The report described guards and actions as explicit host-owned implementations and stated that the package did not perform analytics, logging, networking, notifications, file, or database work. Treat this as a historical design claim, not proof of the current implementation.
 
-### Redacted diagnostics
+### Diagnostics
 
-Descriptions redact state, event, action, guard, metadata, and machine identifiers. Metadata values are never included in descriptions.
+The report stated that descriptions redacted machine, state, event, action, guard, and metadata values. Confirm actual diagnostic behavior and review all error paths before relying on that privacy claim.
 
-### Strict concurrency
+### Concurrency
 
-Mutable runtime state is isolated in actors:
+The report named actor-backed runtime state and listed `AppStateMachine`, `InMemoryStateMachineStore`, and `ManualStateMachineClock`. Actor isolation does not by itself establish serialization across suspension points; verify ordering, cancellation, duplicate-event, and persistence behavior in the exact revision.
 
-- `AppStateMachine`
-- `InMemoryStateMachineStore`
-- `ManualStateMachineClock`
+## Verification plan recorded at the time — not a result
 
-## Verification status
+The report described normal and strict-concurrency SwiftPM checks using a worktree-local scratch path. No execution receipt is included here. This historical plan does not prove that checks ran or passed and does not authorize a run in a later task.
 
-The package verifier runs:
+## Platform note recorded at the time
 
-```bash
-swift test
-swift test -Xswiftc -strict-concurrency=complete
-```
-
-using a worktree-local scratch path outside the package folder.
-
-## Platform note
-
-Verification was designed to run with Swift Package Manager. Apple platform deployment declarations are included in `Package.swift`, but no macOS/Xcode-only branch is claimed as separately verified unless that verification is performed on macOS/Xcode.
+The report stated that the verification approach used Swift Package Manager and that Apple-platform deployment declarations existed, without claiming separate macOS/Xcode verification. Reconfirm platform support and current verification evidence for the selected revision.

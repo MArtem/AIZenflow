@@ -1,46 +1,35 @@
 # AppOnDeviceAI Package Contract
 
-## Single-folder standalone status
+This document describes intended reusable boundaries. The package manifest and implementation were not inspected in this documentation-only audit. Public APIs, framework use, model/session state, availability, fallback, cancellation, and runtime guarantees must be verified against the exact selected revision.
 
-This folder is a complete Swift Package. It can be copied by itself into another repository and opened/tested as a Swift Package without copying sibling packages from this repository.
+## Intended role
 
-Required contents:
+Existing package documentation describes local AI request/result mechanics and availability-aware translation or text-transformation use cases. Treat these as intended scope only; the package name and docs do not prove which frameworks, tasks, availability checks, or fallback implementations are present.
 
-```text
-AppOnDeviceAI/
-  Package.swift
-  README.md
-  PackageContract.md
-  Sources/
-  Tests/
-```
+## Consumer-owned decisions
 
-## Responsibility
+The consuming product owns feature purpose, prompt and instruction content, model/provider selection, permitted input data, privacy and consent, output validation, user-facing behavior, evaluation criteria, localization, and fallback UX. A model result is untrusted content: validate its shape and meaning, and keep authorization and consequential decisions in deterministic application logic. Structured output constrains form; it does not establish factual accuracy.
 
-Standalone on-device AI abstraction package. Its FoundationModels implementation is compile-gated and fallback behavior is always available.
+Do not silently route user data to a cloud provider when an on-device capability is unavailable. Any cloud fallback requires a separately reviewed provider, credential, privacy, consent, and data-retention contract. Never embed a provider secret key in an app.
 
-## Dependency rule
+## Availability and failure handling
 
-This package must not contain sibling path dependencies such as `.package(path: "../AppNetworking")`. Source and test files must not import modules owned by sibling root packages.
+For each capability used, verify current framework availability, model readiness, supported locale/language, policy restrictions, context limits, and concurrency behavior against the selected runtime and OS. Handle unavailable models, unsupported locales, policy refusal, context limits, cancellation, and concurrent-request failures as distinct outcomes where the runtime exposes them. Recheck availability when it can change; do not claim that a generic fallback is always available.
 
-## Composition rule
+## State, privacy, and cancellation
 
-If this package needs to be composed with another root package, that composition must live in a host app target or in an optional integration helper package/file under `Packages/IntegrationHelpers`.
+Define ownership and lifetime for each model session and request. Prevent conversation or model state from crossing user, account, or feature boundaries unless an explicit consumer contract permits it. Bound prompt, instruction, history, context, generated-output sizes, and any tool input supported by the selected revision; minimize user data and exclude secrets from prompts. Support cancellation according to the selected runtime, while treating cancellation as non-rollback for external or already-completed work.
 
-## Verification
+Model output must never directly authorize an action. Validate, confirm, and execute sensitive or irreversible actions in consumer-owned deterministic code.
 
-From this folder, run:
+## Resource and artifact boundaries
 
-```bash
-swift test
-```
+Measure model loading, first-result latency, memory, storage, throughput, thermal load, and battery impact for the selected model/runtime before making product claims. Verify artifact compatibility and target support for the actual deployment environment.
 
-From the repository package workspace, run:
+If a selected revision or consumer manages downloadable models, define artifact source, license, integrity/version validation, free-space and network policy, user consent, progress/pause behavior, replacement, rollback, retention, and deletion. Do not assume the package provides these mechanisms.
 
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_foundation_only_packages.sh
-# On macOS/Xcode:
-./Packages/verify_apple_packages_macos.sh
-./Packages/verify_strict_concurrency_macos.sh
-```
+## Verification status
+
+The reviewed KBN distribution snapshot's Scripts/verify_package.sh at SHA-256 604bbad652beaf9dac8fac3e890833e990bcaa2c9b36b9d9fa76f974bdb38345 is UNAVAILABLE. Static review confirms it prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. Its unreachable deletion of pre-existing package .swiftpm/.build state and Swift test tail were removed.
+
+Any future verifier must use a fresh uniquely owned scratch path, refuse to reuse existing state, and remove only the exact path it created after verifying containment and ownership. A future verifier requires review and explicit authorization in the active task.

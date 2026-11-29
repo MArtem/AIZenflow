@@ -2,13 +2,13 @@
 
 ## Summary
 
-Integration helper connecting AppPushNotifications events to AppAnalytics reporting.
+Optional integration helper connecting `AppPushNotifications` events to `AppAnalytics` reporting.
 
 ## Status In This Repository
 
-Reusable vault package stored under `./PackagesForReuse`; not connected to `TchopApp` unless copied into `./PackagesInUse`.
+This reusable helper's presence in the package vault or a consumer repository does not indicate that any app has adopted it.
 
-> This is an integration helper, not a root domain package. Use it only when both connected packages are intentionally present.
+> This is an optional integration helper, not a root domain package. Use it only when both required root packages are intentionally selected.
 
 ## What Problem It Solves
 
@@ -17,31 +17,30 @@ Reusable vault package stored under `./PackagesForReuse`; not connected to `Tcho
 
 ## What It Does
 
-- Push-event-to-analytics adapter.
-- Registration/failure event mapping.
+- Maps push lifecycle events to analytics events.
+- Provides registration and failure event mapping.
 
 ## When To Use It
 
-- an app uses push notifications and analytics together.
+- A consuming app intentionally uses both push notifications and analytics and has an approved telemetry policy.
 
 ## When Not To Use It
 
-- notification payloads contain sensitive data and no redaction policy exists.
-- you do not report push events.
+- Notification data may be sensitive and the consumer has no applicable redaction or governance policy.
+- The consumer does not report push events.
 
 ## Ownership Boundary
 
-Helper owns generic event mapping; host apps own payload redaction, event naming and reporting policy.
+The helper owns generic event mapping and safe coarse categories. Consuming apps own consent, data governance, event reporting, and product policy.
 
 ## Products And Targets
 
-- **Library products**: `AppAnalyticsPushNotificationsIntegration`
-- **SwiftPM targets**: `AppAnalyticsPushNotificationsIntegration`
-- **Repository path**: `./PackagesForReuse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`
+- **Library product**: `AppAnalyticsPushNotificationsIntegration`
+- **SwiftPM target**: `AppAnalyticsPushNotificationsIntegration`
 
 ## Local SwiftPM Usage
 
-Use this when the package folder is available locally and should be consumed as a SwiftPM package:
+The path example below applies only when the consuming project explicitly adopts the `PackagesForReuse` / `PackagesInUse` layout and its `Package.swift` is under `PackagesInUse`. The dependency path is relative to that manifest. Other layouts must select paths from their own package-adoption contract.
 
 ```swift
 dependencies: [
@@ -57,37 +56,21 @@ targets: [
 ]
 ```
 
-For Xcode, use **File → Add Package Dependencies… → Add Local…** and select `./PackagesForReuse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`.
+For Xcode, the `PackagesForReuse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration` selection applies only to that adopted layout; other consumers select the location recorded by their own package-adoption contract.
 
 ## Remote SwiftPM Usage
 
-SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. To use this package by URL, first publish/copy this package folder as the root of its own repository, then depend on it like this:
-
-```swift
-dependencies: [
-    .package(url: "https://github.com/<org>/AppAnalyticsPushNotificationsIntegration.git", from: "0.1.0")
-],
-targets: [
-    .target(
-        name: "YourTarget",
-        dependencies: [
-            "AppAnalyticsPushNotificationsIntegration"
-        ]
-    )
-]
-```
+SwiftPM requires a `Package.swift` at the root of the Git repository it consumes. Remote adoption requires publishing the helper as a repository root and making both required root-package dependencies resolvable under the selected release policy. This page does not authorize publishing or dependency release.
 
 Do not point SwiftPM at a subfolder of a documentation/app repository and expect it to resolve this package automatically.
 
-## Current TchopApp Source-Only Usage
+## Source-Only Integration (When Selected)
 
-Current `TchopApp` integration is source-only. If this package is needed by the app now:
+Apply these steps only when the consuming project's package-adoption contract selects this source-only layout. Package presence in the reusable vault alone does not establish adoption or target membership.
 
-1. Keep the reviewed package in `./PackagesForReuse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`.
-2. Copy/sync it into `./PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration`.
-3. Add required `Sources/**/*.swift` and resources through `./scripts/migrate_packages_in_use_project.py --apply` or an equivalent project edit that preserves the `PackagesInUse/IntegrationHelpers/AppAnalyticsPushNotificationsIntegration` Xcode group.
-4. Keep product-specific policy in `./TchopApp`; do not add decorative wrappers around package APIs.
-5. Run app verification after project/source changes.
+1. Use the source snapshot and destination selected by the consuming project's adoption record.
+2. Add required sources/resources to the consumer targets using its package-adoption procedure; this page does not prescribe project-file edits.
+3. Keep product-specific policy in the consuming app.
 
 ## Basic Usage
 
@@ -99,19 +82,9 @@ import AppAnalyticsPushNotificationsIntegration
 
 ## Verification
 
-From this package folder, run:
+Static review on 2026-11-27 of `Scripts/verify_package.sh` at SHA-256 `e9cc445837e4278165e2f2252ccbc4c4e61b1449ccaf5fee77a7bd1fa43bcdb4` shows that it prints a disabled notice and exits with status 2 before checks. This verifier revision is `UNAVAILABLE`; the script was not executed and no package verification was performed.
 
-```zsh
-./Scripts/verify_package.sh
-```
-
-For source-only app integration, also run the host app's required verification, usually:
-
-```zsh
-plutil -lint ./TchopApp.xcodeproj/project.pbxproj
-./scripts/verify.sh low
-git diff --check
-```
+Run package verification only when a current package-status source confirms availability and the active task permits it. For source-only consumer integration, follow the consuming project's current documentation route and permission gates. This page does not authorize host-app builds, tests, Simulator work, or other runtime checks.
 
 ## More Documentation
 
@@ -120,4 +93,4 @@ git diff --check
 
 ## Documentation Maintenance
 
-Every new reusable package must include this level of README detail and the package must be listed in `./PackagesForReuse/PACKAGE_CATALOG.md`. If the package is copied into `./PackagesInUse`, update `./PackagesInUse/README.md` and keep both package README files consistent.
+Reusable package documentation follows the canonical package-documentation standard and is registered in the authoritative reusable catalog. When a consumer adopts this helper, record adoption and update consumer documentation according to that project's package-adoption contract.

@@ -1,5 +1,7 @@
 # Iteration 21 Report — AppFormValidation
 
+> Historical iteration report retained for provenance. The implementation and verification statements below are report-time claims, not current evidence for a selected package revision and not authorization to run a verifier, build, or tests. Use the current package contract and a separately authorized, revision-specific verification record for present decisions.
+
 ## Built
 
 Created `AppFormValidation`, a standalone Swift package for app-independent form validation primitives.

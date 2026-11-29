@@ -1,22 +1,22 @@
 ---
 name: ios-modular-architecture
-description: Use this skill for large iOS codebase architecture, modules/packages, dependency direction, feature boundaries, build performance, ownership, and developer experience. Trigger whenever the user mentions modularization, packages, architecture scaling, build time, code ownership, or large-team iOS structure.
+description: Use this skill for iOS tasks that design, review, plan, or change module/package boundaries, dependency direction, shared ownership, or build impact in a large codebase. Trigger for direct modular-architecture guidance; ignore incidental mentions.
 ---
 
 # iOS Modular Architecture
 
 ## Workflow
-1. Map module boundaries and dependency direction.
+1. Map affected module boundaries and dependency direction from task-authorized evidence; do not scan unrelated modules.
 2. Check for circular dependencies and app-specific logic leaking into shared modules.
 3. Evaluate whether extraction solves a real current problem.
-4. Include build time and developer experience impact.
-5. Identify owners/reviewers for high-risk areas.
+4. Assess build-time and developer-workflow impact from current evidence; label impact as measured or estimated, and do not run builds without current authorization.
+5. Identify existing owners/reviewers for affected high-risk areas; do not invent team roles or review processes.
 
 ## Output
 - Boundary findings.
 - Dependency risks.
 - Recommended module/API target state.
-- Build/dev-experience impact.
+- Build/developer-experience impact, labeled as measured or estimated.
 
 ## References
 Resolve `DOC:` identifiers through the active task router in canonical

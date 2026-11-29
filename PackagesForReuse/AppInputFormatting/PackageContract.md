@@ -1,70 +1,48 @@
 # AppInputFormatting Package Contract
 
-## Identity
+This document states the intended package contract. The package manifest and implementation were not inspected in this documentation-only audit, so the package product, targets, exported API, dependencies, platform availability, and runtime behavior are unverified for a selected revision.
 
-- Package name: `AppInputFormatting`
-- Root folder name: `AppInputFormatting`
-- Library product: `AppInputFormatting`
-- Main target: `AppInputFormatting`
-- Test target: `AppInputFormattingTests`
+## Intended package role
 
-## Standalone Rules
+AppInputFormatting is intended to provide reusable, app-independent text-formatting mechanics, including transformations and selection/caret mapping. Formatting does not decide whether input is valid or acceptable for a product or service.
 
-This root package is single-folder standalone:
+## Intended execution and ownership boundaries
 
-1. No `.package(path: "../...")` dependencies.
-2. No `.package(url:)` dependencies.
-3. No imports of sibling SDK packages.
-4. No app-specific or product-specific entities.
-5. No neighboring package assumptions.
-6. All sources, tests, docs, and scripts live inside this package folder.
+- Keep formatting local and deterministic for a supplied input snapshot, formatter configuration, and revision.
+- Do not hide filesystem, network, persistence, analytics, localization, credential, or system-service work inside formatting APIs.
+- The consuming app owns field meaning, product input policy, validation, localized feedback, accessibility announcements, UI binding and update timing, persistence, analytics, privacy policy, and server/domain interpretation.
+- Confirm the selected revision's behavior and error semantics before relying on any guarantee in this contract.
 
-## Execution Boundary
+## Freshness and ordering
 
-The package performs local string transformations in memory. No file, network, database, analytics, localization, keychain, or system-service work is hidden inside async APIs. The actor engine exists as a concurrency boundary for host-owned stores and custom formatters.
+When formatting can suspend, the consumer must apply a result only if it still belongs to the current field and input revision. A result for an older snapshot must not replace newer text or selection state. Verify that the selected revision exposes enough identity/revision information to enforce this rule; otherwise gate result application in the consumer.
 
-## Host-Owned Responsibilities
+## Selection index contract
 
-Host apps own:
+The package and consumer must agree whether selection offsets count Swift Characters, Unicode scalars, or UTF-16 code units. Convert explicitly at UI/framework boundaries and do not split an extended grapheme cluster. The offset unit is not verified for the selected revision.
 
-- field meaning and product-specific input policy;
-- business validation;
-- localized error/copy/accessibility;
-- SwiftUI/UIKit binding behavior;
-- persistence of values and formatting plans;
-- analytics, logging and privacy redaction;
-- server/API interpretation of formatted values.
+## Intended input and resource limits
 
-## Safety Limits
+The following bounds and failure names are design requirements recorded by existing package documentation, not verified implementation facts for the selected revision:
 
-- Formatter plans and pipelines are limited to 128 formatters.
-- `BuiltInInputFormatter.Kind.maxLength` accepts `0...10_000`.
-- Grouping size accepts `1...16`; separator length accepts `1...16`.
-- `allowCharacters` accepts `1...2_048` characters.
-- Revision overflow fails as `InputFormattingFailure.revisionOverflow`.
-- Applied formatter count overflow fails as `InputFormattingFailure.invalidLimit`.
+- Formatter plans and pipelines: at most 128 formatters.
+- Maximum length: 0 through 10,000.
+- Grouping size and separator length: 1 through 16.
+- Allowed-character set: 1 through 2,048 characters.
+- Revision overflow and formatter-count overflow must fail explicitly rather than wrap or silently truncate. Existing docs name InputFormattingFailure.revisionOverflow and InputFormattingFailure.invalidLimit; confirm these symbols and semantics before use.
 
-## Privacy Baseline
+## Intended privacy requirements
 
-- Input text is not emitted by descriptions or diagnostics.
-- Field and formatter identifiers are redacted in descriptions.
-- Pattern content, separators, and allowed character sets are redacted.
-- Host-specific persistence and analytics are outside this package.
+- Do not include raw input text in descriptions, diagnostics, logs, errors, or telemetry.
+- Treat field and formatter identifiers, patterns, separators, and allow-lists as potentially identifying data; redact them unless their safety is established.
+- Keep persistence, analytics, and telemetry policy with the consumer.
 
-## Source-Owned DocC
+## Documentation location
 
-DocC is owned by the source target:
+Source-owned DocC is intended under Sources/AppInputFormatting/Documentation.docc/. Confirm the selected package manifest includes the documentation catalog.
 
-```text
-Sources/AppInputFormatting/Documentation.docc/AppInputFormatting.md
-```
+## Verification status
 
-Root-level DocC catalogs are not used.
+In the reviewed KBN distribution snapshot, Scripts/verify_package.sh at SHA-256 6a237ca16544f272740d1104e67684f21f08663aec7c95b206dc5e7828133ea7 is UNAVAILABLE. Static review confirms that it prints a disabled notice and exits with status 2 before checks. It was not executed; no package-verification result exists. An earlier verifier cleanup was disabled because it could delete pre-existing package state and Package.resolved. Do not invoke this snapshot.
 
-## Verification
-
-The reviewed package verifier is temporarily disabled because its earlier cleanup could remove
-pre-existing package state and `Package.resolved`. Other copies may differ; inspect their exact
-revision and ownership before use. No package verification is implied by this documentation.
-A safe replacement needs a reviewed ownership/containment contract and separately authorized
-scenario verification. Host-app build, test and runtime checks also require current permission.
+A future verifier requires a reviewed ownership and containment contract, a fresh uniquely owned scratch path, refusal to reuse existing state, cleanup limited to the exact path created by that run, and explicit authorization in the active task. Host builds, tests, and runtime checks remain separately permission-gated.
