@@ -2,6 +2,7 @@
 """Lightweight semantic consistency checks for active documentation rules."""
 from __future__ import annotations
 
+import os
 import pathlib
 import re
 import sys
@@ -19,6 +20,8 @@ TASK_ARTIFACT_PARTS = {
     "runtime",
     "retired-generated-artifacts",
     "retired-tchop-task-copies",
+    # Generated SwiftPM metadata is execution state, not active documentation.
+    ".swiftpm",
 }
 SKIP_FILES: set[pathlib.Path] = set()
 
@@ -86,24 +89,45 @@ def iter_docs() -> list[pathlib.Path]:
         if root.is_file():
             files.append(root)
             continue
-        if not root.exists():
+        if not root.exists() or not root.is_dir():
             continue
-        for path in root.rglob("*"):
-            relative_parts = path.relative_to(ROOT).parts
-            if any(part in SKIP_PARTS for part in relative_parts):
-                continue
-            if _is_task_artifact(relative_parts):
-                continue
-            if path in SKIP_FILES:
-                continue
-            if path.is_symlink():
+        for directory, directory_names, file_names in os.walk(
+            root,
+            topdown=True,
+            followlinks=False,
+            onerror=_raise_walk_error,
+        ):
+            directory_path = pathlib.Path(directory)
+            retained_directories: list[str] = []
+            for name in sorted(directory_names):
+                path = directory_path / name
+                relative_parts = path.relative_to(ROOT).parts
+                if any(part in SKIP_PARTS for part in relative_parts):
+                    continue
+                if _is_task_artifact(relative_parts) or path in SKIP_FILES:
+                    continue
+                if path.is_symlink():
+                    files.append(path)
+                    continue
+                retained_directories.append(name)
+            directory_names[:] = retained_directories
+
+            for name in sorted(file_names):
+                path = directory_path / name
+                relative_parts = path.relative_to(ROOT).parts
+                if any(part in SKIP_PARTS for part in relative_parts):
+                    continue
+                if _is_task_artifact(relative_parts) or path in SKIP_FILES:
+                    continue
+                if path.is_symlink():
+                    if path.suffix in {".md", ".txt"} or path.name == "SKILL.md":
+                        files.append(path)
+                    continue
+                if not path.is_file():
+                    continue
+                if path.suffix not in {".md", ".txt"} and path.name != "SKILL.md":
+                    continue
                 files.append(path)
-                continue
-            if not path.is_file():
-                continue
-            if path.suffix not in {".md", ".txt"} and path.name != "SKILL.md":
-                continue
-            files.append(path)
     return sorted(set(files))
 
 
@@ -116,9 +140,25 @@ def _is_task_artifact(relative_parts: tuple[str, ...]) -> bool:
     return False
 
 
+def _raise_walk_error(error: OSError) -> None:
+    raise error
+
+
 def main() -> int:
     findings: list[str] = []
-    for path in iter_docs():
+    try:
+        paths = iter_docs()
+    except OSError as error:
+        location = pathlib.Path(".")
+        if error.filename:
+            try:
+                location = pathlib.Path(error.filename).relative_to(ROOT)
+            except ValueError:
+                location = pathlib.Path("documentation roots")
+        detail = error.strerror or "directory traversal failed"
+        findings.append(f"{location}: documentation scan could not enumerate entries ({detail})")
+        paths = []
+    for path in paths:
         rel = path.relative_to(ROOT)
         if not _is_safe_doc_path(path):
             findings.append(f"{rel}: symlinked or out-of-root documentation path was not scanned")
