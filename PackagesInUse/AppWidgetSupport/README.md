@@ -100,11 +100,7 @@ import AppWidgetSupport
 
 ## Verification
 
-From this package folder, run:
-
-```zsh
-./Scripts/verify_package.sh
-```
+Package verification is UNAVAILABLE in this exact package snapshot: the package-local verifier exits with status 2 before checks. Do not invoke it or treat its exit as verification evidence; this page records no package-verification result.
 
 For source-only app integration, also run the host app's required verification, usually:
 

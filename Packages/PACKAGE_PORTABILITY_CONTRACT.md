@@ -65,20 +65,4 @@ Each helper is available in two forms:
 
 ## Verification
 
-Primary gate:
-
-```bash
-./Packages/verify_everything.sh
-```
-
-Focused gates:
-
-```bash
-./Packages/verify_single_folder_standalone.sh
-./Packages/verify_foundation_only_packages.sh
-./Packages/verify_integration_helpers.sh
-./Packages/verify_apple_packages_macos.sh
-./Packages/verify_strict_concurrency_macos.sh
-```
-
-`verify_single_folder_standalone.sh` fails if any root package violates the portability contract or if helper copy files/packages drift from the required shape.
+The current workspace standalone gate and integration-helper gate are UNAVAILABLE: their scripts exit with status 2 before checks. The aggregate verify_everything.sh reaches the disabled standalone gate first and therefore is not a verification pass. No workspace verification result is recorded. The focused Foundation-only, Apple-platform, and strict-concurrency lanes are separate build/test commands; use them only when the active task permits those commands and their output/cache paths.

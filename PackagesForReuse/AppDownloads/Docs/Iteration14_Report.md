@@ -1,5 +1,8 @@
 # InfrastructureSDK Iteration 14 — AppDownloads
 
+> Historical record only. The verifier command below does not describe current availability. The current package-local verifier exits with status 2 before checks; do not use this report as current run guidance or verification evidence.
+
+
 > Historical iteration report retained for provenance. The implementation and verification statements below record report-time claims; they are not current evidence for a selected package revision and do not authorize running a verifier, build, or tests. Use the current package contract and a separately authorized, revision-specific verification record for present decisions.
 
 ## Built package

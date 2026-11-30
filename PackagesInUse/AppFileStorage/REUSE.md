@@ -37,12 +37,7 @@ Copy `AppFileStorage` into a project package area, then link the product:
 .product(name: "AppFileStorage", package: "AppFileStorage")
 ```
 
-Run package verification before adoption:
-
-```zsh
-cd ./Packages/AppFileStorage
-./Scripts/verify_package.sh
-```
+Package verification is UNAVAILABLE in this exact package snapshot: the package-local verifier exits with status 2 before checks. Do not invoke it or treat its exit as verification evidence; this page records no package-verification result.
 
 ## Source-only usage
 

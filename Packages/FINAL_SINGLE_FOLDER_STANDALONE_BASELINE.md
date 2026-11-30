@@ -54,10 +54,4 @@ The helpers are delivered in two forms:
 
 ## Verification entry point
 
-Run:
-
-```bash
-./Packages/verify_everything.sh
-```
-
-This runs structural gates, portable package tests, integration helper tests, and macOS-only checks when the host supports them.
+The current workspace standalone gate and integration-helper gate are UNAVAILABLE: their scripts exit with status 2 before checks. The aggregate verify_everything.sh reaches the disabled standalone gate first and therefore is not a verification pass. No workspace verification result is recorded. The focused Foundation-only, Apple-platform, and strict-concurrency lanes are separate build/test commands; use them only when the active task permits those commands and their output/cache paths.

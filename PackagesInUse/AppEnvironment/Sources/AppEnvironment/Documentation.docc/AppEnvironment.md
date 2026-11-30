@@ -18,10 +18,7 @@ The package intentionally does not select API base URLs, feature flags or produc
 
 The package is designed to be copied as one folder and tested independently.
 
-```bash
-cd AppEnvironment
-./Scripts/verify_package.sh
-```
+Package verification is UNAVAILABLE in this exact package snapshot: the package-local verifier exits with status 2 before checks. Do not invoke it or treat its exit as verification evidence; this page records no package-verification result.
 
 ## Privacy
 

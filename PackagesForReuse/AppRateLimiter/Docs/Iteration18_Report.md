@@ -1,5 +1,8 @@
 # Iteration 18 Report — AppRateLimiter
 
+> Historical record only. The verifier command below does not describe current availability. The current package-local verifier exits with status 2 before checks; do not use this report as current run guidance or verification evidence.
+
+
 > Historical iteration record. No completion date, package revision, toolchain version, or captured terminal output is recorded. The expected final line below is not a recorded PASS. This report does not establish current verifier availability or authorize execution, and its implementation claims were not revalidated in this documentation-only audit. Use the current package README and active task permissions for current work.
 
 ## Built
