@@ -21,11 +21,47 @@ EXPECTED_REMOTE = "https://github.com/MArtem/AIZenflowDocumentation.git"
 DEFAULT_DOCS_REPO = Path.cwd()
 STATUS_TIMEOUT_SECONDS = 15.0
 STATUS_PROBE_BYTES = 4096
+AUTHENTICATION_FAILURE_MARKERS = (
+    "could not read username",
+    "could not read password",
+    "authentication failed",
+    "authentication required",
+    "authorization failed",
+    "access denied",
+    "repository not found",
+    "terminal prompts disabled",
+    "http 401",
+    "http 403",
+    "error: 401",
+    "error: 403",
+    "credential helper",
+)
+SUPPORTED_CREDENTIAL_HELPERS = {
+    "cache",
+    "manager",
+    "manager-core",
+    "osxkeychain",
+    "store",
+}
 
 
-def run_git(repo: Path, *args: str, timeout: float = 15.0) -> tuple[int, str, str]:
+def run_git(
+    repo: Path,
+    *args: str,
+    timeout: float = 15.0,
+    use_configured_credentials: bool = False,
+) -> tuple[int, str, str]:
     environment = git_subprocess_environment()
+    if use_configured_credentials:
+        # Re-enable configured credential sources only for the verified canonical remote read.
+        environment.pop("GIT_CONFIG_GLOBAL", None)
+        environment.pop("GIT_CONFIG_NOSYSTEM", None)
+        environment.pop("GIT_CONFIG_SYSTEM", None)
     environment["GIT_TERMINAL_PROMPT"] = "0"
+    if use_configured_credentials:
+        environment["GIT_ASKPASS"] = "/usr/bin/false"
+        environment["SSH_ASKPASS"] = "/usr/bin/false"
+        environment["GCM_INTERACTIVE"] = "Never"
     try:
         completed = subprocess.run(
             ["git", *args],
@@ -43,6 +79,42 @@ def run_git(repo: Path, *args: str, timeout: float = 15.0) -> tuple[int, str, st
     except OSError as error:
         return 127, "", f"unable to start git: {error}"
     return completed.returncode, completed.stdout.strip(), completed.stderr.strip()
+
+
+def is_authentication_failure(error: str) -> bool:
+    normalized = error.casefold()
+    return any(marker in normalized for marker in AUTHENTICATION_FAILURE_MARKERS)
+
+
+def configured_helpers_are_supported(repo: Path) -> bool:
+    """Reject custom credential helpers before allowing a canonical remote lookup."""
+    code, configured_helpers, _error = run_git(
+        repo,
+        "config",
+        "--null",
+        "--get-urlmatch",
+        "credential.helper",
+        EXPECTED_REMOTE,
+        use_configured_credentials=True,
+    )
+    if code == 1:
+        return True
+    if code != 0:
+        return False
+
+    helpers = configured_helpers.split("\0")
+    if helpers and helpers[-1] == "":
+        helpers.pop()
+    effective_helpers: list[str] = []
+    for helper in helpers:
+        if helper == "":
+            effective_helpers.clear()
+        else:
+            effective_helpers.append(helper)
+    return all(
+        helper in SUPPORTED_CREDENTIAL_HELPERS
+        for helper in effective_helpers
+    )
 
 
 def worktree_is_dirty(repo: Path) -> tuple[bool | None, str]:
@@ -126,6 +198,7 @@ def main() -> int:
     repo = args.repo.resolve()
 
     failures: list[str] = []
+    blocked: list[str] = []
     if not repo.is_dir():
         failures.append(f"missing documentation repo checkout: {repo}")
     else:
@@ -160,30 +233,63 @@ def main() -> int:
             local_head = ""
 
         if remote_matches:
-            code, remote_ref, remote_error = run_git(
-                repo,
-                "ls-remote",
-                "--exit-code",
-                "origin",
-                "refs/heads/main",
-                timeout=20.0,
-            )
-            if code != 0:
-                detail = f": {remote_error}" if code == 124 else ""
-                failures.append(f"{repo}: cannot verify live origin/main (git ls-remote exited {code}){detail}")
+            if not configured_helpers_are_supported(repo):
+                blocked.append(
+                    f"{repo}: configured canonical-remote credential helper is unsupported; "
+                    "only recognized helpers may run with Git prompts disabled"
+                )
             else:
-                fields = remote_ref.split()
-                if len(fields) != 2 or fields[1] != "refs/heads/main":
-                    failures.append(f"{repo}: origin/main returned an invalid ref response")
-                elif local_head and fields[0] != local_head:
-                    failures.append(
-                        f"{repo}: local HEAD {local_head} does not match live origin/main {fields[0]}"
+                code, effective_remote, _error = run_git(
+                    repo,
+                    "remote",
+                    "get-url",
+                    "origin",
+                    use_configured_credentials=True,
+                )
+                if code != 0:
+                    failures.append(f"{repo}: cannot resolve origin with the configured credential environment")
+                elif effective_remote != EXPECTED_REMOTE:
+                    failures.append(f"{repo}: configured Git URL rewriting changes the canonical remote")
+                else:
+                    code, remote_ref, remote_error = run_git(
+                        repo,
+                        "ls-remote",
+                        "--exit-code",
+                        EXPECTED_REMOTE,
+                        "refs/heads/main",
+                        timeout=20.0,
+                        use_configured_credentials=True,
                     )
+                    if code != 0:
+                        if is_authentication_failure(remote_error):
+                            blocked.append(
+                                f"{repo}: canonical remote credentials are unavailable or denied; "
+                                "Git terminal, askpass, and GCM prompts are disabled"
+                            )
+                        else:
+                            detail = f": {remote_error}" if code == 124 else ""
+                            failures.append(
+                                f"{repo}: cannot verify live origin/main (git ls-remote exited {code}){detail}"
+                            )
+                    else:
+                        fields = remote_ref.split()
+                        if len(fields) != 2 or fields[1] != "refs/heads/main":
+                            failures.append(f"{repo}: origin/main returned an invalid ref response")
+                        elif local_head and fields[0] != local_head:
+                            failures.append(
+                                f"{repo}: local HEAD {local_head} does not match live origin/main {fields[0]}"
+                            )
 
+    if blocked:
+        print("Documentation remote state BLOCKED:")
+        for item in blocked:
+            print(f"- {item}")
     if failures:
         print("Documentation remote state FAILED:")
         for failure in failures:
             print(f"- {failure}")
+        return 1
+    if blocked:
         return 1
 
     print(f"Documentation remote state OK: {repo} (local HEAD matches live origin/main)")
