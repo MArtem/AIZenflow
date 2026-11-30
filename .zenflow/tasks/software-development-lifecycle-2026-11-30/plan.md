@@ -217,7 +217,8 @@ unavailable, or stale checks are never PASS.
     base, with only this task's two mirror files modified and this task folder untracked; those
     exact changes are safely committed on main/development. It was not reset, stashed, or cleaned.
   - The KBN mirror-drift validator reports three stale exact mirrors outside this change:
-    `uiscreen-task.md`, `feature-generation-master.md`, and `check_documentation_remote_state.py`.
+    `.codex/skills/uikit-app-modernization/references/apple-source/references/uiscreen-task.md`,
+    `docs/REUSABLE_BASELINE_POLICY.json`, and `docs/agent-prompts/feature-generation-master.md`.
     They were left unchanged to keep this workflow task bounded. The KBN remote-state script could
     not perform its nested live query in the sandbox; a direct authorized read-only query verified
     both KBN target refs after publication.
