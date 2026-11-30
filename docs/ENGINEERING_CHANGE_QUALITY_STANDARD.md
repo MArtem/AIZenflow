@@ -26,6 +26,35 @@ Use the shared authority, severity, evidence-status, decision, and readiness voc
 `UNIVERSAL_XCODE_QUALITY_CONTROL_GOVERNANCE.md`. This standard adds the change-level contract and
 commit/push thresholds; it does not create a competing verdict dictionary.
 
+## End-to-End Change Flow
+
+Use this app-neutral map to connect the detailed standards below. It is a route through existing
+owners, not another checklist. Apply only the stages relevant to the task's risk and outcome.
+
+| Stage | Accountable role | Minimum output and exit gate |
+| --- | --- | --- |
+| Intake and scope | Implementer, with the user/product owner for decisions | State the requested outcome, scope/non-goals, constraints, current authority, and verification permissions. Clarify material product, ownership, privacy, data-loss, or public-contract decisions before dependent edits. |
+| Discovery and research | Implementer; domain owner resolves domain decisions | Inspect current task/project authority and relevant evidence. Research unresolved or unstable facts with authoritative, current sources; record material claims, source/version, applicability, and uncertainty. A stable trivial task may record that research is not needed. |
+| Plan | Implementer; user approves decisions that require user authority | For nontrivial or multi-step work, record ordered steps, dependencies, acceptance evidence, permissions, and stop conditions in the task plan. Small work may use a compact in-response plan. Do not invent product or authorization decisions to complete a plan. |
+| Change contract | Implementer | Complete the applicable Section 1 rows and risk selection before editing. Resolve decision-blocking unknowns; keep reversible implementation assumptions explicit. |
+| Test design | Implementer | Derive the needed behavior scenarios from the contract before coding. Inspect the existing test owner and select the smallest useful test level. Decide separately whether test creation and test execution are authorized. |
+| Implementation and test authoring | Implementer | Enforce the contract at the narrowest owner boundary, keep the patch bounded, and update affected consumers. When authorized, add or change focused tests that prove behavior rather than implementation detail. If test authoring is not permitted, record the evidence gap and use only permitted alternatives. |
+| Verification | Implementer; the user owns checks reserved to them | Run the smallest sufficient permitted checks using Section 3 and the routed domain testing standard. Record unavailable, denied, skipped, stale, and failed evidence honestly; none silently becomes PASS. |
+| Final self-review | Implementer | Review the complete candidate diff against the contract and trusted base; trace affected consumers and credible failure/false-success paths. P0–P2 findings block commit and push. |
+| Independent and area review | Reviewer selected by the applicable ownership/risk policy | Provide the exact candidate diff, contract, and evidence; require findings and limits, not a summary-only approval. Complete any review required by project/domain policy before the corresponding commit, push, PR, merge, or release gate; if the required reviewer is unavailable, mark BLOCKED and stop that transition. The implementer must not self-approve a critical flow. For recommended but nonmandatory review, use an independent reviewer when authorized and available; otherwise report the uncertified boundary. This stage grants no agent delegation or external-review permission. |
+| Commit readiness and commit | Implementer, only when current commit authority is in scope | Commit only the reviewed changes when the candidate worktree contains no unrelated staged, unstaged, or untracked state; verify it is clean after commit. Apply the source-preservation and isolation rules in Section 3; if safe isolation is unavailable or unauthorized, stop without changing the source state. |
+| Push, PR, merge, or release | User grants each required external authority; implementer performs only the authorized action | Treat each as a separate transition. Revalidate target, permissions, remote freshness, and exact SHA before an authorized push or PR. Readiness or a successful commit does not grant the next action. |
+
+The Implementer may combine intake, discovery, and planning into a compact record for a small
+change, but must not omit an applicable risk gate. The test requirement and the permission to
+create or execute tests are separate decisions. A blocked or user-owned stage remains an explicit
+non-PASS boundary; it does not silently advance the task to completion.
+
+Select product, platform, and domain-specific details through TASK_TYPE_DOCUMENTATION_ROUTER.md.
+The routed standards remain the authority for their own acceptance fields, test matrices, review
+forms, and completion reports; this table does not make every linked document mandatory for every
+task.
+
 ## 1. Change Contract Before Implementation
 
 Before editing, write a compact change contract in working notes or commentary. Include only rows
@@ -150,6 +179,21 @@ not also claim the independent certifier role. When independent review is unavai
 unauthorized, report the uncertified boundary instead of creating a new delegation requirement or
 claiming equivalent independence.
 
+### Candidate Worktree Isolation
+
+- A clean source worktree may serve as the candidate worktree.
+- If the source worktree contains unrelated staged, unstaged, or untracked state, leave that state
+  in place and preserve it. Use an existing clean candidate worktree or create one only when current
+  Git/worktree authority explicitly permits it.
+- Linked worktrees share refs and configuration. Verify the candidate repository, branch, target
+  ref, and base; a separate worktree does not isolate those Git control-plane inputs.
+- Run candidate verification and exact-HEAD review in the candidate worktree. After commit, record
+  its identity and clean state in the candidate receipt; record the source worktree's preserved
+  state separately without copying unrelated file contents.
+- If no clean, safely identified, authorized candidate worktree is available, block commit/push and
+  preserve the source state. Never clean, reset, stash, unstage, or revert unrelated work to pass a
+  gate.
+
 
 Use the smallest sufficient ladder and stop when its evidence is current.
 
@@ -175,8 +219,10 @@ Permitted ladder:
    with no remote, record an explicitly approved local base; if history is unborn, use Git's empty
    tree as the base. Mark target-remote freshness and push fields not applicable rather than
    blocking the local exact-HEAD review.
-6. When commit authority is in scope, review the exact committed `HEAD` against that recorded trusted base, confirm a clean worktree,
-   and run the final relevant checks at that SHA. A later commit invalidates this receipt.
+6. When commit authority is in scope, review the exact committed `HEAD` in the clean candidate
+   worktree against that recorded trusted base and run the final relevant checks at that SHA. Apply
+   Candidate Worktree Isolation above and record source state separately. A later commit invalidates
+   this receipt.
 7. Immediately before an authorized push, refresh or directly query the authoritative target
    remote ref, record its current SHA, and recompute the merge base. If remote freshness cannot be
    established, block the current-base claim. For a local-only repository, instead revalidate the
@@ -271,7 +317,12 @@ Before push, retain a compact receipt in the completion report, PR description/c
 external or untracked evidence. Never modify a tracked task or project file to add a pre-push
 receipt: that would create a new commit and invalidate the SHA being reviewed. The receipt must
 name the target remote ref and resolved SHA, derived merge-base SHA, reviewed HEAD SHA and range,
-clean-worktree result, contract rows reviewed, findings and disposition, commands and results,
+candidate-worktree identity (repository, worktree path/ID or stable local alias, branch, and HEAD)
+and its clean-worktree result; separately identify the source worktree by repository,
+worktree path/ID or stable local alias, branch, and HEAD, with its preserved-state status. Use
+aliases rather than sensitive local paths when needed; do not copy unrelated file contents or
+credentials into the receipt. If blocked, record the reason. Also record contract rows reviewed,
+findings and disposition, commands and results,
 reused or intentionally omitted evidence, and residual risk. The receipt is invalid if HEAD,
 relevant inputs, configuration, or toolchain changes.
 When commit authority is not in scope, retain the proposed-diff review record instead and state

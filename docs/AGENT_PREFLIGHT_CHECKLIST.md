@@ -44,6 +44,26 @@ Use `PRODUCT_REQUIREMENTS_STANDARD.md` for feature-specific contract fields. Thi
 preflight's request-refinement procedure, not a new always-loaded prompt catalog. Its owner is the
 reusable governance boundary; revisit when a real task exposes a missed decision or needless stop.
 
+## Targeted Discovery And Research
+
+Research only when an unresolved domain or technical fact can change the contract, acceptance,
+architecture, safety, or compatibility; when a relevant source may have changed; or when the user
+asks for research. Start with current user decisions and the authoritative project/task sources.
+Use observed code and tests to understand current behavior, not to infer intended product behavior.
+For external platform, API, standard, or policy claims, prefer the current primary source from its
+owner. Use secondary sources to locate primary evidence or to explain a genuinely unresolved point.
+
+Keep the discovery record proportional to the decision. For each material claim, identify its
+source, version/date when relevant, applicability, and whether it is observed, inferred, or still
+unverified. Reconcile conflicting sources by authority and currentness; present material
+uncertainty before dependent edits. Ask the product owner about product choices. A technical
+assumption is acceptable only when it is bounded, reversible, and preserves the agreed contract.
+Do not create a research report for a stable, self-evident change with no material unknown.
+
+Research does not grant implementation, test, build, agent, Git, or publication authority. Apply
+EVIDENCE_BASED_ENGINEERING_RULES.md to claims and completion evidence; this section owns only the
+task-time discovery decision and its minimum useful record.
+
 ## Select A Useful Working Procedure
 
 For a non-trivial task, infer the working procedure from the requested outcome: feature contract,
