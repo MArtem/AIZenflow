@@ -1,5 +1,8 @@
 # Template Verification Report
 
+> Template only; this is not current verification evidence. The generated package verifier lane is unavailable unless a reviewed current package revision explicitly records an enabled verifier and the active task authorizes it.
+
+
 **Historical result:** the templates later changed and their verification scripts now fail closed.
 These earlier smoke results do not verify the current templates or authorize new execution.
 

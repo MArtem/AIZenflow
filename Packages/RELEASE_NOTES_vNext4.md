@@ -1,5 +1,8 @@
 # Release Notes — vNext4 Single-Folder Standalone Isolation
 
+> Historical record only. The commands and claims below describe an earlier repository state and are not current verification instructions or evidence. In the current KBN snapshot, the standalone and integration-helper gates are unavailable and the aggregate gate stops before checks. Use current package/workspace status guidance; preserve this report only for history.
+
+
 ## Added
 
 - `IntegrationHelpers/` folder for optional cross-package adapter files.

@@ -11,12 +11,7 @@
 ## How To Connect Locally
 
 1. Copy this folder into the target project under `./Packages/TchopProductLocalizationResources`.
-2. Run:
-
-```zsh
-cd ./Packages/TchopProductLocalizationResources
-./Scripts/verify_package.sh
-```
+2. Package verification is UNAVAILABLE in this exact package snapshot: the package-local verifier exits with status 2 before checks. Do not invoke it or treat its exit as verification evidence; this page records no package-verification result.
 
 3. Add the local Swift package path to Xcode or the host package manifest.
 4. Link only the required product(s).

@@ -21,9 +21,7 @@ Copy a vault-only helper back only when the app has a concrete current integrati
 
 ## Verification
 
-```bash
-./Packages/verify_integration_helpers.sh
-```
+The current workspace standalone gate and integration-helper gate are UNAVAILABLE: their scripts exit with status 2 before checks. The aggregate verify_everything.sh reaches the disabled standalone gate first and therefore is not a verification pass. No workspace verification result is recorded. The focused Foundation-only, Apple-platform, and strict-concurrency lanes are separate build/test commands; use them only when the active task permits those commands and their output/cache paths.
 
 ## Privacy rule
 

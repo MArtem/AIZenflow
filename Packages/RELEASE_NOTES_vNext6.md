@@ -1,5 +1,8 @@
 # Release Notes — vNext6 Final Single-Folder Standalone Baseline
 
+> Historical record only. The commands and claims below describe an earlier repository state and are not current verification instructions or evidence. In the current KBN snapshot, the standalone and integration-helper gates are unavailable and the aggregate gate stops before checks. Use current package/workspace status guidance; preserve this report only for history.
+
+
 ## Goal
 
 Make the package set match the target architecture exactly:

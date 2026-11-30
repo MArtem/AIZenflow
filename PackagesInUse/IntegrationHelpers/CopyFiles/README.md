@@ -98,11 +98,7 @@ import CopyFiles
 
 ## Verification
 
-From this package folder, run:
-
-```zsh
-not available; run host-project verification after integration
-```
+This copy-file directory has no package verifier. After source integration, follow the host app's current verification route and the active task's permissions.
 
 For source-only app integration, also run the host app's required verification, usually:
 

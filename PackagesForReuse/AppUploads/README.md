@@ -102,15 +102,7 @@ import AppUploads
 
 ## Verification
 
-When the current package status confirms that `Scripts/verify_package.sh` is available and the active task permits it, run the verifier from this package folder:
-
-```zsh
-./Scripts/verify_package.sh
-```
-
-The script's presence is not evidence that verification ran or passed. Record the exact package revision and terminal result; otherwise report the verifier as unavailable or not run.
-
-For source-only consumer integration, follow the consuming project's current documentation route and permission gates. This package page does not authorize host-app builds, tests, Simulator work, or other runtime checks.
+Package verification is UNAVAILABLE in this exact package snapshot: the package-local verifier exits with status 2 before checks. Do not invoke it or treat its exit as verification evidence; this page records no package-verification result. The script file's presence does not mean it runs checks or is authorized. Source-only consumer verification follows the consumer's current route and permissions; this page does not authorize host-app builds, tests, Simulator work, or other runtime checks.
 
 ## More Documentation
 

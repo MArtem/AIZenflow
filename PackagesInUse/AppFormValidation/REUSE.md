@@ -46,6 +46,4 @@ App-owned остаются localized/user-visible сообщения, email form
 
 ## Проверка
 
-```bash
-./Scripts/verify_package.sh
-```
+Package verification is UNAVAILABLE in this current package snapshot. The package-local Scripts/verify_package.sh exits with status 2 before running checks. Do not invoke it or treat that exit as verification evidence. No package-verification result is recorded. Any direct SwiftPM build or test is a separate check and requires the active task to authorize execution and its output/cache paths.
