@@ -211,11 +211,16 @@ unavailable, or stale checks are never PASS.
     app-neutral reusable docs and task-state records; no code, tests, or app-specific docs changed.
   - Vault commit `647e20a4d86d76bd4b54d666319d2148a9782e6c` is clean and confirmed on remote `main`
     and `development`.
+  - KBN candidate commit `c44fa3bb4d2c64e23b41ad418e3aca9a57fe8fcf` was confirmed on both KBN remote
+    refs after its atomic push. The clean main candidate was based on the live `b96cd2bf0...` tip.
+    The original task worktree remains on `codex/knowledge-base-next` at its original `c87eb545...`
+    base, with only this task's two mirror files modified and this task folder untracked; those
+    exact changes are safely committed on main/development. It was not reset, stashed, or cleaned.
   - The KBN mirror-drift validator reports three stale exact mirrors outside this change:
     `uiscreen-task.md`, `feature-generation-master.md`, and `check_documentation_remote_state.py`.
     They were left unchanged to keep this workflow task bounded. The KBN remote-state script could
     not perform its nested live query in the sandbox; a direct authorized read-only query verified
-    both KBN target refs before publication.
+    both KBN target refs after publication.
   - Application builds/tests were not run because this task changes documentation only. No
     runtime, simulator, device, iPad, or actual VoiceOver evidence is claimed.
 

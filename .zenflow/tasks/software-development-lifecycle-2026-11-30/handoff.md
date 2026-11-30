@@ -50,9 +50,12 @@ plan.md.
 - Step 7 accepted: relevant Vault and KBN documentation validators passed; changed mirrors are
   byte-identical; independent review returned PASS. Vault commit
   `647e20a4d86d76bd4b54d666319d2148a9782e6c` is confirmed on remote `main` and `development`.
+  KBN candidate commit `c44fa3bb4d2c64e23b41ad418e3aca9a57fe8fcf` was also confirmed on both remote
+  refs after publication.
   The mirror-drift check still reports three unrelated stale files, which were left out of scope.
   Its KBN remote-state wrapper could not access DNS from its nested subprocess; a direct authorized
-  read-only query verified the Vault target refs. No app builds/tests or runtime checks were run.
+  read-only query verified the Vault and KBN target refs. No app builds/tests or runtime checks were
+  run.
 - No workflow task steps remain. The three stale KBN mirror paths are an optional separately scoped
   follow-up; do not include them in this workflow change.
 
@@ -68,7 +71,8 @@ plan.md.
   reusable mirrors and this task's plan/handoff were added for main/development publication.
 - The original task worktree began on `codex/knowledge-base-next` at
   `c87eb545465dc0655e0423971b1ce61f6c1f367c`, nine commits behind KBN main/development. Preserve
-  that history; no reset, stash, or destructive cleanup was used.
+  that history; its only current changes are the two mirrored documents and this task folder, whose
+  exact contents are committed on KBN main/development. No reset, stash, or cleanup was used.
 - Step 4 changed no router sources.
 - Three unrelated stale KBN mirrors remain; keep them out of this task and resolve in a separately
   scoped sync task.
