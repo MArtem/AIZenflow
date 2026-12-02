@@ -86,10 +86,9 @@ Always include the context-transfer rule when handing off:
   commit invalidates the receipt; external review is a second barrier, never its replacement.
 
 ## Filesystem Sandbox
-- The user explicitly expanded this task's local sandbox to `/Users/Artem/.zenflow`.
-- Keep all project work, build output, package caches, Xcode DerivedData, cloned package state, logs, traces, and temporary project artifacts inside `/Users/Artem/.zenflow`.
-- Do not use `/Users/Artem/Library`, `/tmp`, global SwiftPM/Xcode caches, or any path outside `/Users/Artem/.zenflow` for project work.
-- If a tool defaults outside the sandbox, override its output/cache/DerivedData paths before running it.
+- Keep maintained project source, resources, fixtures, and authored project/task documents inside `/Users/Artem/.zenflow` or at an explicitly requested destination.
+- For separately authorized tool actions, let the tool and operating system use native defaults for generated products, caches, package state, temporary files, logs, test results, traces, screenshots, archives, and reports, even when those defaults are outside `/Users/Artem/.zenflow`. Do not redirect them to fit this workspace or copy them solely for retention.
+- This does not authorize tool execution or unrelated filesystem access. Read only exact returned artifacts needed for the authorized task when current filesystem permissions allow.
 
 ## Current Package Mode
 
