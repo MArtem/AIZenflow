@@ -110,6 +110,57 @@ final class TchopAppUITests: XCTestCase {
         XCTAssertTrue(element("pinned.empty", in: application).waitForExistence(timeout: launchTimeout))
     }
 
+    /// Verifies the full local Mixes journey and that deleting a Mix preserves its feed card.
+    func testMixesJourneyInEnglish() {
+        continueAfterFailure = false
+        let application = makeApplication(authenticated: true, initialURL: "tchop://news")
+        application.launch()
+        defer { application.terminate() }
+
+        exerciseMixesJourney(in: application, russian: false)
+    }
+
+    /// Verifies the full local Mixes journey with Russian copy and account-local state.
+    func testMixesJourneyInRussian() {
+        continueAfterFailure = false
+        let application = makeApplication(
+            authenticated: true,
+            initialURL: "tchop://news",
+            localeIdentifier: "ru_RU"
+        )
+        application.launch()
+        defer { application.terminate() }
+
+        exerciseMixesJourney(in: application, russian: true)
+    }
+
+    /// Verifies core Mixes actions remain reachable with an accessibility Dynamic Type size.
+    func testMixesEditorAndDetailActionsRemainReachableAtLargeText() {
+        let application = makeApplication(
+            authenticated: true,
+            initialURL: "tchop://news",
+            contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL"
+        )
+        application.launch()
+        defer { application.terminate() }
+
+        XCTAssertTrue(element("news.feed", in: application).waitForExistence(timeout: launchTimeout))
+        localizedButton(["Mixes", "Подборки"], in: application).tap()
+        XCTAssertTrue(element("mixes.root", in: application).waitForExistence(timeout: launchTimeout))
+        element("mixes.state.action", in: application).tap()
+
+        let titleField = element("mixes.title.field", in: application)
+        XCTAssertTrue(titleField.waitForExistence(timeout: launchTimeout))
+        XCTAssertTrue(element("mixes.title.save", in: application).isHittable)
+        titleField.tap()
+        titleField.typeText("Large Text Mix")
+        element("mixes.title.save", in: application).tap()
+
+        let addCardsButton = element("mixes.collection.addCards", in: application)
+        XCTAssertTrue(addCardsButton.waitForExistence(timeout: launchTimeout))
+        XCTAssertTrue(addCardsButton.isHittable)
+    }
+
     /// Exercises actual dismissal/reopening without publishing the discarded draft.
     func testDismissedComposerReopensWithEmptyDraft() {
         continueAfterFailure = false
@@ -283,7 +334,9 @@ final class TchopAppUITests: XCTestCase {
     private func makeApplication(
         authenticated: Bool,
         initialURL: String? = nil,
-        environment: [String: String] = [:]
+        environment: [String: String] = [:],
+        localeIdentifier: String? = nil,
+        contentSizeCategory: String? = nil
     ) -> XCUIApplication {
         let application = XCUIApplication()
         application.launchEnvironment["TCHOP_UI_TEST_MODE"] = "1"
@@ -300,7 +353,108 @@ final class TchopAppUITests: XCTestCase {
             application.launchEnvironment["TCHOP_UI_TEST_INITIAL_URL"] = initialURL
         }
 
+        if let localeIdentifier {
+            application.launchArguments += [
+                "-AppleLanguages",
+                "(\(localeIdentifier))",
+                "-AppleLocale",
+                localeIdentifier
+            ]
+        }
+
+        if let contentSizeCategory {
+            application.launchArguments += [
+                "-UIPreferredContentSizeCategoryName",
+                contentSizeCategory
+            ]
+        }
+
         return application
+    }
+
+    private func exerciseMixesJourney(in application: XCUIApplication, russian: Bool) {
+        let cardText = "Mixes journey card"
+        let mixTitle = "Mixes Acceptance"
+        let renamedTitle = "Renamed Mix"
+        let tabLabel = russian ? "Подборки" : "Mixes"
+        let noMixesTitle = russian ? "Подборок пока нет" : "No mixes yet"
+        let renameLabel = russian ? "Переименовать" : "Rename"
+        let deleteLabel = russian ? "Удалить" : "Delete"
+        let deleteConfirmationLabel = russian ? "Удалить подборку" : "Delete mix"
+        let removePrefix = russian ? "Убрать" : "Remove"
+
+        XCTAssertTrue(element("news.feed", in: application).waitForExistence(timeout: launchTimeout))
+        publishTextCard(cardText, in: application)
+
+        localizedButton([tabLabel], in: application).tap()
+        XCTAssertTrue(element("mixes.root", in: application).waitForExistence(timeout: launchTimeout))
+        XCTAssertTrue(application.staticTexts[noMixesTitle].waitForExistence(timeout: launchTimeout))
+        element("mixes.state.action", in: application).tap()
+
+        let titleField = element("mixes.title.field", in: application)
+        XCTAssertTrue(titleField.waitForExistence(timeout: launchTimeout))
+        titleField.tap()
+        titleField.typeText(mixTitle)
+        element("mixes.title.save", in: application).tap()
+        XCTAssertTrue(element("mixes.collection.empty", in: application).waitForExistence(timeout: launchTimeout))
+
+        element("mixes.collection.addCards", in: application).tap()
+        let cardPickerRow = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", cardText)
+        ).firstMatch
+        XCTAssertTrue(cardPickerRow.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        cardPickerRow.tap()
+        localizedButton(["Done", "Готово"], in: application).tap()
+
+        application.navigationBars.buttons.firstMatch.tap()
+        let collectionRow = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", mixTitle)
+        ).firstMatch
+        let singularCardCount = russian ? "1 карточка" : "1 card"
+        XCTAssertTrue(collectionRow.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        XCTAssertTrue(collectionRow.label.contains(singularCardCount), application.debugDescription)
+        collectionRow.tap()
+
+        let collectionCard = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", cardText)
+        ).firstMatch
+        XCTAssertTrue(collectionCard.waitForExistence(timeout: launchTimeout))
+        collectionCard.tap()
+        XCTAssertTrue(application.staticTexts[cardText].waitForExistence(timeout: launchTimeout))
+        application.navigationBars.buttons.firstMatch.tap()
+
+        let removeCardButton = application.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", removePrefix, cardText)
+        ).firstMatch
+        XCTAssertTrue(removeCardButton.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        removeCardButton.tap()
+        XCTAssertTrue(element("mixes.collection.empty", in: application).waitForExistence(timeout: launchTimeout))
+
+        let actionsButton = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", mixTitle)
+        ).firstMatch
+        XCTAssertTrue(actionsButton.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        actionsButton.tap()
+        localizedButton([renameLabel], in: application).tap()
+
+        XCTAssertTrue(titleField.waitForExistence(timeout: launchTimeout))
+        titleField.tap()
+        titleField.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: mixTitle.count))
+        titleField.typeText(renamedTitle)
+        element("mixes.title.save", in: application).tap()
+        XCTAssertTrue(application.navigationBars[renamedTitle].waitForExistence(timeout: launchTimeout))
+
+        let renamedActionsButton = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", renamedTitle)
+        ).firstMatch
+        XCTAssertTrue(renamedActionsButton.waitForExistence(timeout: launchTimeout))
+        renamedActionsButton.tap()
+        localizedButton([deleteLabel], in: application).tap()
+        localizedButton([deleteConfirmationLabel], in: application).tap()
+
+        XCTAssertTrue(element("mixes.empty", in: application).waitForExistence(timeout: launchTimeout))
+        localizedButton(["News", "Новости"], in: application).tap()
+        XCTAssertTrue(application.staticTexts[cardText].waitForExistence(timeout: launchTimeout))
     }
 
     /// Publishes a plain text feed card through the real app composer UI.

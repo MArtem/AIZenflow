@@ -115,6 +115,285 @@ final class FeedCardStore {
     }
 }
 
+#if !APP_EXTENSION
+@MainActor
+@Observable
+/// Session-scoped state and explicit intents for local Mix collections.
+final class MixesViewModel {
+    static let maximumTitleLength = 60
+
+    enum RouteAvailability: Equatable {
+        case loading
+        case loadFailed
+        case available
+        case unavailable
+    }
+
+    private(set) var collections: [MixCollection] = []
+    private(set) var isLoading = false
+    private(set) var hasLoaded = false
+    private(set) var loadErrorMessage: String?
+    private(set) var mutationErrorMessage: String?
+
+    private let repository: any MixCollectionPersisting
+    private let feedCardStore: FeedCardStore
+    private let errorManager: any AppErrorManaging
+    private var activeUserID: String?
+    private var operationRevision = 0
+
+    var availableCards: [NewsFeedCard] {
+        feedCardStore.cards
+    }
+
+    init(
+        repository: any MixCollectionPersisting,
+        feedCardStore: FeedCardStore,
+        errorManager: any AppErrorManaging
+    ) {
+        self.repository = repository
+        self.feedCardStore = feedCardStore
+        self.errorManager = errorManager
+    }
+
+    func activateUser(id userID: String) {
+        operationRevision &+= 1
+        activeUserID = userID
+        collections = []
+        isLoading = true
+        hasLoaded = false
+        loadErrorMessage = nil
+        mutationErrorMessage = nil
+        loadCollections(for: userID, revision: operationRevision)
+    }
+
+    func clearUser() {
+        operationRevision &+= 1
+        activeUserID = nil
+        collections = []
+        isLoading = false
+        hasLoaded = false
+        loadErrorMessage = nil
+        mutationErrorMessage = nil
+    }
+
+    func retryLoading() {
+        guard let activeUserID else {
+            return
+        }
+        operationRevision &+= 1
+        loadCollections(for: activeUserID, revision: operationRevision)
+    }
+
+    func canSaveTitle(_ title: String) -> Bool {
+        normalizedTitle(title) != nil
+    }
+
+    /// Resolves restored Mixes routes without treating an unfinished or failed read as absence.
+    func routeAvailability(for route: MixesRoute) -> RouteAvailability {
+        guard let collectionID = route.collectionID else {
+            return route.newsRoute == nil ? .available : .unavailable
+        }
+
+        guard hasLoaded else {
+            return loadErrorMessage == nil ? .loading : .loadFailed
+        }
+
+        return collections.contains(where: { $0.id == collectionID }) ? .available : .unavailable
+    }
+
+    func titleValidationMessage(for title: String) -> String? {
+        let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.isEmpty {
+            return AppLocalization.text("mixes.error.title.empty")
+        }
+        guard normalized.count <= Self.maximumTitleLength else {
+            return AppLocalization.text("mixes.error.title.tooLong", Self.maximumTitleLength)
+        }
+        return nil
+    }
+
+    @discardableResult
+    func createCollection(title: String) -> String? {
+        guard hasLoaded, let activeUserID else {
+            return nil
+        }
+        guard let title = normalizedTitle(title) else {
+            operationRevision &+= 1
+            mutationErrorMessage = titleValidationMessage(for: title)
+            return nil
+        }
+
+        let revision = beginMutation()
+        do {
+            let collection = try repository.createCollection(title: title, for: activeUserID)
+            collections.insert(collection, at: 0)
+            return collection.id
+        } catch {
+            presentFailure(error, operation: "createCollection", userID: activeUserID, revision: revision)
+            return nil
+        }
+    }
+
+    @discardableResult
+    func renameCollection(id collectionID: String, title: String) -> Bool {
+        guard let activeUserID,
+              let index = collections.firstIndex(where: { $0.id == collectionID })
+        else {
+            return false
+        }
+        guard let title = normalizedTitle(title) else {
+            operationRevision &+= 1
+            mutationErrorMessage = titleValidationMessage(for: title)
+            return false
+        }
+
+        let revision = beginMutation()
+        do {
+            try repository.renameCollection(id: collectionID, title: title, for: activeUserID)
+            let collection = collections[index]
+            collections[index] = MixCollection(
+                id: collection.id,
+                title: title,
+                createdAt: collection.createdAt,
+                cardIDs: collection.cardIDs
+            )
+            return true
+        } catch {
+            presentFailure(error, operation: "renameCollection", userID: activeUserID, revision: revision)
+            return false
+        }
+    }
+
+    @discardableResult
+    func deleteCollection(id collectionID: String) -> Bool {
+        guard let activeUserID,
+              let index = collections.firstIndex(where: { $0.id == collectionID })
+        else {
+            return false
+        }
+
+        let revision = beginMutation()
+        do {
+            try repository.deleteCollection(id: collectionID, for: activeUserID)
+            collections.remove(at: index)
+            return true
+        } catch {
+            presentFailure(error, operation: "deleteCollection", userID: activeUserID, revision: revision)
+            return false
+        }
+    }
+
+    func addCard(id cardID: String, to collectionID: String) {
+        guard let activeUserID,
+              let index = collections.firstIndex(where: { $0.id == collectionID }),
+              availableCards.contains(where: { $0.id == cardID }),
+              !collections[index].cardIDs.contains(cardID)
+        else {
+            return
+        }
+
+        let revision = beginMutation()
+        do {
+            try repository.addCard(id: cardID, to: collectionID, for: activeUserID)
+            let collection = collections[index]
+            collections[index] = MixCollection(
+                id: collection.id,
+                title: collection.title,
+                createdAt: collection.createdAt,
+                cardIDs: collection.cardIDs.union([cardID])
+            )
+        } catch {
+            presentFailure(error, operation: "addCard", userID: activeUserID, revision: revision)
+        }
+    }
+
+    func removeCard(id cardID: String, from collectionID: String) {
+        guard let activeUserID,
+              let index = collections.firstIndex(where: { $0.id == collectionID }),
+              collections[index].cardIDs.contains(cardID)
+        else {
+            return
+        }
+
+        let revision = beginMutation()
+        do {
+            try repository.removeCard(id: cardID, from: collectionID, for: activeUserID)
+            let collection = collections[index]
+            collections[index] = MixCollection(
+                id: collection.id,
+                title: collection.title,
+                createdAt: collection.createdAt,
+                cardIDs: collection.cardIDs.subtracting([cardID])
+            )
+        } catch {
+            presentFailure(error, operation: "removeCard", userID: activeUserID, revision: revision)
+        }
+    }
+
+    func dismissMutationError() {
+        operationRevision &+= 1
+        mutationErrorMessage = nil
+    }
+
+    private func loadCollections(for userID: String, revision: Int) {
+        isLoading = true
+        loadErrorMessage = nil
+
+        do {
+            let loadedCollections = try repository.loadCollections(for: userID)
+            guard operationRevision == revision, activeUserID == userID else {
+                return
+            }
+            collections = loadedCollections
+            isLoading = false
+            hasLoaded = true
+        } catch {
+            isLoading = false
+            presentFailure(error, operation: "loadCollections", userID: userID, revision: revision)
+        }
+    }
+
+    private func beginMutation() -> Int {
+        operationRevision &+= 1
+        mutationErrorMessage = nil
+        return operationRevision
+    }
+
+    private func normalizedTitle(_ title: String) -> String? {
+        let normalized = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalized.isEmpty, normalized.count <= Self.maximumTitleLength else {
+            return nil
+        }
+        return normalized
+    }
+
+    private func presentFailure(
+        _ error: Error,
+        operation: String,
+        userID: String,
+        revision: Int
+    ) {
+        Task { @MainActor [weak self, errorManager] in
+            let presentation = await errorManager.presentableError(
+                from: error,
+                context: AppErrorContext(operation: operation, feature: "mixes")
+            )
+            guard let self,
+                  self.operationRevision == revision,
+                  self.activeUserID == userID
+            else {
+                return
+            }
+            if operation == "loadCollections" {
+                self.loadErrorMessage = presentation.userMessage
+            } else {
+                self.mutationErrorMessage = presentation.userMessage
+            }
+        }
+    }
+}
+#endif
+
 @MainActor
 @Observable
 /// Main-actor presentation owner for the shared card composer.
@@ -388,6 +667,9 @@ final class AppShellViewModel {
     /// View model for the news feed feature.
     let newsFeedViewModel: NewsFeedViewModel
 
+    /// View model for the local Mixes feature.
+    let mixesViewModel: MixesViewModel
+
     private let uiConfigurationManager: any UIConfigurationManaging<ShellUIConfiguration>
     private let errorManager: any AppErrorManaging
     private let shareExtensionSessionContextManager: ShareExtensionSessionContextManager?
@@ -412,6 +694,7 @@ final class AppShellViewModel {
         channelsStore: ChannelsStore,
         feedCardStore: FeedCardStore,
         newsFeedViewModel: NewsFeedViewModel,
+        mixesViewModel: MixesViewModel,
         errorManager: any AppErrorManaging,
         uiConfigurationManager: any UIConfigurationManaging<ShellUIConfiguration>,
         shareExtensionSessionContextManager: ShareExtensionSessionContextManager? = nil,
@@ -428,6 +711,7 @@ final class AppShellViewModel {
         self.feedCardStore = feedCardStore
         self.sideMenuFooterText = sideMenuFooterText
         self.newsFeedViewModel = newsFeedViewModel
+        self.mixesViewModel = mixesViewModel
         self.errorManager = errorManager
         self.uiConfigurationManager = uiConfigurationManager
         self.shareExtensionSessionContextManager = shareExtensionSessionContextManager
@@ -447,11 +731,13 @@ final class AppShellViewModel {
 
     func activateFeedScope(for userID: String) {
         feedCardStore.activateUser(id: userID)
+        mixesViewModel.activateUser(id: userID)
         newsFeedViewModel.send(.channelCardsChanged)
     }
 
     func clearFeedScope() {
         feedCardStore.clearUser()
+        mixesViewModel.clearUser()
         newsFeedViewModel.send(.channelCardsChanged)
     }
 

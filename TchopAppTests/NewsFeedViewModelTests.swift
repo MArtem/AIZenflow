@@ -1,6 +1,7 @@
 import XCTest
 import os
 import SwiftUI
+import SwiftData
 @testable import TchopApp
 
 /// Verifies local-created feed-card runtime state, search, interactions, and persistence boundaries.
@@ -634,6 +635,47 @@ final class NewsFeedModelContractTests: XCTestCase {
         XCTAssertNil(route.newsRoute)
     }
 
+    /// Verifies Mixes routes saved before local collection IDs were introduced still decode.
+    func testLegacyMixesRouteAndSnapshotDecodeWithoutCollectionPayload() throws {
+        let legacyRouteJSON = """
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "title": "Legacy Mixes route",
+          "description": "Previously stored route"
+        }
+        """.data(using: .utf8)!
+
+        let legacyRoute = try JSONDecoder().decode(MixesRoute.self, from: legacyRouteJSON)
+
+        XCTAssertEqual(legacyRoute.title, "Legacy Mixes route")
+        XCTAssertNil(legacyRoute.collectionID)
+        XCTAssertNil(legacyRoute.newsRoute)
+
+        let legacySnapshotJSON = """
+        {
+          "selectedTab": "mixes",
+          "newsPath": [],
+          "mixesPath": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "title": "Legacy Mixes route",
+              "description": "Previously stored route"
+            }
+          ],
+          "pinnedPath": [],
+          "chatPath": [],
+          "profilePath": []
+        }
+        """.data(using: .utf8)!
+
+        let snapshot = try JSONDecoder().decode(NavigationSnapshot.self, from: legacySnapshotJSON)
+        let snapshotRoute = try XCTUnwrap(snapshot.mixesPath.first)
+
+        XCTAssertEqual(snapshotRoute.title, "Legacy Mixes route")
+        XCTAssertNil(snapshotRoute.collectionID)
+        XCTAssertNil(snapshotRoute.newsRoute)
+    }
+
     /// Verifies the new pin state survives the Codable payload used by feed-card persistence.
     func testFeedCardPinStateSurvivesCodableRoundTrip() throws {
         let pinnedCard = makeTextFeedCard(id: "pinned-card", text: "Saved text")
@@ -1062,5 +1104,335 @@ final class AppContentRepositoryTests: XCTestCase {
                 )
             })
         ) as Void
+    }
+}
+
+/// Verifies local Mix repository ownership, membership and deletion invariants.
+@MainActor
+final class MixCollectionRepositoryTests: XCTestCase {
+    func testCRUDKeepsMembershipOwnerScopedAndFeedCardsIntact() throws {
+        let databaseManager = try makeInMemoryAppDatabaseManager()
+        let repository = MixCollectionRepository(databaseManager: databaseManager)
+        let feedCardRepository = FeedCardRepository(databaseManager: databaseManager)
+        let card = makeTextFeedCard(id: "mixes-card", text: "Saved card")
+        try feedCardRepository.saveCard(card, for: "alice")
+
+        let first = try repository.createCollection(title: "First", for: "alice")
+        let second = try repository.createCollection(title: "Second", for: "alice")
+        let otherUserCollection = try repository.createCollection(title: "Private", for: "bob")
+
+        try repository.addCard(id: card.id, to: first.id, for: "alice")
+        try repository.addCard(id: card.id, to: first.id, for: "alice")
+        try repository.addCard(id: card.id, to: second.id, for: "alice")
+
+        let membershipCount = try databaseManager.read(
+            DatabaseReadOperation(swiftData: { context in
+                try context.fetch(FetchDescriptor<MixCollectionCardRecord>()).count
+            })
+        )
+        XCTAssertEqual(membershipCount, 2)
+
+        XCTAssertThrowsError(try repository.addCard(id: card.id, to: otherUserCollection.id, for: "bob"))
+        XCTAssertEqual(
+            try repository.loadCollections(for: "bob").first(where: { $0.id == otherUserCollection.id })?.cardIDs,
+            []
+        )
+        XCTAssertThrowsError(try repository.renameCollection(id: first.id, title: "Changed by Bob", for: "bob"))
+
+        try repository.renameCollection(id: first.id, title: "Renamed", for: "alice")
+        try repository.removeCard(id: card.id, from: first.id, for: "alice")
+        let afterRemoval = try repository.loadCollections(for: "alice")
+        XCTAssertEqual(afterRemoval.first(where: { $0.id == first.id })?.title, "Renamed")
+        XCTAssertEqual(afterRemoval.first(where: { $0.id == first.id })?.cardIDs, [])
+        XCTAssertEqual(afterRemoval.first(where: { $0.id == second.id })?.cardIDs, [card.id])
+        XCTAssertEqual(try repository.loadCollections(for: "bob").map(\.id), [otherUserCollection.id])
+
+        try repository.deleteCollection(id: first.id, for: "alice")
+
+        XCTAssertEqual(try repository.loadCollections(for: "alice").map(\.id), [second.id])
+        XCTAssertEqual(try feedCardRepository.loadCards(for: "alice"), [card])
+        XCTAssertEqual(try feedCardRepository.loadCards(for: "bob"), [])
+        XCTAssertThrowsError(try repository.renameCollection(id: first.id, title: "Missing", for: "alice"))
+    }
+}
+
+/// Verifies the current additive SwiftData schema can open an older file-backed local store.
+@MainActor
+final class MixesPersistenceMigrationTests: XCTestCase {
+    func testAdditiveMixSchemaPreservesExistingStoreAndReopens() throws {
+        let storeDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TchopMixesMigration-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: storeDirectory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: storeDirectory) }
+
+        let storeURL = storeDirectory.appendingPathComponent("data.store")
+        let card = makeTextFeedCard(id: "legacy-feed-card", text: "Preserve this payload")
+        try createLegacyStore(at: storeURL, card: card)
+
+        let firstOpen = try readCurrentStore(at: storeURL)
+        let reopened = try readCurrentStore(at: storeURL)
+
+        XCTAssertEqual(firstOpen.userIDs, ["legacy-user"])
+        XCTAssertEqual(firstOpen.channelIDs, [AppChannel.defaultChannel.id])
+        XCTAssertEqual(firstOpen.feedCards, [card])
+        XCTAssertEqual(firstOpen.mixCollectionCount, 0)
+        XCTAssertEqual(reopened.userIDs, firstOpen.userIDs)
+        XCTAssertEqual(reopened.channelIDs, firstOpen.channelIDs)
+        XCTAssertEqual(reopened.feedCards, firstOpen.feedCards)
+        XCTAssertEqual(reopened.mixCollectionCount, 0)
+    }
+
+    private func createLegacyStore(at url: URL, card: FeedCard) throws {
+        let oldSchema = Schema([
+            ChannelRecord.self,
+            UserRecord.self,
+            FeedCardRecord.self
+        ])
+        let configuration = ModelConfiguration(
+            "MixesMigrationFixture",
+            schema: oldSchema,
+            url: url,
+            cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(for: oldSchema, configurations: [configuration])
+        let context = container.mainContext
+        context.insert(
+            ChannelRecord(
+                id: AppChannel.defaultChannel.id,
+                title: AppChannel.defaultChannel.title,
+                subtitle: AppChannel.defaultChannel.subtitle
+            )
+        )
+        context.insert(
+            UserRecord(
+                id: "legacy-user",
+                username: "legacy-user",
+                createdAt: Date(timeIntervalSince1970: 1)
+            )
+        )
+        context.insert(
+            FeedCardRecord(
+                id: card.id,
+                ownerUserID: "legacy-user",
+                channelID: card.channelID,
+                kindRawValue: card.kind.rawValue,
+                createdAt: card.createdAt,
+                payloadData: try JSONEncoder().encode(card)
+            )
+        )
+        try context.save()
+    }
+
+    private func readCurrentStore(at url: URL) throws -> StoreSnapshot {
+        let schema = Schema([
+            ChannelRecord.self,
+            UserRecord.self,
+            FeedCardRecord.self,
+            MixCollectionRecord.self,
+            MixCollectionCardRecord.self
+        ])
+        let configuration = ModelConfiguration(
+            "MixesMigrationFixture",
+            schema: schema,
+            url: url,
+            cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(for: schema, configurations: [configuration])
+        let context = container.mainContext
+        let channels = try context.fetch(FetchDescriptor<ChannelRecord>())
+        let users = try context.fetch(FetchDescriptor<UserRecord>())
+        let feedCards = try context.fetch(FetchDescriptor<FeedCardRecord>())
+        let mixCollections = try context.fetch(FetchDescriptor<MixCollectionRecord>())
+
+        return StoreSnapshot(
+            userIDs: users.map(\.id),
+            channelIDs: channels.map(\.id),
+            feedCards: try feedCards.map { try JSONDecoder().decode(FeedCard.self, from: $0.payloadData) },
+            mixCollectionCount: mixCollections.count
+        )
+    }
+
+    private struct StoreSnapshot: Equatable {
+        let userIDs: [String]
+        let channelIDs: [String]
+        let feedCards: [FeedCard]
+        let mixCollectionCount: Int
+    }
+}
+
+/// Verifies Mixes state does not confuse read failure with empty data or publish failed writes.
+@MainActor
+final class MixesViewModelTests: XCTestCase {
+    func testRestoredNestedCardRouteDistinguishesLoadingFailureAndUnavailableCollection() async throws {
+        let repository = TestMixCollectionRepository()
+        let collection = try repository.createCollection(title: "Saved", for: "test-user")
+        let collectionRoute = MixesRoute(
+            title: collection.title,
+            description: "",
+            collectionID: collection.id
+        )
+        let cardRoute = MixesRoute(
+            title: "Saved card",
+            description: "",
+            collectionID: collection.id,
+            newsRoute: NewsRoute(
+                cardID: "saved-card",
+                destinationID: "text-details",
+                title: "Saved card",
+                subtitle: "Feed",
+                bodyText: "Saved content"
+            )
+        )
+        let unscopedNestedRoute = MixesRoute(
+            title: cardRoute.title,
+            description: cardRoute.description,
+            newsRoute: try XCTUnwrap(cardRoute.newsRoute)
+        )
+        let legacyGenericRoute = MixesRoute(title: "Legacy", description: "")
+        let snapshot = NavigationSnapshot(
+            selectedTab: .mixes,
+            newsPath: [],
+            mixesPath: [collectionRoute, cardRoute],
+            pinnedPath: [],
+            chatPath: [],
+            profilePath: []
+        )
+        let restoredSnapshot = try JSONDecoder().decode(
+            NavigationSnapshot.self,
+            from: JSONEncoder().encode(snapshot)
+        )
+        let activeViewModel = makeViewModel(repository: repository)
+        repository.failsNextLoad = true
+        activeViewModel.activateUser(id: "test-user")
+
+        XCTAssertEqual(restoredSnapshot.mixesPath.last?.collectionID, collection.id)
+        let restoredCardRoute = try XCTUnwrap(restoredSnapshot.mixesPath.last)
+        XCTAssertEqual(activeViewModel.routeAvailability(for: restoredCardRoute), .loading)
+        XCTAssertEqual(activeViewModel.routeAvailability(for: unscopedNestedRoute), .unavailable)
+        XCTAssertEqual(activeViewModel.routeAvailability(for: legacyGenericRoute), .available)
+
+        await waitForLoadError(activeViewModel)
+        XCTAssertEqual(activeViewModel.routeAvailability(for: restoredCardRoute), .loadFailed)
+        activeViewModel.retryLoading()
+        XCTAssertEqual(activeViewModel.routeAvailability(for: restoredCardRoute), .available)
+        XCTAssertEqual(activeViewModel.routeAvailability(for: unscopedNestedRoute), .unavailable)
+
+        try repository.deleteCollection(id: collection.id, for: "test-user")
+        let restartedViewModel = makeViewModel(repository: repository)
+        restartedViewModel.activateUser(id: "test-user")
+
+        XCTAssertEqual(restartedViewModel.routeAvailability(for: restoredCardRoute), .unavailable)
+    }
+
+    func testLoadFailureIsDistinctFromEmptyAndRetryLoadsCollections() async {
+        let repository = TestMixCollectionRepository()
+        repository.failsNextLoad = true
+        let viewModel = makeViewModel(repository: repository)
+
+        viewModel.activateUser(id: "test-user")
+
+        XCTAssertFalse(viewModel.hasLoaded)
+        XCTAssertFalse(viewModel.isLoading)
+        await waitForLoadError(viewModel)
+        XCTAssertNotNil(viewModel.loadErrorMessage)
+
+        viewModel.retryLoading()
+
+        XCTAssertTrue(viewModel.hasLoaded)
+        XCTAssertNil(viewModel.loadErrorMessage)
+        XCTAssertTrue(viewModel.collections.isEmpty)
+    }
+
+    func testSwitchingUsersAndSigningOutClearsPreviousCollections() throws {
+        let repository = TestMixCollectionRepository()
+        let firstUserCollection = try repository.createCollection(title: "Private A", for: "user-a")
+        let secondUserCollection = try repository.createCollection(title: "Private B", for: "user-b")
+        let viewModel = makeViewModel(repository: repository)
+        let firstUserRoute = MixesRoute(
+            title: firstUserCollection.title,
+            description: "",
+            collectionID: firstUserCollection.id
+        )
+
+        viewModel.activateUser(id: "user-a")
+
+        XCTAssertEqual(viewModel.collections.map(\.id), [firstUserCollection.id])
+        XCTAssertEqual(viewModel.routeAvailability(for: firstUserRoute), .available)
+
+        viewModel.activateUser(id: "user-b")
+
+        XCTAssertEqual(viewModel.collections.map(\.id), [secondUserCollection.id])
+        XCTAssertEqual(viewModel.routeAvailability(for: firstUserRoute), .unavailable)
+
+        viewModel.clearUser()
+
+        XCTAssertTrue(viewModel.collections.isEmpty)
+        XCTAssertFalse(viewModel.hasLoaded)
+        XCTAssertFalse(viewModel.isLoading)
+        XCTAssertNil(viewModel.loadErrorMessage)
+        XCTAssertNil(viewModel.createCollection(title: "Signed out"))
+    }
+
+    func testFailedCreateRenameAndDeleteKeepPublishedStateUnchanged() async throws {
+        let repository = TestMixCollectionRepository()
+        let viewModel = makeViewModel(repository: repository)
+        viewModel.activateUser(id: "test-user")
+
+        repository.failsNextMutation = true
+        XCTAssertNil(viewModel.createCollection(title: "First"))
+        XCTAssertTrue(viewModel.collections.isEmpty)
+        await waitForMutationError(viewModel)
+
+        let collectionID = try XCTUnwrap(viewModel.createCollection(title: "First"))
+        repository.failsNextMutation = true
+        XCTAssertFalse(viewModel.renameCollection(id: collectionID, title: "Changed"))
+        XCTAssertEqual(viewModel.collections.first?.title, "First")
+        await waitForMutationError(viewModel)
+
+        repository.failsNextMutation = true
+        XCTAssertFalse(viewModel.deleteCollection(id: collectionID))
+        XCTAssertEqual(viewModel.collections.map(\.id), [collectionID])
+        await waitForMutationError(viewModel)
+    }
+
+    func testTitleTrimsWhitespaceAndUsesSwiftCharacterLimit() throws {
+        let repository = TestMixCollectionRepository()
+        let viewModel = makeViewModel(repository: repository)
+        viewModel.activateUser(id: "test-user")
+
+        XCTAssertTrue(viewModel.canSaveTitle(String(repeating: "x", count: MixesViewModel.maximumTitleLength)))
+        XCTAssertFalse(viewModel.canSaveTitle(String(repeating: "x", count: MixesViewModel.maximumTitleLength + 1)))
+        XCTAssertFalse(viewModel.canSaveTitle("   \n  "))
+
+        let collectionID = try XCTUnwrap(viewModel.createCollection(title: "  Planning  "))
+        XCTAssertEqual(viewModel.collections.first(where: { $0.id == collectionID })?.title, "Planning")
+    }
+
+    private func makeViewModel(repository: TestMixCollectionRepository) -> MixesViewModel {
+        MixesViewModel(
+            repository: repository,
+            feedCardStore: makeTestFeedCardStore(userID: "test-user"),
+            errorManager: FixedFeedCardErrorManager(userMessage: "Mixes storage failed.")
+        )
+    }
+
+    private func waitForLoadError(_ viewModel: MixesViewModel) async {
+        for _ in 0..<100 {
+            if viewModel.loadErrorMessage != nil {
+                return
+            }
+            await Task.yield()
+        }
+        XCTFail("The load failure was not presented")
+    }
+
+    private func waitForMutationError(_ viewModel: MixesViewModel) async {
+        for _ in 0..<100 {
+            if viewModel.mutationErrorMessage != nil {
+                return
+            }
+            await Task.yield()
+        }
+        XCTFail("The mutation failure was not presented")
     }
 }

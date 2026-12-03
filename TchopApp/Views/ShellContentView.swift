@@ -42,6 +42,7 @@ struct ShellContentView: View {
                     selectedTab: coordinator.selectedTab,
                     coordinator: coordinator,
                     newsFeedViewModel: viewModel.newsFeedViewModel,
+                    mixesViewModel: viewModel.mixesViewModel,
                     onNewsFeedScrollProximityChange: handleNewsFeedScrollProximityChange,
                     currentUser: currentUser,
                     profileTabViewModel: profileTabViewModel,

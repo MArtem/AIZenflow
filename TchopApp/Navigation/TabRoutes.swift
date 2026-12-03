@@ -35,12 +35,22 @@ struct MixesRoute: Hashable, Identifiable, Codable {
     let id: UUID
     let title: String
     let description: String
+    let collectionID: String?
+    let newsRoute: NewsRoute?
 
     /// Creates a new MixesRoute instance.
-    init(id: UUID = UUID(), title: String, description: String) {
+    init(
+        id: UUID = UUID(),
+        title: String,
+        description: String,
+        collectionID: String? = nil,
+        newsRoute: NewsRoute? = nil
+    ) {
         self.id = id
         self.title = title
         self.description = description
+        self.collectionID = collectionID
+        self.newsRoute = newsRoute
     }
 }
 

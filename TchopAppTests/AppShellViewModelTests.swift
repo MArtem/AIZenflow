@@ -195,11 +195,17 @@ final class AppShellViewModelTests: XCTestCase {
             errorManager: errorManager,
             feedCardStore: resolvedFeedCardStore
         )
+        let mixesViewModel = MixesViewModel(
+            repository: TestMixCollectionRepository(),
+            feedCardStore: resolvedFeedCardStore,
+            errorManager: errorManager
+        )
 
         return AppShellViewModel(
             channelsStore: channelsStore,
             feedCardStore: resolvedFeedCardStore,
             newsFeedViewModel: newsFeedViewModel,
+            mixesViewModel: mixesViewModel,
             errorManager: errorManager,
             uiConfigurationManager: uiConfigurationManager,
             shareExtensionSessionContextManager: shareExtensionSessionContextManager,

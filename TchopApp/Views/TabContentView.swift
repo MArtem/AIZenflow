@@ -5,6 +5,7 @@ struct TabContentView: View {
     let selectedTab: AppTab
     let coordinator: AppCoordinator
     @Bindable var newsFeedViewModel: NewsFeedViewModel
+    @Bindable var mixesViewModel: MixesViewModel
     let onNewsFeedScrollProximityChange: (Bool) -> Void
     let currentUser: AppUser?
     let profileTabViewModel: ProfileTabViewModel?
@@ -21,6 +22,8 @@ struct TabContentView: View {
                 )
             case .mixes:
                 MixesTabRootView(
+                    viewModel: mixesViewModel,
+                    newsFeedViewModel: newsFeedViewModel,
                     router: coordinator.mixesRouter
                 )
             case .pinned:
@@ -82,11 +85,14 @@ private struct TabContentProfileView: View {
 #if DEBUG
 #Preview("Tab Content - News") {
     let coordinator = ViewPreviewSupport.makeCoordinator(selectedTab: .news)
+    let shellViewModel = ViewPreviewSupport.makeShellViewModel()
+    shellViewModel.activateFeedScope(for: ViewPreviewSupport.sampleUser.id)
 
     return TabContentView(
         selectedTab: .news,
         coordinator: coordinator,
-        newsFeedViewModel: ViewPreviewSupport.makeNewsFeedViewModel(),
+        newsFeedViewModel: shellViewModel.newsFeedViewModel,
+        mixesViewModel: shellViewModel.mixesViewModel,
         onNewsFeedScrollProximityChange: { _ in },
         currentUser: ViewPreviewSupport.sampleUser,
         profileTabViewModel: ViewPreviewSupport.makeProfileTabViewModel(
@@ -98,11 +104,14 @@ private struct TabContentProfileView: View {
 
 #Preview("Tab Content - Profile") {
     let coordinator = ViewPreviewSupport.makeCoordinator(selectedTab: .profile)
+    let shellViewModel = ViewPreviewSupport.makeShellViewModel()
+    shellViewModel.activateFeedScope(for: ViewPreviewSupport.sampleUser.id)
 
     return TabContentView(
         selectedTab: .profile,
         coordinator: coordinator,
-        newsFeedViewModel: ViewPreviewSupport.makeNewsFeedViewModel(),
+        newsFeedViewModel: shellViewModel.newsFeedViewModel,
+        mixesViewModel: shellViewModel.mixesViewModel,
         onNewsFeedScrollProximityChange: { _ in },
         currentUser: ViewPreviewSupport.sampleUser,
         profileTabViewModel: ViewPreviewSupport.makeProfileTabViewModel(

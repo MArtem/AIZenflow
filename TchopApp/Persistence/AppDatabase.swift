@@ -447,7 +447,9 @@ private enum AppDatabaseContainerFactory {
         let schema = Schema([
             ChannelRecord.self,
             UserRecord.self,
-            FeedCardRecord.self
+            FeedCardRecord.self,
+            MixCollectionRecord.self,
+            MixCollectionCardRecord.self
         ])
 
         let configuration: ModelConfiguration
