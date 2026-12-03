@@ -74,7 +74,9 @@
 - [x] Запустить разрешённые проверки; исправить найденное перекрытие CTA при Accessibility Dynamic Type и повторить затронутые сценарии.
 - [x] Перепроверить полный final diff и получить PASS независимого exact-candidate review; подтвердить разрешённые проверки.
 - [x] Создать feature commit после staged diff check и independent review.
-- [ ] Проверить exact HEAD относительно `main`, push неизменённый SHA и открыть PR в GitHub на `main` без merge.
+- [x] Проверить exact implementation HEAD относительно `main`, push branch и открыть PR в GitHub на `main` без merge.
+- [x] Открыть PR #26 как non-draft для human review; статус open, не merged.
+- [ ] Зафиксировать окончательный task receipt commit и подтвердить обновлённый PR head SHA.
 
 ## Реализация и проверка — 2026-12-03
 
