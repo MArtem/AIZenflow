@@ -226,6 +226,7 @@ struct NewsFeedCardActionViewState: Equatable {
     let commentsCount: Int
     let commentsText: String
     let displayMode: FeedCardDisplayMode
+    let isPinned: Bool
 }
 
 /// Presentation state for feed-card translation controls.
@@ -263,6 +264,8 @@ final class NewsFeedViewModel {
     private(set) var state: NewsFeedState
     /// Feed content visible after applying current channel and search state.
     private(set) var visibleContent = NewsFeedContent(cards: [], availability: .live)
+    /// Localized feedback for a failed persisted card interaction.
+    private(set) var cardUpdateErrorMessage: String?
     private var hasCardsInCurrentChannel = false
 
     /// Current free-text search query applied to cards from the selected channel only.
@@ -284,6 +287,7 @@ final class NewsFeedViewModel {
     private let onDeviceAIManager: any OnDeviceAIManaging
     private let cardTranslationStore: CardTranslationStore
     private var asynchronousActionTask: Task<Void, Never>?
+    private var cardUpdateRevision = 0
 
     /// Creates the feed view model for local-created feed cards.
     init(
@@ -315,16 +319,7 @@ final class NewsFeedViewModel {
     /// Current screen-level presentation snapshot for `NewsFeedView`.
     var screenState: NewsFeedScreenState {
         let cards = visibleContent.cards
-        let translationPayloads = cards.map(\.translationPayload)
-        let hasTranslatableCards = translationPayloads.contains { !$0.isEmpty }
-        let translationTargetLanguages = hasTranslatableCards ? self.translationTargetLanguages() : []
-        let cardStates = cards.indices.map { index in
-            makeCardViewState(
-                for: cards[index],
-                translationPayload: translationPayloads[index],
-                translationTargetLanguages: translationTargetLanguages
-            )
-        }
+        let cardStates = makeCardViewStates(for: cards)
         let showsNoSearchResults = showsNoSearchResults
 
         return NewsFeedScreenState(
@@ -338,6 +333,11 @@ final class NewsFeedViewModel {
             isSearchPresented: isSearchPresented,
             showsNoSearchResults: showsNoSearchResults
         )
+    }
+
+    /// Cards saved for later across all channels for the active local user.
+    var pinnedCardStates: [NewsFeedCardViewState] {
+        makeCardViewStates(for: feedCardStore.pinnedCards, includesTranslationActions: false)
     }
 
     /// Handles synchronous feed actions from SwiftUI and shell composition.
@@ -393,6 +393,17 @@ final class NewsFeedViewModel {
         }
     }
 
+    /// Toggles whether one feed card is saved to the active user's Pinned tab.
+    func togglePinned(cardID: String) {
+        guard let card = feedCardStore.cards.first(where: { $0.id == cardID }) else {
+            return
+        }
+
+        updateFeedCard(cardID: cardID) { storedCard in
+            storedCard.replacingInteractionState(isPinned: !card.isPinned)
+        }
+    }
+
     private func runAsynchronousAction(
         _ operation: @escaping @MainActor (NewsFeedViewModel) async -> Void
     ) {
@@ -409,15 +420,18 @@ final class NewsFeedViewModel {
     private func makeCardViewState(
         for card: NewsFeedCard,
         translationPayload: NewsFeedCardTranslationPayload,
-        translationTargetLanguages: [OnDeviceLanguage]
+        translationTargetLanguages: [OnDeviceLanguage],
+        includesTranslationAction: Bool = true
     ) -> NewsFeedCardViewState {
         let feedCard = card.feedCard
         let translatedCard = translatedFeedCard(feedCard)
-        let translationTapBehavior = makeTranslationTapBehavior(
-            for: card,
-            translationPayload: translationPayload,
-            targetLanguages: translationTargetLanguages
-        )
+        let translationTapBehavior = includesTranslationAction
+            ? makeTranslationTapBehavior(
+                for: card,
+                translationPayload: translationPayload,
+                targetLanguages: translationTargetLanguages
+            )
+            : nil
         let translation: NewsFeedCardTranslationViewState? = translationTapBehavior.map { tapBehavior in
             NewsFeedCardTranslationViewState(
                 title: translationActionTitle(for: card.id),
@@ -436,11 +450,38 @@ final class NewsFeedViewModel {
                 commentsCount: translatedCard.commentsCount,
                 commentsText: "\(translatedCard.commentsCount) " +
                     AppLocalization.text("news.photo.action.comments"),
-                displayMode: translatedCard.displayMode
+                displayMode: translatedCard.displayMode,
+                isPinned: translatedCard.isPinned
             ),
             translation: translation,
             accessibilityLabel: translatedCard.serviceHeadline
         )
+    }
+
+    private func makeCardViewStates(
+        for cards: [NewsFeedCard],
+        includesTranslationActions: Bool = true
+    ) -> [NewsFeedCardViewState] {
+        let translationPayloads: [NewsFeedCardTranslationPayload]
+        if includesTranslationActions {
+            translationPayloads = cards.map(\.translationPayload)
+        } else {
+            translationPayloads = cards.map {
+                NewsFeedCardTranslationPayload(cardID: $0.id, fields: [:])
+            }
+        }
+        let hasTranslatableCards = translationPayloads.contains { !$0.isEmpty }
+        let translationTargetLanguages = includesTranslationActions && hasTranslatableCards
+            ? self.translationTargetLanguages()
+            : []
+        return cards.indices.map { index in
+            makeCardViewState(
+                for: cards[index],
+                translationPayload: translationPayloads[index],
+                translationTargetLanguages: translationTargetLanguages,
+                includesTranslationAction: includesTranslationActions
+            )
+        }
     }
 
     private static func makeContentPresentation(
@@ -554,8 +595,39 @@ final class NewsFeedViewModel {
         cardID: String,
         transform: (FeedCard) -> FeedCard
     ) {
-        feedCardStore.updatePersistedCard(id: cardID, transform: transform)
-        handleChannelCardsChanged()
+        cardUpdateRevision &+= 1
+        let revision = cardUpdateRevision
+        cardUpdateErrorMessage = nil
+
+        do {
+            try feedCardStore.updatePersistedCard(id: cardID, transform: transform)
+            handleChannelCardsChanged()
+        } catch {
+            presentCardUpdateFailure(error, revision: revision)
+        }
+    }
+
+    /// Dismisses the current persisted-card interaction error and invalidates pending presentations.
+    func dismissCardUpdateError() {
+        cardUpdateRevision &+= 1
+        cardUpdateErrorMessage = nil
+    }
+
+    private func presentCardUpdateFailure(_ error: Error, revision: Int) {
+        Task { @MainActor [weak self, errorManager] in
+            let presentation = await errorManager.presentableError(
+                from: error,
+                context: AppErrorContext(
+                    operation: "updateFeedCard",
+                    feature: "newsFeed"
+                )
+            )
+            guard let self, self.cardUpdateRevision == revision else {
+                return
+            }
+
+            self.cardUpdateErrorMessage = presentation.userMessage
+        }
     }
 
     func translatedRoute(for route: NewsRoute) -> NewsRoute {

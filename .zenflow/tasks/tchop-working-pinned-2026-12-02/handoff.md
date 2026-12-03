@@ -1,0 +1,15 @@
+# Handoff — Tchop Working Pinned
+
+- **Identity:** branch `codex/tchop-working-pinned`, base/HEAD `128e270f89ec3470d34d456ede80173a8aadbfc5`; feature candidate remains uncommitted. Preserve all current source edits and untracked task files.
+- **Current status:** local release candidate PASS; implementation, permitted verification, surfaced-warning remediation, and exact-candidate independent review are complete. No commit, push, PR, merge, signing/archive, TestFlight, or App Store action was performed or authorized by this task plan.
+- **Feature:** personal save-for-later per active local user; state is Codable-compatible in the existing `FeedCard`, projected across channels in the existing feed order, opens the existing detail, and can be removed from News or Pinned. Failed persistence does not publish success and produces localized feedback.
+- **Warning fix:** both `AppOnDeviceAI` source mirrors now use `GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 1_024)`; the old API warning is resolved. Both files are byte-identical with SHA-256 `90a52df0759511e592b83e395d605ba75277813f3b498f45f2561a3d0422efea`.
+- **Builds:** `TchopApp` and `TchopAppOcean`, Debug and Release, built for iPhone Simulator iOS 18.2 and iOS 27. All passed; build diagnostics reported 0 warnings/errors. `TchopApp` Debug launched on iOS 18.2; the runtime snapshot showed the login screen.
+- **Tests:** full `TchopAppTests` passed 162/162 on each runtime. `testPinnedCardCanBeOpenedAndRemovedFromEitherTab` passed 1/1 on each runtime; iOS 27 used `ru_RU`. Its in-memory fixture does not prove process-restart durability.
+- **Static:** `git diff --check`, `check_forbidden_patterns.py`, and `check_localization.py` passed with zero findings on changed Swift files. The initial login-shell RVM diagnostic was removed by rerunning the exact checks with `login:false`. Unchanged EN/RU resource-parity evidence was reused.
+- **Review:** the bounded plan addendum was independently accepted. A scoped review of the identified scroll/async paths found no concrete actionable issue; the original five itemized scan findings were unavailable and are not claimed as reconstructed. Final exact-candidate review passed with no P0–P3 findings; the reviewer’s P3 count discrepancy was corrected in the plan, and no code changes followed that review.
+- **Outputs:** XcodeBuildMCP used its native workspace under `/Users/Artem/Library/Developer/XcodeBuildMCP/workspaces/knowledge-base-next-f75b08e45fb1/`; generated results were not moved or deleted.
+- **Known limit:** UI tests use in-memory launch storage; process-restart persistence is not claimed. iPad, physical-device, and actual VoiceOver evidence remain `OMITTED_BY_USER`. Production/TestFlight/App Store release is not claimed.
+- **Next:** review this local release candidate in Xcode. External commit/push, PR, merge, signing/archive, TestFlight, and App Store release remain separate actions outside this task.
+
+**перечитать весь актуальный набор документации и правил для этого worktree и task-контекста**

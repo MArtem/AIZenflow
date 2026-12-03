@@ -84,7 +84,7 @@ public struct FoundationModelsOnDeviceAIManager: OnDeviceAIManaging, Sendable {
                 generating: GeneratedTranslationResponse.self,
                 includeSchemaInPrompt: true,
                 options: GenerationOptions(
-                    sampling: .greedy,
+                    samplingMode: .greedy,
                     maximumResponseTokens: 1_024
                 )
             )

@@ -1100,6 +1100,7 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
     let isLiked: Bool
     let commentsCount: Int
     let displayMode: FeedCardDisplayMode
+    let isPinned: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id
@@ -1112,6 +1113,7 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
         case isLiked
         case commentsCount
         case displayMode
+        case isPinned
     }
 
     init(
@@ -1124,7 +1126,8 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
         mediaContent: FeedMediaContent?,
         isLiked: Bool,
         commentsCount: Int,
-        displayMode: FeedCardDisplayMode
+        displayMode: FeedCardDisplayMode,
+        isPinned: Bool = false
     ) {
         self.id = id
         self.channelID = channelID
@@ -1136,6 +1139,7 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
         self.isLiked = isLiked
         self.commentsCount = commentsCount
         self.displayMode = displayMode
+        self.isPinned = isPinned
     }
 
     init(from decoder: any Decoder) throws {
@@ -1150,6 +1154,7 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
         isLiked = try container.decodeIfPresent(Bool.self, forKey: .isLiked) ?? false
         commentsCount = try container.decodeIfPresent(Int.self, forKey: .commentsCount) ?? 0
         displayMode = try container.decodeIfPresent(FeedCardDisplayMode.self, forKey: .displayMode) ?? .expanded
+        isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
     }
 
     var serviceHeadline: String {
@@ -1193,14 +1198,16 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
             mediaContent: mediaContent,
             isLiked: isLiked,
             commentsCount: commentsCount,
-            displayMode: displayMode
+            displayMode: displayMode,
+            isPinned: isPinned
         )
     }
 
     func replacingInteractionState(
         isLiked: Bool? = nil,
         commentsCount: Int? = nil,
-        displayMode: FeedCardDisplayMode? = nil
+        displayMode: FeedCardDisplayMode? = nil,
+        isPinned: Bool? = nil
     ) -> FeedCard {
         FeedCard(
             id: id,
@@ -1212,7 +1219,8 @@ struct FeedCard: Codable, Identifiable, Equatable, Sendable {
             mediaContent: mediaContent,
             isLiked: isLiked ?? self.isLiked,
             commentsCount: commentsCount ?? self.commentsCount,
-            displayMode: displayMode ?? self.displayMode
+            displayMode: displayMode ?? self.displayMode,
+            isPinned: isPinned ?? self.isPinned
         )
     }
 }
@@ -1585,6 +1593,15 @@ enum NewsFeedCard: Identifiable, Equatable, Sendable {
             return .audio
         case .pdf:
             return .pdf
+        }
+    }
+
+    /// Whether the underlying card is saved to the current user's pinned list.
+    var isPinned: Bool {
+        switch self {
+        case let .photo(.card(card)), let .text(.card(card)),
+             let .video(.card(card)), let .audio(.card(card)), let .pdf(.card(card)):
+            return card.isPinned
         }
     }
 

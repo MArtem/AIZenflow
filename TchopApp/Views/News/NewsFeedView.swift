@@ -155,6 +155,9 @@ struct NewsFeedView: View {
             },
             onSetDisplayMode: { cardID, displayMode in
                 viewModel.send(.cardDisplayModeChanged(cardID: cardID, displayMode: displayMode))
+            },
+            onPinTap: { cardID in
+                viewModel.togglePinned(cardID: cardID)
             }
         )
     }
@@ -305,13 +308,14 @@ private struct NewsFeedSearchFieldView: View {
     }
 }
 
-private struct NewsFeedCardRendererView: View {
+struct NewsFeedCardRendererView: View {
     let state: NewsFeedCardViewState
     let translationAction: FeedCardTranslationAction?
     let onCardTap: (NewsRoute) -> Void
     let onLikeTap: (String) -> Void
     let onCommentsTap: (String) -> Void
     let onSetDisplayMode: (String, FeedCardDisplayMode) -> Void
+    let onPinTap: (String) -> Void
 
     var body: some View {
         switch state.renderedCard {
@@ -325,7 +329,8 @@ private struct NewsFeedCardRendererView: View {
                     onTap: { onCardTap(state.route) },
                     onLikeTap: { onLikeTap(state.id) },
                     onCommentsTap: { onCommentsTap(state.id) },
-                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) }
+                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) },
+                    onPinTap: { onPinTap(state.id) }
                 )
                 .onAppear {
                     FeedPerformanceSignpost.feedCardAppeared(cardID: state.id)
@@ -341,7 +346,8 @@ private struct NewsFeedCardRendererView: View {
                     onTap: { onCardTap(state.route) },
                     onLikeTap: { onLikeTap(state.id) },
                     onCommentsTap: { onCommentsTap(state.id) },
-                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) }
+                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) },
+                    onPinTap: { onPinTap(state.id) }
                 )
                 .onAppear {
                     FeedPerformanceSignpost.feedCardAppeared(cardID: state.id)
@@ -357,7 +363,8 @@ private struct NewsFeedCardRendererView: View {
                     onTap: { onCardTap(state.route) },
                     onLikeTap: { onLikeTap(state.id) },
                     onCommentsTap: { onCommentsTap(state.id) },
-                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) }
+                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) },
+                    onPinTap: { onPinTap(state.id) }
                 )
                 .onAppear {
                     FeedPerformanceSignpost.feedCardAppeared(cardID: state.id)
@@ -373,7 +380,8 @@ private struct NewsFeedCardRendererView: View {
                     onTap: { onCardTap(state.route) },
                     onLikeTap: { onLikeTap(state.id) },
                     onCommentsTap: { onCommentsTap(state.id) },
-                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) }
+                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) },
+                    onPinTap: { onPinTap(state.id) }
                 )
                 .onAppear {
                     FeedPerformanceSignpost.feedCardAppeared(cardID: state.id)
@@ -389,7 +397,8 @@ private struct NewsFeedCardRendererView: View {
                     onTap: { onCardTap(state.route) },
                     onLikeTap: { onLikeTap(state.id) },
                     onCommentsTap: { onCommentsTap(state.id) },
-                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) }
+                    onSetDisplayMode: { onSetDisplayMode(state.id, $0) },
+                    onPinTap: { onPinTap(state.id) }
                 )
                 .onAppear {
                     FeedPerformanceSignpost.feedCardAppeared(cardID: state.id)
@@ -463,6 +472,7 @@ private struct FeedTextCardView: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
 
     var body: some View {
         FeedCardContainer(
@@ -473,7 +483,8 @@ private struct FeedTextCardView: View {
             onTap: onTap,
             onLikeTap: onLikeTap,
             onCommentsTap: onCommentsTap,
-            onSetDisplayMode: onSetDisplayMode
+            onSetDisplayMode: onSetDisplayMode,
+            onPinTap: onPinTap
         ) {
             EmptyView()
         }
@@ -488,6 +499,7 @@ private struct FeedPhotoCardView: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
 
     var body: some View {
         FeedCardContainer(
@@ -498,7 +510,8 @@ private struct FeedPhotoCardView: View {
             onTap: onTap,
             onLikeTap: onLikeTap,
             onCommentsTap: onCommentsTap,
-            onSetDisplayMode: onSetDisplayMode
+            onSetDisplayMode: onSetDisplayMode,
+            onPinTap: onPinTap
         ) {
             if case let .photos(items)? = card.mediaContent {
                 FeedPhotoMediaPreview(items: items)
@@ -515,6 +528,7 @@ private struct VideoCardView: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
 
     var body: some View {
         switch content {
@@ -528,6 +542,7 @@ private struct VideoCardView: View {
                 onLikeTap: onLikeTap,
                 onCommentsTap: onCommentsTap,
                 onSetDisplayMode: onSetDisplayMode,
+                onPinTap: onPinTap,
                 preview: { file in FeedVideoMediaView(file: file) }
             )
         }
@@ -550,6 +565,7 @@ private struct AudioCardView: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
 
     var body: some View {
         switch content {
@@ -563,6 +579,7 @@ private struct AudioCardView: View {
                 onLikeTap: onLikeTap,
                 onCommentsTap: onCommentsTap,
                 onSetDisplayMode: onSetDisplayMode,
+                onPinTap: onPinTap,
                 preview: { file in FeedAudioMediaView(file: file) }
             )
         }
@@ -585,6 +602,7 @@ private struct PDFCardView: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
     var body: some View {
         switch content {
         case let .card(card):
@@ -597,6 +615,7 @@ private struct PDFCardView: View {
                 onLikeTap: onLikeTap,
                 onCommentsTap: onCommentsTap,
                 onSetDisplayMode: onSetDisplayMode,
+                onPinTap: onPinTap,
                 preview: { file in FeedPDFMediaView(file: file) }
             )
         }
@@ -620,6 +639,7 @@ private struct FeedFileCardView<Preview: View>: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
     let preview: (FeedFileMediaContent) -> Preview
 
     var body: some View {
@@ -631,7 +651,8 @@ private struct FeedFileCardView<Preview: View>: View {
             onTap: onTap,
             onLikeTap: onLikeTap,
             onCommentsTap: onCommentsTap,
-            onSetDisplayMode: onSetDisplayMode
+            onSetDisplayMode: onSetDisplayMode,
+            onPinTap: onPinTap
         ) {
             if let fileContent = fileContent {
                 preview(fileContent)
@@ -659,6 +680,7 @@ private struct FeedCardContainer<MediaBody: View>: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
     let mediaBody: MediaBody
 
     init(
@@ -670,6 +692,7 @@ private struct FeedCardContainer<MediaBody: View>: View {
         onLikeTap: @escaping () -> Void,
         onCommentsTap: @escaping () -> Void,
         onSetDisplayMode: @escaping (FeedCardDisplayMode) -> Void,
+        onPinTap: @escaping () -> Void,
         @ViewBuilder mediaBody: () -> MediaBody
     ) {
         self.card = card
@@ -680,6 +703,7 @@ private struct FeedCardContainer<MediaBody: View>: View {
         self.onLikeTap = onLikeTap
         self.onCommentsTap = onCommentsTap
         self.onSetDisplayMode = onSetDisplayMode
+        self.onPinTap = onPinTap
         self.mediaBody = mediaBody()
     }
 
@@ -744,7 +768,8 @@ private struct FeedCardContainer<MediaBody: View>: View {
                 state: actionState,
                 onLikeTap: onLikeTap,
                 onCommentsTap: onCommentsTap,
-                onSetDisplayMode: onSetDisplayMode
+                onSetDisplayMode: onSetDisplayMode,
+                onPinTap: onPinTap
             )
             .background(AppTheme.surfacePrimary)
             .contentShape(Rectangle())
@@ -845,6 +870,7 @@ private struct FeedActionBar: View {
     let onLikeTap: () -> Void
     let onCommentsTap: () -> Void
     let onSetDisplayMode: (FeedCardDisplayMode) -> Void
+    let onPinTap: () -> Void
 
     var body: some View {
         HStack {
@@ -870,6 +896,17 @@ private struct FeedActionBar: View {
             .buttonStyle(.plain)
 
             Spacer()
+
+            Button(action: onPinTap) {
+                Image(systemName: state.isPinned ? "bookmark.fill" : "bookmark")
+                    .foregroundStyle(state.isPinned ? AppTheme.accent : AppTheme.iconSecondary)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                AppLocalization.text(state.isPinned ? "news.card.action.unpin" : "news.card.action.pin")
+            )
 
             Menu {
                 Button {

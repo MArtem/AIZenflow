@@ -32,6 +32,11 @@ enum FeedCardStoreError: Error {
 final class FeedCardStore {
     private(set) var cards: [NewsFeedCard] = []
 
+    /// Cards saved by the currently active local user, in the repository's feed order.
+    var pinnedCards: [NewsFeedCard] {
+        cards.filter(\.isPinned)
+    }
+
     private let repository: any FeedCardPersisting
     private var persistedCards: [FeedCard]
     private var activeUserID: String?
@@ -91,7 +96,7 @@ final class FeedCardStore {
     func updatePersistedCard(
         id: String,
         transform: (FeedCard) -> FeedCard
-    ) {
+    ) throws {
         guard let index = persistedCards.firstIndex(where: { $0.id == id }) else {
             return
         }
@@ -100,13 +105,9 @@ final class FeedCardStore {
         }
 
         let updatedCard = transform(persistedCards[index])
-        do {
-            try repository.saveCard(updatedCard, for: activeUserID)
-            persistedCards[index] = updatedCard
-            cards[index] = updatedCard.newsFeedCard
-        } catch {
-            assertionFailure("Failed to update persisted feed card: \(error)")
-        }
+        try repository.saveCard(updatedCard, for: activeUserID)
+        persistedCards[index] = updatedCard
+        cards[index] = updatedCard.newsFeedCard
     }
 
     private func refreshCards() {

@@ -88,6 +88,8 @@
 "news.photo.menu.update" = "Run update task";
 "news.error.savedFeedMissing" = "Saved feed is unavailable. Try refreshing again.";
 "news.error.savedCardMissing" = "Saved card state is unavailable. Refresh the feed.";
+"news.card.action.pin" = "Save for later";
+"news.card.action.unpin" = "Remove from Pinned";
 
 "tab.news.title" = "News";
 "tab.mixes.title" = "Mixes";
@@ -96,7 +98,10 @@
 "tab.profile.title" = "Profile";
 "tab.news.stubDescription" = "Latest stories and channel updates.";
 "tab.mixes.stubDescription" = "Curated collections and recommended posts.";
-"tab.pinned.stubDescription" = "Saved highlights and priority content.";
+"tab.pinned.stubDescription" = "Your saved cards across channels.";
+"pinned.section.saved" = "Saved for later";
+"pinned.empty.title" = "Nothing saved yet";
+"pinned.empty.description" = "Save any card from News to find it here later.";
 "tab.chat.stubDescription" = "Direct messages and team conversations.";
 "tab.profile.stubDescription" = "Account settings, activity, and preferences.";
 "tab.stub.openSampleScreen" = "Open sample screen";

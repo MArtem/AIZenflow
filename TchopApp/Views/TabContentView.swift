@@ -4,39 +4,57 @@ import SwiftUI
 struct TabContentView: View {
     let selectedTab: AppTab
     let coordinator: AppCoordinator
-    let newsFeedViewModel: NewsFeedViewModel
+    @Bindable var newsFeedViewModel: NewsFeedViewModel
     let onNewsFeedScrollProximityChange: (Bool) -> Void
     let currentUser: AppUser?
     let profileTabViewModel: ProfileTabViewModel?
     let onLogout: () -> Void
 
     var body: some View {
-        switch selectedTab {
-        case .news:
-            NewsTabRootView(
-                viewModel: newsFeedViewModel,
-                router: coordinator.newsRouter,
-                onFeedScrollProximityChange: onNewsFeedScrollProximityChange
+        Group {
+            switch selectedTab {
+            case .news:
+                NewsTabRootView(
+                    viewModel: newsFeedViewModel,
+                    router: coordinator.newsRouter,
+                    onFeedScrollProximityChange: onNewsFeedScrollProximityChange
+                )
+            case .mixes:
+                MixesTabRootView(
+                    router: coordinator.mixesRouter
+                )
+            case .pinned:
+                PinnedTabRootView(
+                    viewModel: newsFeedViewModel,
+                    router: coordinator.pinnedRouter
+                )
+            case .chat:
+                ChatTabRootView(
+                    router: coordinator.chatRouter
+                )
+            case .profile:
+                TabContentProfileView(
+                    currentUser: currentUser,
+                    profileTabViewModel: profileTabViewModel,
+                    router: coordinator.profileRouter,
+                    onLogout: onLogout
+                )
+            }
+        }
+        .alert(
+            newsFeedViewModel.cardUpdateErrorMessage ?? "",
+            isPresented: Binding(
+                get: { newsFeedViewModel.cardUpdateErrorMessage != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        newsFeedViewModel.dismissCardUpdateError()
+                    }
+                }
             )
-        case .mixes:
-            MixesTabRootView(
-                router: coordinator.mixesRouter
-            )
-        case .pinned:
-            PinnedTabRootView(
-                router: coordinator.pinnedRouter
-            )
-        case .chat:
-            ChatTabRootView(
-                router: coordinator.chatRouter
-            )
-        case .profile:
-            TabContentProfileView(
-                currentUser: currentUser,
-                profileTabViewModel: profileTabViewModel,
-                router: coordinator.profileRouter,
-                onLogout: onLogout
-            )
+        ) {
+            Button(AppLocalization.text("common.done"), role: .cancel) {
+                newsFeedViewModel.dismissCardUpdateError()
+            }
         }
     }
 }

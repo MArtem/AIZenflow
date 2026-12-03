@@ -48,6 +48,68 @@ final class TchopAppUITests: XCTestCase {
         XCTAssertTrue(application.staticTexts[cardText].waitForExistence(timeout: launchTimeout))
     }
 
+    /// Verifies the personal save-for-later journey, detail navigation, and both unpin entry points.
+    func testPinnedCardCanBeOpenedAndRemovedFromEitherTab() {
+        continueAfterFailure = false
+        let application = makeApplication(authenticated: true)
+        let cardText = "Pinned acceptance card"
+        application.launch()
+        defer { application.terminate() }
+
+        XCTAssertTrue(element("news.feed", in: application).waitForExistence(timeout: launchTimeout))
+        publishTextCard(cardText, in: application)
+
+        let saveButton = localizedButton(
+            ["Save for later", "Сохранить на потом"],
+            in: application
+        )
+        XCTAssertTrue(saveButton.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        saveButton.tap()
+        XCTAssertTrue(localizedButton(
+            ["Remove from Pinned", "Убрать из закреплённого"],
+            in: application
+        ).waitForExistence(timeout: launchTimeout))
+
+        localizedButton(["Pinned", "Закреплённое"], in: application).tap()
+        XCTAssertTrue(element("pinned.cards", in: application).waitForExistence(timeout: launchTimeout))
+        let pinnedCardText = application.staticTexts[cardText].firstMatch
+        XCTAssertTrue(pinnedCardText.waitForExistence(timeout: launchTimeout))
+        pinnedCardText.tap()
+        let detailBackButton = application.navigationBars.buttons.firstMatch
+        XCTAssertTrue(detailBackButton.waitForExistence(timeout: launchTimeout))
+        detailBackButton.tap()
+
+        let removeFromPinnedButton = localizedButton(
+            ["Remove from Pinned", "Убрать из закреплённого"],
+            in: application
+        )
+        XCTAssertTrue(removeFromPinnedButton.waitForExistence(timeout: launchTimeout))
+        removeFromPinnedButton.tap()
+        XCTAssertTrue(element("pinned.empty", in: application).waitForExistence(timeout: launchTimeout))
+
+        localizedButton(["News", "Новости"], in: application).tap()
+        XCTAssertTrue(element("news.feed", in: application).waitForExistence(timeout: launchTimeout))
+        let saveAgainButton = localizedButton(
+            ["Save for later", "Сохранить на потом"],
+            in: application
+        )
+        XCTAssertTrue(saveAgainButton.waitForExistence(timeout: launchTimeout))
+        saveAgainButton.tap()
+        let removeFromNewsButton = localizedButton(
+            ["Remove from Pinned", "Убрать из закреплённого"],
+            in: application
+        )
+        XCTAssertTrue(removeFromNewsButton.waitForExistence(timeout: launchTimeout))
+        removeFromNewsButton.tap()
+        XCTAssertTrue(localizedButton(
+            ["Save for later", "Сохранить на потом"],
+            in: application
+        ).waitForExistence(timeout: launchTimeout))
+
+        localizedButton(["Pinned", "Закреплённое"], in: application).tap()
+        XCTAssertTrue(element("pinned.empty", in: application).waitForExistence(timeout: launchTimeout))
+    }
+
     /// Exercises actual dismissal/reopening without publishing the discarded draft.
     func testDismissedComposerReopensWithEmptyDraft() {
         continueAfterFailure = false
@@ -271,6 +333,10 @@ final class TchopAppUITests: XCTestCase {
 
         XCTAssertTrue(element("composer.screen", in: application).waitForExistence(timeout: launchTimeout))
 
+    }
+
+    private func localizedButton(_ labels: [String], in application: XCUIApplication) -> XCUIElement {
+        application.buttons.matching(NSPredicate(format: "label IN %@", labels)).firstMatch
     }
 
     /// Resolves a UI element by accessibility identifier without assuming its element type.

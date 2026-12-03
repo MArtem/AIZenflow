@@ -49,12 +49,14 @@ struct PinnedRoute: Hashable, Identifiable, Codable {
     let id: UUID
     let title: String
     let description: String
+    let newsRoute: NewsRoute?
 
     /// Creates a new PinnedRoute instance.
-    init(id: UUID = UUID(), title: String, description: String) {
+    init(id: UUID = UUID(), title: String, description: String, newsRoute: NewsRoute? = nil) {
         self.id = id
         self.title = title
         self.description = description
+        self.newsRoute = newsRoute
     }
 }
 

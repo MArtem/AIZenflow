@@ -86,6 +86,8 @@
 "news.photo.menu.update" = "Запустить задачу обновления";
 "news.error.savedFeedMissing" = "Сохранённая лента недоступна. Попробуйте обновить ещё раз.";
 "news.error.savedCardMissing" = "Сохранённое состояние карточки недоступно. Обновите ленту.";
+"news.card.action.pin" = "Сохранить на потом";
+"news.card.action.unpin" = "Убрать из закреплённого";
 
 "tab.news.title" = "Новости";
 "tab.mixes.title" = "Подборки";
@@ -94,7 +96,10 @@
 "tab.profile.title" = "Профиль";
 "tab.news.stubDescription" = "Последние новости и обновления канала.";
 "tab.mixes.stubDescription" = "Кураторские подборки и рекомендованные публикации.";
-"tab.pinned.stubDescription" = "Сохранённые важные материалы и приоритетный контент.";
+"tab.pinned.stubDescription" = "Карточки, сохранённые вами из всех каналов.";
+"pinned.section.saved" = "Сохранено на потом";
+"pinned.empty.title" = "Пока ничего нет";
+"pinned.empty.description" = "Сохраняйте карточки из новостей, чтобы вернуться к ним позже.";
 "tab.chat.stubDescription" = "Личные сообщения и командные беседы.";
 "tab.profile.stubDescription" = "Настройки аккаунта, активность и предпочтения.";
 "tab.stub.openSampleScreen" = "Открыть пример экрана";

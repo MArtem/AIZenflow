@@ -133,6 +133,103 @@ final class NewsFeedViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.screenState.hasVisibleCards)
     }
 
+    /// Verifies pinning persists, appears across channels in feed order, and unpinning removes the card.
+    func testPinnedCardsPersistAcrossChannelsAndCanBeUnpinned() throws {
+        let newestCard = makeTextFeedCard(
+            id: "newest-card",
+            channelID: AppChannel.community.id,
+            text: "Newest",
+            createdAt: Date(timeIntervalSince1970: 2)
+        ).replacingInteractionState(isPinned: true)
+        let selectedChannelCard = makeTextFeedCard(
+            id: "selected-channel-card",
+            text: "Selected channel",
+            createdAt: Date(timeIntervalSince1970: 1)
+        )
+        let repository = TestFeedCardRepository(cards: [newestCard, selectedChannelCard])
+        let feedCardStore = FeedCardStore(repository: repository)
+        feedCardStore.activateUser(id: "test-user")
+        let viewModel = makeViewModel(feedCardStore: feedCardStore)
+
+        XCTAssertEqual(viewModel.pinnedCardStates.map(\.id), ["newest-card"])
+
+        viewModel.togglePinned(cardID: "selected-channel-card")
+
+        XCTAssertEqual(repository.savedSingleCards.last?.id, "selected-channel-card")
+        XCTAssertTrue(repository.savedSingleCards.last?.isPinned == true)
+        XCTAssertEqual(viewModel.pinnedCardStates.map(\.id), ["newest-card", "selected-channel-card"])
+        XCTAssertTrue(viewModel.screenState.cardStates.first?.actionState.isPinned == true)
+
+        viewModel.togglePinned(cardID: "newest-card")
+
+        XCTAssertFalse(repository.savedSingleCards.last?.isPinned ?? true)
+        XCTAssertEqual(viewModel.pinnedCardStates.map(\.id), ["selected-channel-card"])
+    }
+
+    /// Verifies saved-card state is loaded from the active user's repository partition.
+    func testPinnedCardsRemainScopedWhenActiveUserChanges() {
+        let firstUserCard = makeTextFeedCard(id: "first-user-card", text: "First user's card")
+            .replacingInteractionState(isPinned: true)
+        let secondUserCard = makeTextFeedCard(id: "second-user-card", text: "Second user's card")
+        let repository = UserScopedFeedCardRepository(cardsByUserID: [
+            "first-user": [firstUserCard],
+            "second-user": [secondUserCard]
+        ])
+        let feedCardStore = FeedCardStore(repository: repository)
+
+        feedCardStore.activateUser(id: "first-user")
+        XCTAssertEqual(feedCardStore.pinnedCards.map(\.id), ["first-user-card"])
+
+        feedCardStore.activateUser(id: "second-user")
+        XCTAssertEqual(feedCardStore.cards.map(\.id), ["second-user-card"])
+        XCTAssertTrue(feedCardStore.pinnedCards.isEmpty)
+
+        feedCardStore.activateUser(id: "first-user")
+        XCTAssertEqual(feedCardStore.pinnedCards.map(\.id), ["first-user-card"])
+    }
+
+    /// Verifies a repository write failure leaves card state unchanged and reaches localized UI state.
+    func testFailedPinWriteDoesNotPublishAndSurfacesMappedMessage() async {
+        let card = makeTextFeedCard(id: "failed-pin-card", text: "Not saved")
+        let feedCardStore = FeedCardStore(repository: FailingFeedCardRepository(cards: [card]))
+        feedCardStore.activateUser(id: "test-user")
+        let viewModel = makeViewModel(
+            feedCardStore: feedCardStore,
+            errorManager: FixedFeedCardErrorManager(userMessage: "Unable to save this card.")
+        )
+
+        viewModel.togglePinned(cardID: card.id)
+        for _ in 0..<20 where viewModel.cardUpdateErrorMessage == nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        XCTAssertTrue(viewModel.pinnedCardStates.isEmpty)
+        XCTAssertFalse(viewModel.screenState.cardStates.first?.actionState.isPinned ?? true)
+        XCTAssertEqual(viewModel.cardUpdateErrorMessage, "Unable to save this card.")
+    }
+
+    /// Verifies the Pinned projection does not resolve translation availability for hidden actions.
+    func testPinnedCardStatesSkipTranslationAvailabilityLookup() throws {
+        let targetLocaleIdentifiers = AppLocalization.supportedLocaleIdentifiers.filter {
+            $0 != AppLocalization.preferredLocaleIdentifier
+        }
+        guard !targetLocaleIdentifiers.isEmpty else {
+            throw XCTSkip("The configured localization set has no translation target.")
+        }
+
+        let manager = CountingOnDeviceAIManager(
+            availability: .available(supportedLanguages: Set(targetLocaleIdentifiers.map {
+                OnDeviceLanguage(localeIdentifier: $0)
+            }))
+        )
+        let pinnedCard = makeTextFeedCard(id: "pinned-card", text: "Saved")
+            .replacingInteractionState(isPinned: true)
+        let viewModel = makeViewModel(cards: [pinnedCard], onDeviceAIManager: manager)
+
+        XCTAssertEqual(viewModel.pinnedCardStates.map(\.id), ["pinned-card"])
+        XCTAssertEqual(manager.translationAvailabilityCallCount, 0)
+    }
+
     /// Verifies card state owns the one-language translation tap decision.
     func testScreenStateTranslationTapBehaviorStartsSingleSupportedLanguage() throws {
         let targetLocaleIdentifier = try XCTUnwrap(
@@ -321,7 +418,7 @@ final class NewsFeedViewModelTests: XCTestCase {
         let feedCardStore = FeedCardStore(repository: repository)
         feedCardStore.activateUser(id: "test-user")
 
-        feedCardStore.updatePersistedCard(id: "second-card") { card in
+        try feedCardStore.updatePersistedCard(id: "second-card") { card in
             card.replacingInteractionState(isLiked: true, commentsCount: 3, displayMode: .compact)
         }
 
@@ -335,14 +432,14 @@ final class NewsFeedViewModelTests: XCTestCase {
     }
 
     /// Verifies updating a missing feed card is a no-op against persistence.
-    func testFeedCardStoreUpdateMissingCardDoesNotPersist() {
+    func testFeedCardStoreUpdateMissingCardDoesNotPersist() throws {
         let repository = TestFeedCardRepository(cards: [
             makeTextFeedCard(id: "card-1", text: "Text")
         ])
         let feedCardStore = FeedCardStore(repository: repository)
         feedCardStore.activateUser(id: "test-user")
 
-        feedCardStore.updatePersistedCard(id: "missing-card") { card in
+        try feedCardStore.updatePersistedCard(id: "missing-card") { card in
             card.replacingInteractionState(isLiked: true)
         }
 
@@ -369,6 +466,7 @@ final class NewsFeedViewModelTests: XCTestCase {
     private func makeViewModel(
         channelsStore: ChannelsStore,
         cards: [FeedCard],
+        errorManager: any AppErrorManaging = AppErrorManager(),
         onDeviceAIManager: any OnDeviceAIManaging = TestOnDeviceAIManager(),
         cardTranslationStore: CardTranslationStore = CardTranslationStore(
             userDefaults: UserDefaults(suiteName: "tchop.tests.translation.\(UUID().uuidString)")!
@@ -377,6 +475,7 @@ final class NewsFeedViewModelTests: XCTestCase {
         makeViewModel(
             channelsStore: channelsStore,
             feedCardStore: makeTestFeedCardStore(cards: cards),
+            errorManager: errorManager,
             onDeviceAIManager: onDeviceAIManager,
             cardTranslationStore: cardTranslationStore
         )
@@ -386,6 +485,7 @@ final class NewsFeedViewModelTests: XCTestCase {
     private func makeViewModel(
         channelsStore: ChannelsStore = makeTestChannelsStore(),
         feedCardStore: FeedCardStore,
+        errorManager: any AppErrorManaging = AppErrorManager(),
         onDeviceAIManager: any OnDeviceAIManaging = TestOnDeviceAIManager(),
         cardTranslationStore: CardTranslationStore = CardTranslationStore(
             userDefaults: UserDefaults(suiteName: "tchop.tests.translation.\(UUID().uuidString)")!
@@ -394,7 +494,7 @@ final class NewsFeedViewModelTests: XCTestCase {
         return NewsFeedViewModel(
             channelsStore: channelsStore,
             widgetContentSyncManager: NoopWidgetContentSyncManager(),
-            errorManager: AppErrorManager(),
+            errorManager: errorManager,
             feedCardStore: feedCardStore,
             onDeviceAIManager: onDeviceAIManager,
             cardTranslationStore: cardTranslationStore
@@ -488,6 +588,62 @@ final class NewsFeedModelContractTests: XCTestCase {
         XCTAssertFalse(card.isLiked)
         XCTAssertEqual(card.commentsCount, 0)
         XCTAssertEqual(card.displayMode, .expanded)
+        XCTAssertFalse(card.isPinned)
+    }
+
+    /// Verifies saved navigation routes from before pinned cards existed still decode.
+    func testPinnedRouteDecodesWithoutFeedCardDetailPayload() throws {
+        let json = """
+        {
+          "id": "00000000-0000-0000-0000-000000000001",
+          "title": "Legacy pinned route",
+          "description": "Previously stored route"
+        }
+        """.data(using: .utf8)!
+
+        let route = try JSONDecoder().decode(PinnedRoute.self, from: json)
+
+        XCTAssertEqual(route.title, "Legacy pinned route")
+        XCTAssertNil(route.newsRoute)
+    }
+
+    /// Verifies a legacy navigation snapshot still decodes its PinnedRoute without News detail data.
+    func testNavigationSnapshotDecodesLegacyPinnedRoute() throws {
+        let json = """
+        {
+          "selectedTab": "pinned",
+          "newsPath": [],
+          "mixesPath": [],
+          "pinnedPath": [
+            {
+              "id": "00000000-0000-0000-0000-000000000001",
+              "title": "Legacy pinned route",
+              "description": "Previously stored route"
+            }
+          ],
+          "chatPath": [],
+          "profilePath": []
+        }
+        """.data(using: .utf8)!
+
+        let snapshot = try JSONDecoder().decode(NavigationSnapshot.self, from: json)
+        let route = try XCTUnwrap(snapshot.pinnedPath.first)
+
+        XCTAssertEqual(snapshot.version, 1)
+        XCTAssertEqual(route.title, "Legacy pinned route")
+        XCTAssertNil(route.newsRoute)
+    }
+
+    /// Verifies the new pin state survives the Codable payload used by feed-card persistence.
+    func testFeedCardPinStateSurvivesCodableRoundTrip() throws {
+        let pinnedCard = makeTextFeedCard(id: "pinned-card", text: "Saved text")
+            .replacingInteractionState(isPinned: true)
+
+        let encodedCard = try JSONEncoder().encode(pinnedCard)
+        let decodedCard = try JSONDecoder().decode(FeedCard.self, from: encodedCard)
+
+        XCTAssertEqual(decodedCard, pinnedCard)
+        XCTAssertTrue(decodedCard.isPinned)
     }
 
     /// Verifies translation payload trims empty fields and does not include source text.
@@ -579,6 +735,85 @@ final class NewsFeedModelContractTests: XCTestCase {
 
         XCTAssertEqual(photos.displayTitle, "2 Photos")
         XCTAssertEqual(pdf.displayTitle, "Document.pdf")
+    }
+}
+
+/// In-memory repository double with independent feed-card partitions for each local account.
+@MainActor
+private final class UserScopedFeedCardRepository: FeedCardPersisting {
+    private var cardsByUserID: [String: [FeedCard]]
+
+    init(cardsByUserID: [String: [FeedCard]]) {
+        self.cardsByUserID = cardsByUserID
+    }
+
+    func loadCards(for userID: String) throws -> [FeedCard] {
+        cardsByUserID[userID] ?? []
+    }
+
+    func saveCards(_ cards: [FeedCard], for userID: String) throws {
+        let existingCards = cardsByUserID[userID] ?? []
+        cardsByUserID[userID] = cards + existingCards.filter { existingCard in
+            !cards.contains(where: { $0.id == existingCard.id })
+        }
+    }
+
+    func saveCard(_ card: FeedCard, for userID: String) throws {
+        var userCards = cardsByUserID[userID] ?? []
+        if let index = userCards.firstIndex(where: { $0.id == card.id }) {
+            userCards[index] = card
+        } else {
+            userCards.insert(card, at: 0)
+        }
+        cardsByUserID[userID] = userCards
+    }
+}
+
+@MainActor
+private final class FailingFeedCardRepository: FeedCardPersisting {
+    private let cards: [FeedCard]
+
+    init(cards: [FeedCard]) {
+        self.cards = cards
+    }
+
+    func loadCards(for userID: String) throws -> [FeedCard] {
+        cards
+    }
+
+    func saveCards(_ cards: [FeedCard], for userID: String) throws {
+        throw FeedCardWriteFailure.failed
+    }
+
+    func saveCard(_ card: FeedCard, for userID: String) throws {
+        throw FeedCardWriteFailure.failed
+    }
+}
+
+private enum FeedCardWriteFailure: Error {
+    case failed
+}
+
+private struct FixedFeedCardErrorManager: AppErrorManaging {
+    let userMessage: String
+
+    func presentableError(
+        from error: Error,
+        context: AppErrorContext?
+    ) async -> AppErrorPresentation {
+        AppErrorPresentation(
+            error: AppError(
+                category: .persistence,
+                severity: .error,
+                suggestion: .retry,
+                isRetryable: true,
+                isSessionRecoveryRequired: false,
+                messageKey: "error.persistence.databaseWrite",
+                debugDescription: "Test persistence failure",
+                context: context
+            ),
+            userMessage: userMessage
+        )
     }
 }
 
@@ -721,6 +956,26 @@ final class AppContentRepositoryTests: XCTestCase {
         XCTAssertEqual(loadedCards.count, 2)
         XCTAssertEqual(loadedCards.first(where: { $0.id == card.id }), updatedCard)
         XCTAssertEqual(loadedCards.first(where: { $0.id == otherCard.id }), otherCard)
+    }
+
+    /// Verifies a new store reloads the persisted pin field through the production repository.
+    func testFeedCardRepositoryReloadsPinnedStateIntoFreshStore() throws {
+        let databaseManager = try makeInMemoryAppDatabaseManager()
+        let repository = FeedCardRepository(databaseManager: databaseManager)
+        let userID = "pinned-reload-user"
+        let card = makeTextFeedCard(id: "pinned-reload-card", text: "Saved")
+        try repository.saveCards([card], for: userID)
+
+        let firstStore = FeedCardStore(repository: repository)
+        firstStore.activateUser(id: userID)
+        try firstStore.updatePersistedCard(id: card.id) { storedCard in
+            storedCard.replacingInteractionState(isPinned: true)
+        }
+
+        let reloadedStore = FeedCardStore(repository: repository)
+        reloadedStore.activateUser(id: userID)
+
+        XCTAssertEqual(reloadedStore.pinnedCards.map(\.id), [card.id])
     }
 
 
