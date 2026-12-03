@@ -76,7 +76,7 @@
 - [x] Создать feature commit после staged diff check и independent review.
 - [x] Проверить exact implementation HEAD относительно `main`, push branch и открыть PR в GitHub на `main` без merge.
 - [x] Открыть PR #26 как non-draft для human review; статус open, не merged.
-- [ ] Зафиксировать окончательный task receipt commit и подтвердить обновлённый PR head SHA.
+- [x] Зафиксировать task receipt отдельным documentation-only commit, push и повторно подтвердить remote PR head SHA.
 
 ## Реализация и проверка — 2026-12-03
 
