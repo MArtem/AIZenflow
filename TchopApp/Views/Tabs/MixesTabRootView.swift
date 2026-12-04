@@ -82,7 +82,9 @@ struct MixesTabRootView: View {
         .alert(
             viewModel.mutationErrorMessage ?? "",
             isPresented: Binding(
-                get: { viewModel.mutationErrorMessage != nil },
+                get: {
+                    activeSheet == nil && viewModel.mutationErrorMessage != nil
+                },
                 set: { isPresented in
                     if !isPresented {
                         viewModel.dismissMutationError(presentedIdentity: presentedMutationErrorIdentity)
@@ -462,12 +464,7 @@ private struct MixCollectionDetailView: View {
                             card: card,
                             onOpen: {
                                 router.push(
-                                    MixesRoute(
-                                        title: card.serviceHeadline,
-                                        description: "",
-                                        collectionID: collection.id,
-                                        newsRoute: card.mixesDetailRoute
-                                    )
+                                    card.mixesDetailRoute(in: collection.id)
                                 )
                             },
                             onRemove: {
@@ -667,6 +664,19 @@ private struct MixesCardPickerSheet: View {
                 }
             }
             .background(AppTheme.canvasBackground)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let message = viewModel.mutationErrorMessage {
+                    Text(message)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, AppSpacing.screenHorizontal)
+                        .padding(.vertical, AppSpacing.sm)
+                        .background(AppTheme.surfacePrimary)
+                        .accessibilityIdentifier("mixes.mutationError")
+                }
+            }
             .navigationTitle(AppLocalization.text("mixes.cardPicker.title", collectionTitle))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -721,6 +731,14 @@ private struct MixCollectionEditorSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityLabel(validationMessage)
                         .accessibilityIdentifier("mixes.title.validation")
+                }
+
+                if let mutationErrorMessage = viewModel.mutationErrorMessage {
+                    Text(mutationErrorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("mixes.mutationError")
                 }
             }
             .navigationTitle(
@@ -805,16 +823,31 @@ private struct MixesCollectionUnavailableView: View {
     }
 }
 
-private extension NewsFeedCard {
-    var mixesDetailRoute: NewsRoute {
+extension NewsFeedCard {
+    func mixesDetailRoute(in collectionID: String) -> MixesRoute {
+        let detailRoute: NewsRoute
         switch self {
         case let .photo(.card(card)),
              let .text(.card(card)),
              let .video(.card(card)),
              let .audio(.card(card)),
              let .pdf(.card(card)):
-            card.detailRoute
+            detailRoute = card.detailRoute
         }
+
+        let persistedNewsRoute = NewsRoute(
+            cardID: detailRoute.cardID,
+            destinationID: detailRoute.destinationID,
+            title: "",
+            subtitle: "",
+            bodyText: ""
+        )
+        return MixesRoute(
+            title: "",
+            description: "",
+            collectionID: collectionID,
+            newsRoute: persistedNewsRoute
+        )
     }
 }
 

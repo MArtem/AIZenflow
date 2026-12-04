@@ -56,6 +56,11 @@ final class FeedCardStore {
     }
 
     func activateUser(id userID: String) {
+        if activeUserID != userID {
+            persistedCards = []
+            cards = []
+            loadError = nil
+        }
         activeUserID = userID
         do {
             try reloadCards()
@@ -74,8 +79,6 @@ final class FeedCardStore {
             loadError = nil
             refreshCards()
         } catch {
-            persistedCards = []
-            cards = []
             loadError = error
             throw error
         }

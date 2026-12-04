@@ -134,8 +134,8 @@ final class NewsFeedViewModelTests: XCTestCase {
         XCTAssertTrue(viewModel.screenState.hasVisibleCards)
     }
 
-    /// Verifies a successful Mixes feed-card retry refreshes News' cached and pinned projections.
-    func testMixesFeedCardRetryRefreshesNewsProjection() {
+    /// Verifies successful retry refreshes projections and failed retry preserves known cards.
+    func testMixesFeedCardRetryRefreshesNewsProjectionAndPreservesKnownCardsOnFailure() {
         let card = makeTextFeedCard(id: "recovered-pinned-card", text: "Recovered")
             .replacingInteractionState(isPinned: true)
         let repository = TestFeedCardRepository(cards: [card])
@@ -170,8 +170,8 @@ final class NewsFeedViewModelTests: XCTestCase {
             )
         )
 
-        XCTAssertTrue(newsViewModel.visibleContent.cards.isEmpty)
-        XCTAssertTrue(newsViewModel.pinnedCardStates.isEmpty)
+        XCTAssertEqual(newsViewModel.visibleContent.cards.map(\.id), [card.id])
+        XCTAssertEqual(newsViewModel.pinnedCardStates.map(\.id), [card.id])
     }
 
     /// Verifies pinning persists, appears across channels in feed order, and unpinning removes the card.
@@ -1370,6 +1370,31 @@ final class MixesPersistenceMigrationTests: XCTestCase {
 /// Verifies Mixes state does not confuse read failure with empty data or publish failed writes.
 @MainActor
 final class MixesViewModelTests: XCTestCase {
+    func testFeedCardRetryFailurePreservesSameOwnerCardsAndClearsOnOwnerChange() throws {
+        let repository = TestFeedCardRepository(
+            cards: [makeTextFeedCard(id: "old-card", text: "Old")]
+        )
+        repository.failsNextLoad = true
+        let store = FeedCardStore(repository: repository)
+
+        store.activateUser(id: "test-user")
+        XCTAssertNotNil(store.loadError)
+        XCTAssertTrue(store.cards.isEmpty)
+
+        let publishedCard = makeTextFeedCard(id: "published-after-failure", text: "New card")
+        try store.sync([publishedCard])
+        XCTAssertEqual(store.cards.map(\.id), [publishedCard.id])
+
+        repository.failsNextLoad = true
+        XCTAssertThrowsError(try store.reloadCards())
+        XCTAssertEqual(store.cards.map(\.id), [publishedCard.id])
+        XCTAssertNotNil(store.loadError)
+
+        store.activateUser(id: "other-user")
+        XCTAssertTrue(store.cards.isEmpty)
+        XCTAssertNotNil(store.loadError)
+    }
+
     func testFeedCardLoadFailureIsDistinctFromEmptyAndRetryLoadsCards() async throws {
         let card = makeTextFeedCard(id: "retry-feed-card", text: "Available after retry")
         let feedCardRepository = TestFeedCardRepository(cards: [card])
@@ -1560,6 +1585,75 @@ final class MixesViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.deleteCollection(id: collectionID))
         XCTAssertEqual(viewModel.collections.map(\.id), [collectionID])
         await waitForMutationError(viewModel)
+    }
+
+    func testFailedAddKeepsCardAvailableAndAllowsRetry() async throws {
+        let card = makeTextFeedCard(id: "retry-add-card", text: "Available")
+        let feedCardStore = makeTestFeedCardStore(cards: [card])
+        let repository = TestMixCollectionRepository()
+        let collection = try repository.createCollection(title: "Saved", for: "test-user")
+        let viewModel = MixesViewModel(
+            repository: repository,
+            feedCardStore: feedCardStore,
+            errorManager: FixedFeedCardErrorManager(userMessage: "Mixes storage failed.")
+        )
+        viewModel.activateUser(id: "test-user")
+
+        repository.failsNextMutation = true
+        viewModel.addCard(id: card.id, to: collection.id)
+
+        XCTAssertFalse(viewModel.collections[0].cardIDs.contains(card.id))
+        XCTAssertEqual(viewModel.availableCards.map(\.id), [card.id])
+        await waitForMutationError(viewModel)
+        XCTAssertEqual(viewModel.mutationErrorMessage, "Mixes storage failed.")
+
+        viewModel.addCard(id: card.id, to: collection.id)
+
+        XCTAssertTrue(viewModel.collections[0].cardIDs.contains(card.id))
+        XCTAssertNil(viewModel.mutationErrorMessage)
+    }
+
+    func testMixesCardRoutePersistsOnlyIDsAndResolvesCurrentCardText() throws {
+        let card = makeTextFeedCard(
+            id: "private-card-id",
+            text: "Private body content",
+            headline: "Private headline"
+        )
+        let feedCardStore = makeTestFeedCardStore(cards: [card])
+        let repository = TestMixCollectionRepository()
+        let collection = try repository.createCollection(title: "Saved", for: "test-user")
+        try repository.addCard(id: card.id, to: collection.id, for: "test-user")
+        let viewModel = MixesViewModel(
+            repository: repository,
+            feedCardStore: feedCardStore,
+            errorManager: FixedFeedCardErrorManager(userMessage: "Mixes storage failed.")
+        )
+        viewModel.activateUser(id: "test-user")
+
+        let route = card.newsFeedCard.mixesDetailRoute(in: collection.id)
+        let snapshot = NavigationSnapshot(
+            selectedTab: .mixes,
+            newsPath: [],
+            mixesPath: [route],
+            pinnedPath: [],
+            chatPath: [],
+            profilePath: []
+        )
+        let snapshotData = try JSONEncoder().encode(snapshot)
+        let serializedSnapshot = try XCTUnwrap(String(data: snapshotData, encoding: .utf8))
+        let newsRoute = try XCTUnwrap(route.newsRoute)
+
+        XCTAssertEqual(route.title, "")
+        XCTAssertEqual(route.collectionID, collection.id)
+        XCTAssertEqual(newsRoute.cardID, card.id)
+        XCTAssertEqual(newsRoute.title, "")
+        XCTAssertEqual(newsRoute.subtitle, "")
+        XCTAssertEqual(newsRoute.bodyText, "")
+        XCTAssertFalse(serializedSnapshot.contains("Private headline"))
+        XCTAssertFalse(serializedSnapshot.contains("Private body content"))
+        XCTAssertEqual(newsRoute.destinationID, "text-details")
+        XCTAssertEqual(viewModel.resolvedNewsRoute(for: route)?.title, "Private headline")
+        XCTAssertEqual(viewModel.resolvedNewsRoute(for: route)?.bodyText, "Private body content")
     }
 
     func testDismissedDeleteFailureAllowsSecondFailureToBePresented() async throws {
