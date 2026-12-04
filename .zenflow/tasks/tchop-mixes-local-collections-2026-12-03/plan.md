@@ -96,8 +96,10 @@
 - [x] Добавить регрессии на повторный read failure, смену владельца, failed add/retry, dismiss до публикации ошибки и сериализацию route без текста.
 - [x] Пройти 11 affected unit и 1 English UI journey на iPhone Simulator iOS 18.2 и iOS 27 после последних исправлений; полный suite повторно не запускался.
 - [x] Получить independent exact-candidate re-review: PASS, actionable P0–P3 отсутствуют; проверен diff `dcad1bf1fa5c5d28b9d0e89e2038f250aae6b805` поверх `b0745f1ea83687bfbccd6a0ff8471427ef81cb0f`.
-- [x] Закоммитить исправления и тесты в `14fb12ebdb64db25db0b9c98f2c20679e2e60d88` после независимого PASS и exact-HEAD проверки.
-- [x] Создать docs-only receipt commit `dfce38fb713da9dbafe89045376dae9eac2622b5`, отправить его в PR #26 и подтвердить GitHub head; PR открыт и не merged. Merge остаётся отдельным решением пользователя.
+- [x] Сохранить review fixes двумя самостоятельными code commits: `0b4a6807fc6725b24400ab18d56c0171b7799f9d` (same-owner FeedCard retry, sheet feedback, ID-only route и их регрессии) и `c281a0b10cd5cfe12430448ef48f58690022a81e` (отложенная sheet-owned error после dismiss и cancellation regression). Task-state и receipt остаются в отдельных docs-only commits.
+- [x] Записать app-neutral правило границ fix-batch commits в canonical `ENGINEERING_CHANGE_QUALITY_STANDARD.md`, обновить Quality Rule Catalog и опубликовать документационный commit `5cc70afa99e2d5145367d1ac223c8ffd81dfcb58`; remote `main` и `check_documentation_remote_state.py` подтвердили этот SHA.
+- [x] Подтвердить, что разделение истории не изменило итоговое дерево файлов относительно сохранённого pre-split PR head; `git diff --check` для полного PR range прошёл. Ранее полученные 11 affected unit + 1 English UI journey на iOS 18.2 и iOS 27 переиспользуются; повторный прогон не нужен, код после PASS не менялся.
+- [ ] Выполнить lease-guarded push переписанной PR-истории после свежей проверки remote head и подтвердить состояние PR #26. Merge остаётся отдельным решением пользователя.
 - **Уроки этой задачи:** read failure не должен уничтожать известное same-owner состояние; очистка обязательна на границе владельца до чтения. Ошибки должны отображаться в том sheet, где доступно повторное действие, и инвалидироваться при dismiss до восстановления root alert. Persisted routes должны содержать стабильные ID, а не копию текста FeedCard. При изменении инварианта обновлять и старые assertions, иначе исправленный runtime ломает тесты, закрепляющие прежнюю ошибку.
 
 ## Реализация и проверка — 2026-12-03
