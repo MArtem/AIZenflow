@@ -31,6 +31,7 @@ enum FeedCardStoreError: Error {
 /// Created by the app dependency container and shared with feed/composer flows.
 final class FeedCardStore {
     private(set) var cards: [NewsFeedCard] = []
+    private(set) var loadError: Error?
 
     /// Cards saved by the currently active local user, in the repository's feed order.
     var pinnedCards: [NewsFeedCard] {
@@ -56,14 +57,35 @@ final class FeedCardStore {
 
     func activateUser(id userID: String) {
         activeUserID = userID
-        persistedCards = (try? repository.loadCards(for: userID)) ?? []
-        refreshCards()
+        do {
+            try reloadCards()
+        } catch {
+            // Keep the failed read distinguishable from a legitimately empty feed.
+        }
+    }
+
+    func reloadCards() throws {
+        guard let activeUserID else {
+            throw FeedCardStoreError.missingActiveUser
+        }
+
+        do {
+            persistedCards = try repository.loadCards(for: activeUserID)
+            loadError = nil
+            refreshCards()
+        } catch {
+            persistedCards = []
+            cards = []
+            loadError = error
+            throw error
+        }
     }
 
     func clearUser() {
         activeUserID = nil
         persistedCards = []
         cards = []
+        loadError = nil
     }
 
     func cards(for channelID: String?) -> [NewsFeedCard] {
@@ -133,6 +155,7 @@ final class MixesViewModel {
     private(set) var isLoading = false
     private(set) var hasLoaded = false
     private(set) var loadErrorMessage: String?
+    private(set) var feedCardLoadErrorMessage: String?
     private(set) var mutationErrorMessage: String?
 
     private let repository: any MixCollectionPersisting
@@ -140,9 +163,14 @@ final class MixesViewModel {
     private let errorManager: any AppErrorManaging
     private var activeUserID: String?
     private var operationRevision = 0
+    private var feedCardLoadRevision = 0
 
     var availableCards: [NewsFeedCard] {
         feedCardStore.cards
+    }
+
+    var hasFeedCardLoadError: Bool {
+        feedCardStore.loadError != nil
     }
 
     init(
@@ -157,22 +185,29 @@ final class MixesViewModel {
 
     func activateUser(id userID: String) {
         operationRevision &+= 1
+        feedCardLoadRevision &+= 1
         activeUserID = userID
         collections = []
         isLoading = true
         hasLoaded = false
         loadErrorMessage = nil
+        feedCardLoadErrorMessage = nil
         mutationErrorMessage = nil
+        if let error = feedCardStore.loadError {
+            presentFeedCardLoadFailure(error, userID: userID, revision: feedCardLoadRevision)
+        }
         loadCollections(for: userID, revision: operationRevision)
     }
 
     func clearUser() {
         operationRevision &+= 1
+        feedCardLoadRevision &+= 1
         activeUserID = nil
         collections = []
         isLoading = false
         hasLoaded = false
         loadErrorMessage = nil
+        feedCardLoadErrorMessage = nil
         mutationErrorMessage = nil
     }
 
@@ -182,6 +217,21 @@ final class MixesViewModel {
         }
         operationRevision &+= 1
         loadCollections(for: activeUserID, revision: operationRevision)
+    }
+
+    func retryLoadingFeedCards() {
+        guard let activeUserID else {
+            return
+        }
+        feedCardLoadRevision &+= 1
+        let revision = feedCardLoadRevision
+        feedCardLoadErrorMessage = nil
+
+        do {
+            try feedCardStore.reloadCards()
+        } catch {
+            presentFeedCardLoadFailure(error, userID: activeUserID, revision: revision)
+        }
     }
 
     func canSaveTitle(_ title: String) -> Bool {
@@ -389,6 +439,27 @@ final class MixesViewModel {
             } else {
                 self.mutationErrorMessage = presentation.userMessage
             }
+        }
+    }
+
+    private func presentFeedCardLoadFailure(
+        _ error: Error,
+        userID: String,
+        revision: Int
+    ) {
+        Task { @MainActor [weak self, errorManager] in
+            let presentation = await errorManager.presentableError(
+                from: error,
+                context: AppErrorContext(operation: "loadFeedCards", feature: "mixes")
+            )
+            guard let self,
+                  self.feedCardLoadRevision == revision,
+                  self.activeUserID == userID,
+                  self.feedCardStore.loadError != nil
+            else {
+                return
+            }
+            self.feedCardLoadErrorMessage = presentation.userMessage
         }
     }
 }

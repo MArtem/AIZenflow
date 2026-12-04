@@ -1147,9 +1147,15 @@ final class MixCollectionRepositoryTests: XCTestCase {
         XCTAssertEqual(afterRemoval.first(where: { $0.id == second.id })?.cardIDs, [card.id])
         XCTAssertEqual(try repository.loadCollections(for: "bob").map(\.id), [otherUserCollection.id])
 
+        try repository.addCard(id: card.id, to: first.id, for: "alice")
+        XCTAssertEqual(
+            try repository.loadCollections(for: "alice").first(where: { $0.id == first.id })?.cardIDs,
+            [card.id]
+        )
         try repository.deleteCollection(id: first.id, for: "alice")
 
         XCTAssertEqual(try repository.loadCollections(for: "alice").map(\.id), [second.id])
+        XCTAssertEqual(try repository.loadCollections(for: "alice").first?.cardIDs, [card.id])
         XCTAssertEqual(try feedCardRepository.loadCards(for: "alice"), [card])
         XCTAssertEqual(try feedCardRepository.loadCards(for: "bob"), [])
         XCTAssertThrowsError(try repository.renameCollection(id: first.id, title: "Missing", for: "alice"))
@@ -1176,10 +1182,12 @@ final class MixesPersistenceMigrationTests: XCTestCase {
         XCTAssertEqual(firstOpen.channelIDs, [AppChannel.defaultChannel.id])
         XCTAssertEqual(firstOpen.feedCards, [card])
         XCTAssertEqual(firstOpen.mixCollectionCount, 0)
+        XCTAssertEqual(firstOpen.mixCollectionMembershipCount, 0)
         XCTAssertEqual(reopened.userIDs, firstOpen.userIDs)
         XCTAssertEqual(reopened.channelIDs, firstOpen.channelIDs)
         XCTAssertEqual(reopened.feedCards, firstOpen.feedCards)
         XCTAssertEqual(reopened.mixCollectionCount, 0)
+        XCTAssertEqual(reopened.mixCollectionMembershipCount, 0)
     }
 
     private func createLegacyStore(at url: URL, card: FeedCard) throws {
@@ -1189,10 +1197,9 @@ final class MixesPersistenceMigrationTests: XCTestCase {
             FeedCardRecord.self
         ])
         let configuration = ModelConfiguration(
-            "MixesMigrationFixture",
+            "TchopAppSwiftDataStore",
             schema: oldSchema,
-            url: url,
-            cloudKitDatabase: .none
+            url: url
         )
         let container = try ModelContainer(for: oldSchema, configurations: [configuration])
         let context = container.mainContext
@@ -1224,31 +1231,23 @@ final class MixesPersistenceMigrationTests: XCTestCase {
     }
 
     private func readCurrentStore(at url: URL) throws -> StoreSnapshot {
-        let schema = Schema([
-            ChannelRecord.self,
-            UserRecord.self,
-            FeedCardRecord.self,
-            MixCollectionRecord.self,
-            MixCollectionCardRecord.self
-        ])
-        let configuration = ModelConfiguration(
-            "MixesMigrationFixture",
-            schema: schema,
-            url: url,
-            cloudKitDatabase: .none
+        let container = try AppDatabaseContainerFactory.makeSwiftDataModelContainer(
+            isStoredInMemoryOnly: false,
+            storeURLOverride: url
         )
-        let container = try ModelContainer(for: schema, configurations: [configuration])
         let context = container.mainContext
         let channels = try context.fetch(FetchDescriptor<ChannelRecord>())
         let users = try context.fetch(FetchDescriptor<UserRecord>())
         let feedCards = try context.fetch(FetchDescriptor<FeedCardRecord>())
         let mixCollections = try context.fetch(FetchDescriptor<MixCollectionRecord>())
+        let mixMemberships = try context.fetch(FetchDescriptor<MixCollectionCardRecord>())
 
         return StoreSnapshot(
             userIDs: users.map(\.id),
             channelIDs: channels.map(\.id),
             feedCards: try feedCards.map { try JSONDecoder().decode(FeedCard.self, from: $0.payloadData) },
-            mixCollectionCount: mixCollections.count
+            mixCollectionCount: mixCollections.count,
+            mixCollectionMembershipCount: mixMemberships.count
         )
     }
 
@@ -1257,12 +1256,44 @@ final class MixesPersistenceMigrationTests: XCTestCase {
         let channelIDs: [String]
         let feedCards: [FeedCard]
         let mixCollectionCount: Int
+        let mixCollectionMembershipCount: Int
     }
 }
 
 /// Verifies Mixes state does not confuse read failure with empty data or publish failed writes.
 @MainActor
 final class MixesViewModelTests: XCTestCase {
+    func testFeedCardLoadFailureIsDistinctFromEmptyAndRetryLoadsCards() async throws {
+        let card = makeTextFeedCard(id: "retry-feed-card", text: "Available after retry")
+        let feedCardRepository = TestFeedCardRepository(cards: [card])
+        feedCardRepository.failsNextLoad = true
+        let feedCardStore = FeedCardStore(repository: feedCardRepository)
+        let mixRepository = TestMixCollectionRepository()
+        let collection = try mixRepository.createCollection(title: "Saved", for: "test-user")
+        let viewModel = MixesViewModel(
+            repository: mixRepository,
+            feedCardStore: feedCardStore,
+            errorManager: FixedFeedCardErrorManager(userMessage: "Feed cards could not be loaded.")
+        )
+
+        feedCardStore.activateUser(id: "test-user")
+        viewModel.activateUser(id: "test-user")
+
+        XCTAssertTrue(viewModel.hasLoaded)
+        XCTAssertEqual(viewModel.collections.map(\.id), [collection.id])
+        XCTAssertTrue(viewModel.hasFeedCardLoadError)
+        XCTAssertTrue(viewModel.availableCards.isEmpty)
+        await waitForFeedCardLoadError(viewModel)
+        XCTAssertEqual(viewModel.feedCardLoadErrorMessage, "Feed cards could not be loaded.")
+
+        viewModel.retryLoadingFeedCards()
+
+        XCTAssertFalse(viewModel.hasFeedCardLoadError)
+        XCTAssertNil(viewModel.feedCardLoadErrorMessage)
+        XCTAssertEqual(viewModel.availableCards.map(\.id), [card.id])
+        XCTAssertEqual(feedCardRepository.loadCount, 2)
+    }
+
     func testRestoredNestedCardRouteDistinguishesLoadingFailureAndUnavailableCollection() async throws {
         let repository = TestMixCollectionRepository()
         let collection = try repository.createCollection(title: "Saved", for: "test-user")
@@ -1434,5 +1465,15 @@ final class MixesViewModelTests: XCTestCase {
             await Task.yield()
         }
         XCTFail("The mutation failure was not presented")
+    }
+
+    private func waitForFeedCardLoadError(_ viewModel: MixesViewModel) async {
+        for _ in 0..<100 {
+            if viewModel.feedCardLoadErrorMessage != nil {
+                return
+            }
+            await Task.yield()
+        }
+        XCTFail("The feed-card load failure was not presented")
     }
 }

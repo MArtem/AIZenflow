@@ -439,9 +439,12 @@ private enum AppDatabaseMigrationCoordinator {
 */
 
 @MainActor
-private enum AppDatabaseContainerFactory {
+enum AppDatabaseContainerFactory {
     @available(iOS 17, *)
-    static func makeSwiftDataModelContainer(isStoredInMemoryOnly: Bool) throws -> ModelContainer {
+    static func makeSwiftDataModelContainer(
+        isStoredInMemoryOnly: Bool,
+        storeURLOverride: URL? = nil
+    ) throws -> ModelContainer {
         // The app keeps its schema local so storage changes remain explicit at the app boundary even
         // though runtime read/write orchestration is delegated to AppDatabase.
         let schema = Schema([
@@ -459,10 +462,16 @@ private enum AppDatabaseContainerFactory {
                 isStoredInMemoryOnly: true
             )
         } else {
+            let storeURL: URL
+            if let storeURLOverride {
+                storeURL = storeURLOverride
+            } else {
+                storeURL = try swiftDataPersistentStoreURL()
+            }
             configuration = ModelConfiguration(
                 "TchopAppSwiftDataStore",
                 schema: schema,
-                url: try swiftDataPersistentStoreURL()
+                url: storeURL
             )
         }
 

@@ -16,6 +16,8 @@ final class TestFeedCardRepository: FeedCardPersisting {
     private(set) var savedBatches: [[FeedCard]] = []
     private(set) var savedSingleCards: [FeedCard] = []
     private(set) var savedCards: [FeedCard]
+    private(set) var loadCount = 0
+    var failsNextLoad = false
     private let userID: String
 
     /// Creates a feed-card repository double seeded with already persisted cards.
@@ -27,6 +29,11 @@ final class TestFeedCardRepository: FeedCardPersisting {
     /// Returns the current persisted card snapshot.
     func loadCards(for userID: String) throws -> [FeedCard] {
         try validate(userID)
+        loadCount += 1
+        if failsNextLoad {
+            failsNextLoad = false
+            throw TestFeedCardRepositoryError.loadFailed
+        }
         return savedCards
     }
 
@@ -59,6 +66,7 @@ final class TestFeedCardRepository: FeedCardPersisting {
 
 private enum TestFeedCardRepositoryError: Error {
     case unexpectedUser
+    case loadFailed
 }
 
 

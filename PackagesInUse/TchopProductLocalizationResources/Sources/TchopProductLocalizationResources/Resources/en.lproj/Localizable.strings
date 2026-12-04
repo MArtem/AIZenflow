@@ -361,6 +361,7 @@
 "mixes.collection.empty.message" = "Add cards from your feed to see them here.";
 "mixes.card.unknownChannel" = "Unknown channel";
 "mixes.cardPicker.title" = "Add cards to %@";
+"mixes.cardPicker.loadFailure.title" = "Couldn't load feed cards";
 "mixes.cardPicker.noFeedCards.title" = "No feed cards";
 "mixes.cardPicker.noFeedCards.message" = "Publish a card to your feed first, then add it to this mix.";
 "mixes.cardPicker.noAvailable.title" = "All feed cards are in this mix";

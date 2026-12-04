@@ -536,7 +536,22 @@ private struct MixesCardPickerSheet: View {
         NavigationStack {
             Group {
                 if let collection {
-                    if viewModel.availableCards.isEmpty {
+                    if viewModel.hasFeedCardLoadError {
+                        if let message = viewModel.feedCardLoadErrorMessage {
+                            MixesMessageStateView(
+                                systemImage: "exclamationmark.triangle",
+                                title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
+                                message: message,
+                                actionTitle: AppLocalization.text("mixes.retry.load"),
+                                action: viewModel.retryLoadingFeedCards
+                            )
+                            .accessibilityIdentifier("mixes.cardPicker.loadFailure")
+                        } else {
+                            ProgressView(AppLocalization.text("mixes.loading"))
+                                .frame(maxWidth: .infinity, minHeight: 160)
+                                .accessibilityIdentifier("mixes.cardPicker.loadingFeed")
+                        }
+                    } else if viewModel.availableCards.isEmpty {
                         MixesMessageStateView(
                             systemImage: "newspaper",
                             title: AppLocalization.text("mixes.cardPicker.noFeedCards.title"),

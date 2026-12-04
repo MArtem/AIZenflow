@@ -361,6 +361,7 @@
 "mixes.collection.empty.message" = "Добавьте сюда карточки из ленты.";
 "mixes.card.unknownChannel" = "Неизвестный канал";
 "mixes.cardPicker.title" = "Добавить карточки в «%@»";
+"mixes.cardPicker.loadFailure.title" = "Не удалось загрузить карточки ленты";
 "mixes.cardPicker.noFeedCards.title" = "В ленте нет карточек";
 "mixes.cardPicker.noFeedCards.message" = "Сначала опубликуйте карточку в ленте, затем добавьте её в подборку.";
 "mixes.cardPicker.noAvailable.title" = "Все карточки уже в подборке";
