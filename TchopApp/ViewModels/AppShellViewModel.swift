@@ -147,6 +147,7 @@ final class MixesViewModel {
     enum RouteAvailability: Equatable {
         case loading
         case loadFailed
+        case feedCardLoadFailed
         case available
         case unavailable
     }
@@ -157,6 +158,7 @@ final class MixesViewModel {
     private(set) var loadErrorMessage: String?
     private(set) var feedCardLoadErrorMessage: String?
     private(set) var mutationErrorMessage: String?
+    private(set) var mutationErrorIdentity = 0
 
     private let repository: any MixCollectionPersisting
     private let feedCardStore: FeedCardStore
@@ -193,6 +195,7 @@ final class MixesViewModel {
         loadErrorMessage = nil
         feedCardLoadErrorMessage = nil
         mutationErrorMessage = nil
+        mutationErrorIdentity &+= 1
         if let error = feedCardStore.loadError {
             presentFeedCardLoadFailure(error, userID: userID, revision: feedCardLoadRevision)
         }
@@ -209,6 +212,7 @@ final class MixesViewModel {
         loadErrorMessage = nil
         feedCardLoadErrorMessage = nil
         mutationErrorMessage = nil
+        mutationErrorIdentity &+= 1
     }
 
     func retryLoading() {
@@ -219,9 +223,10 @@ final class MixesViewModel {
         loadCollections(for: activeUserID, revision: operationRevision)
     }
 
-    func retryLoadingFeedCards() {
+    @discardableResult
+    func retryLoadingFeedCards() -> Bool {
         guard let activeUserID else {
-            return
+            return false
         }
         feedCardLoadRevision &+= 1
         let revision = feedCardLoadRevision
@@ -229,8 +234,10 @@ final class MixesViewModel {
 
         do {
             try feedCardStore.reloadCards()
+            return true
         } catch {
             presentFeedCardLoadFailure(error, userID: activeUserID, revision: revision)
+            return false
         }
     }
 
@@ -248,7 +255,55 @@ final class MixesViewModel {
             return loadErrorMessage == nil ? .loading : .loadFailed
         }
 
-        return collections.contains(where: { $0.id == collectionID }) ? .available : .unavailable
+        guard let collection = collections.first(where: { $0.id == collectionID }) else {
+            return .unavailable
+        }
+        guard let newsRoute = route.newsRoute else {
+            return .available
+        }
+        guard let cardID = newsRoute.cardID,
+              collection.cardIDs.contains(cardID)
+        else {
+            return .unavailable
+        }
+        guard feedCardStore.loadError == nil else {
+            return .feedCardLoadFailed
+        }
+        guard feedCardStore.cards.contains(where: { $0.id == cardID }) else {
+            return .unavailable
+        }
+        return .available
+    }
+
+    /// Resolves a nested route to the current card snapshot after route availability succeeds.
+    func resolvedNewsRoute(for route: MixesRoute) -> NewsRoute? {
+        guard let collectionID = route.collectionID,
+              let storedRoute = route.newsRoute,
+              let cardID = storedRoute.cardID,
+              let collection = collections.first(where: { $0.id == collectionID }),
+              collection.cardIDs.contains(cardID),
+              let card = feedCardStore.cards.first(where: { $0.id == cardID })
+        else {
+            return nil
+        }
+        let currentRoute: NewsRoute
+        switch card {
+        case let .photo(.card(feedCard)),
+             let .text(.card(feedCard)),
+             let .video(.card(feedCard)),
+             let .audio(.card(feedCard)),
+             let .pdf(.card(feedCard)):
+            currentRoute = feedCard.detailRoute
+        }
+        return NewsRoute(
+            id: storedRoute.id,
+            cardID: currentRoute.cardID,
+            destinationID: currentRoute.destinationID,
+            title: currentRoute.title,
+            subtitle: currentRoute.subtitle,
+            bodyText: currentRoute.bodyText,
+            accentLabel: currentRoute.accentLabel
+        )
     }
 
     func titleValidationMessage(for title: String) -> String? {
@@ -270,6 +325,7 @@ final class MixesViewModel {
         guard let title = normalizedTitle(title) else {
             operationRevision &+= 1
             mutationErrorMessage = titleValidationMessage(for: title)
+            mutationErrorIdentity &+= 1
             return nil
         }
 
@@ -294,6 +350,7 @@ final class MixesViewModel {
         guard let title = normalizedTitle(title) else {
             operationRevision &+= 1
             mutationErrorMessage = titleValidationMessage(for: title)
+            mutationErrorIdentity &+= 1
             return false
         }
 
@@ -383,6 +440,16 @@ final class MixesViewModel {
     func dismissMutationError() {
         operationRevision &+= 1
         mutationErrorMessage = nil
+        mutationErrorIdentity &+= 1
+    }
+
+    func dismissMutationError(presentedIdentity: Int) {
+        guard presentedIdentity == mutationErrorIdentity,
+              mutationErrorMessage != nil
+        else {
+            return
+        }
+        dismissMutationError()
     }
 
     private func loadCollections(for userID: String, revision: Int) {
@@ -406,6 +473,7 @@ final class MixesViewModel {
     private func beginMutation() -> Int {
         operationRevision &+= 1
         mutationErrorMessage = nil
+        mutationErrorIdentity &+= 1
         return operationRevision
     }
 
@@ -438,6 +506,7 @@ final class MixesViewModel {
                 self.loadErrorMessage = presentation.userMessage
             } else {
                 self.mutationErrorMessage = presentation.userMessage
+                self.mutationErrorIdentity &+= 1
             }
         }
     }
@@ -804,6 +873,17 @@ final class AppShellViewModel {
         feedCardStore.activateUser(id: userID)
         mixesViewModel.activateUser(id: userID)
         newsFeedViewModel.send(.channelCardsChanged)
+    }
+
+    /// Retries the shared feed-card read and refreshes News whether the read succeeds or fails.
+    @discardableResult
+    static func retryMixesFeedCards(
+        mixesViewModel: MixesViewModel,
+        newsFeedViewModel: NewsFeedViewModel
+    ) -> Bool {
+        let didReload = mixesViewModel.retryLoadingFeedCards()
+        newsFeedViewModel.send(.channelCardsChanged)
+        return didReload
     }
 
     func clearFeedScope() {

@@ -15,6 +15,7 @@ struct MixesTabRootView: View {
     @State private var isDeleteConfirmationPresented = false
 
     var body: some View {
+        let presentedMutationErrorIdentity = viewModel.mutationErrorIdentity
         NavigationStack(path: $router.path) {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
@@ -84,7 +85,7 @@ struct MixesTabRootView: View {
                 get: { viewModel.mutationErrorMessage != nil },
                 set: { isPresented in
                     if !isPresented {
-                        viewModel.dismissMutationError()
+                        viewModel.dismissMutationError(presentedIdentity: presentedMutationErrorIdentity)
                         if retryDeleteCollectionID == nil {
                             deletionCandidate = nil
                             deleteStartedFromDetail = false
@@ -187,19 +188,41 @@ struct MixesTabRootView: View {
                     .frame(maxWidth: .infinity, minHeight: 160)
                     .accessibilityIdentifier("mixes.loadingRoute")
             }
+        case .feedCardLoadFailed:
+            if let message = viewModel.feedCardLoadErrorMessage {
+                MixesMessageStateView(
+                    systemImage: "exclamationmark.triangle",
+                    title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
+                    message: message,
+                    actionTitle: AppLocalization.text("mixes.retry.load"),
+                    action: retryLoadingFeedCards
+                )
+                .accessibilityIdentifier("mixes.feedCardLoadFailureRoute")
+            } else {
+                ProgressView(AppLocalization.text("mixes.loading"))
+                    .frame(maxWidth: .infinity, minHeight: 160)
+                    .accessibilityIdentifier("mixes.loadingRoute")
+            }
         case .unavailable:
             MixesCollectionUnavailableView {
                 router.popToRoot()
             }
         case .available:
-            if let newsRoute = route.newsRoute {
-                NewsDestinationView(route: newsFeedViewModel.translatedRoute(for: newsRoute))
+            if route.newsRoute != nil {
+                if let newsRoute = viewModel.resolvedNewsRoute(for: route) {
+                    NewsDestinationView(route: newsFeedViewModel.translatedRoute(for: newsRoute))
+                } else {
+                    MixesCollectionUnavailableView {
+                        router.popToRoot()
+                    }
+                }
             } else if let collectionID = route.collectionID {
                 if let collection = viewModel.collections.first(where: { $0.id == collectionID }) {
                     MixCollectionDetailView(
                         collection: collection,
                         viewModel: viewModel,
                         router: router,
+                        onRetryFeedCards: retryLoadingFeedCards,
                         onEdit: {
                             viewModel.dismissMutationError()
                             activeSheet = .editor(.rename(collection))
@@ -252,7 +275,8 @@ struct MixesTabRootView: View {
             MixesCardPickerSheet(
                 viewModel: viewModel,
                 collectionID: collectionID,
-                collectionTitle: title
+                collectionTitle: title,
+                onRetryFeedCards: retryLoadingFeedCards
             )
         }
     }
@@ -265,8 +289,18 @@ struct MixesTabRootView: View {
         )
     }
 
-    private func visibleCardCount(in collection: MixCollection) -> Int {
-        viewModel.availableCards.filter { collection.cardIDs.contains($0.id) }.count
+    private func visibleCardCount(in collection: MixCollection) -> Int? {
+        guard !viewModel.hasFeedCardLoadError else {
+            return nil
+        }
+        return viewModel.availableCards.filter { collection.cardIDs.contains($0.id) }.count
+    }
+
+    private func retryLoadingFeedCards() {
+        AppShellViewModel.retryMixesFeedCards(
+            mixesViewModel: viewModel,
+            newsFeedViewModel: newsFeedViewModel
+        )
     }
 
     private func finishDeletingCollection() {
@@ -319,7 +353,7 @@ private enum MixesSheet: Identifiable {
 
 private struct MixCollectionRow: View {
     let collection: MixCollection
-    let cardCount: Int
+    let cardCount: Int?
     let onRename: () -> Void
     let onDelete: () -> Void
     let onOpen: () -> Void
@@ -334,14 +368,20 @@ private struct MixCollectionRow: View {
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Text(
-                        String.localizedStringWithFormat(
-                            AppLocalization.text("mixes.collection.cardCount"),
-                            cardCount
+                    if let cardCount {
+                        Text(
+                            String.localizedStringWithFormat(
+                                AppLocalization.text("mixes.collection.cardCount"),
+                                cardCount
+                            )
                         )
-                    )
                         .font(.footnote)
                         .foregroundStyle(AppTheme.textTertiary)
+                    } else {
+                        Text(AppLocalization.text("mixes.cardPicker.loadFailure.title"))
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.textTertiary)
+                    }
                 }
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
                 .contentShape(Rectangle())
@@ -380,6 +420,7 @@ private struct MixCollectionDetailView: View {
     let collection: MixCollection
     @Bindable var viewModel: MixesViewModel
     @Bindable var router: TabRouter<MixesRoute>
+    let onRetryFeedCards: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
     let onAddCards: () -> Void
@@ -391,7 +432,22 @@ private struct MixCollectionDetailView: View {
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: AppSpacing.sm) {
-                if cards.isEmpty {
+                if viewModel.hasFeedCardLoadError {
+                    if let message = viewModel.feedCardLoadErrorMessage {
+                        MixesMessageStateView(
+                            systemImage: "exclamationmark.triangle",
+                            title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
+                            message: message,
+                            actionTitle: AppLocalization.text("mixes.retry.load"),
+                            action: onRetryFeedCards
+                        )
+                        .accessibilityIdentifier("mixes.collection.loadFailure")
+                    } else {
+                        ProgressView(AppLocalization.text("mixes.loading"))
+                            .frame(maxWidth: .infinity, minHeight: 160)
+                            .accessibilityIdentifier("mixes.collection.loadingFeed")
+                    }
+                } else if cards.isEmpty {
                     MixesMessageStateView(
                         systemImage: "rectangle.stack",
                         title: AppLocalization.text("mixes.collection.empty.title"),
@@ -520,6 +576,7 @@ private struct MixesCardPickerSheet: View {
     @Bindable var viewModel: MixesViewModel
     let collectionID: String
     let collectionTitle: String
+    let onRetryFeedCards: () -> Void
 
     private var collection: MixCollection? {
         viewModel.collections.first(where: { $0.id == collectionID })
@@ -543,7 +600,7 @@ private struct MixesCardPickerSheet: View {
                                 title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
                                 message: message,
                                 actionTitle: AppLocalization.text("mixes.retry.load"),
-                                action: viewModel.retryLoadingFeedCards
+                                action: onRetryFeedCards
                             )
                             .accessibilityIdentifier("mixes.cardPicker.loadFailure")
                         } else {
