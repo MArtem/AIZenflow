@@ -31,6 +31,7 @@ enum FeedCardStoreError: Error {
 /// Created by the app dependency container and shared with feed/composer flows.
 final class FeedCardStore {
     private(set) var cards: [NewsFeedCard] = []
+    private(set) var cardIDs: Set<String> = []
     private(set) var loadError: Error?
 
     /// Cards saved by the currently active local user, in the repository's feed order.
@@ -59,6 +60,7 @@ final class FeedCardStore {
         if activeUserID != userID {
             persistedCards = []
             cards = []
+            cardIDs = []
             loadError = nil
         }
         activeUserID = userID
@@ -88,6 +90,7 @@ final class FeedCardStore {
         activeUserID = nil
         persistedCards = []
         cards = []
+        cardIDs = []
         loadError = nil
     }
 
@@ -116,6 +119,7 @@ final class FeedCardStore {
         try repository.saveCards(newCards, for: activeUserID)
         persistedCards = newCards + persistedCards
         cards = newCards.map(\.newsFeedCard) + cards
+        cardIDs.formUnion(newCards.lazy.map(\.id))
     }
 
     func updatePersistedCard(
@@ -137,6 +141,10 @@ final class FeedCardStore {
 
     private func refreshCards() {
         cards = persistedCards.map(\.newsFeedCard)
+        let loadedIDs = Set(persistedCards.lazy.map(\.id))
+        if loadedIDs != cardIDs {
+            cardIDs = loadedIDs
+        }
     }
 }
 
@@ -160,8 +168,17 @@ final class MixesViewModel {
     private(set) var hasLoaded = false
     private(set) var loadErrorMessage: String?
     private(set) var feedCardLoadErrorMessage: String?
-    private(set) var mutationErrorMessage: String?
+    struct MutationError {
+        let identity: Int
+        let message: String
+        let retryDeleteCollectionID: String?
+    }
+
+    private(set) var mutationError: MutationError?
     private(set) var mutationErrorIdentity = 0
+    @ObservationIgnored private(set) var mutationErrorPresentationTask: Task<Void, Never>?
+
+    var mutationErrorMessage: String? { mutationError?.message }
 
     private let repository: any MixCollectionPersisting
     private let feedCardStore: FeedCardStore
@@ -178,6 +195,14 @@ final class MixesViewModel {
         feedCardStore.loadError != nil
     }
 
+    func visibleCardCount(in collection: MixCollection) -> Int? {
+        guard !hasFeedCardLoadError else { return nil }
+        let cardIDs = feedCardStore.cardIDs
+        return collection.cardIDs.reduce(into: 0) { count, id in
+            if cardIDs.contains(id) { count += 1 }
+        }
+    }
+
     init(
         repository: any MixCollectionPersisting,
         feedCardStore: FeedCardStore,
@@ -189,7 +214,7 @@ final class MixesViewModel {
     }
 
     func activateUser(id userID: String) {
-        operationRevision &+= 1
+        dismissMutationError()
         feedCardLoadRevision &+= 1
         activeUserID = userID
         collections = []
@@ -197,8 +222,6 @@ final class MixesViewModel {
         hasLoaded = false
         loadErrorMessage = nil
         feedCardLoadErrorMessage = nil
-        mutationErrorMessage = nil
-        mutationErrorIdentity &+= 1
         if let error = feedCardStore.loadError {
             presentFeedCardLoadFailure(error, userID: userID, revision: feedCardLoadRevision)
         }
@@ -206,7 +229,7 @@ final class MixesViewModel {
     }
 
     func clearUser() {
-        operationRevision &+= 1
+        dismissMutationError()
         feedCardLoadRevision &+= 1
         activeUserID = nil
         collections = []
@@ -214,8 +237,6 @@ final class MixesViewModel {
         hasLoaded = false
         loadErrorMessage = nil
         feedCardLoadErrorMessage = nil
-        mutationErrorMessage = nil
-        mutationErrorIdentity &+= 1
     }
 
     func retryLoading() {
@@ -326,9 +347,7 @@ final class MixesViewModel {
             return nil
         }
         guard let title = normalizedTitle(title) else {
-            operationRevision &+= 1
-            mutationErrorMessage = titleValidationMessage(for: title)
-            mutationErrorIdentity &+= 1
+            presentTitleValidationError(for: title)
             return nil
         }
 
@@ -351,9 +370,7 @@ final class MixesViewModel {
             return false
         }
         guard let title = normalizedTitle(title) else {
-            operationRevision &+= 1
-            mutationErrorMessage = titleValidationMessage(for: title)
-            mutationErrorIdentity &+= 1
+            presentTitleValidationError(for: title)
             return false
         }
 
@@ -388,9 +405,25 @@ final class MixesViewModel {
             collections.remove(at: index)
             return true
         } catch {
-            presentFailure(error, operation: "deleteCollection", userID: activeUserID, revision: revision)
+            presentFailure(
+                error,
+                operation: "deleteCollection",
+                userID: activeUserID,
+                revision: revision,
+                retryDeleteCollectionID: collectionID
+            )
             return false
         }
+    }
+
+    /// Retries only the failed deletion associated with the currently presented error.
+    func retryDeleteCollection(presentedIdentity: Int) -> String? {
+        guard let mutationError,
+              presentedIdentity == mutationError.identity,
+              let id = mutationError.retryDeleteCollectionID,
+              deleteCollection(id: id)
+        else { return nil }
+        return id
     }
 
     func addCard(id cardID: String, to collectionID: String) {
@@ -442,13 +475,14 @@ final class MixesViewModel {
 
     func dismissMutationError() {
         operationRevision &+= 1
-        mutationErrorMessage = nil
+        mutationErrorPresentationTask?.cancel()
+        mutationErrorPresentationTask = nil
+        mutationError = nil
         mutationErrorIdentity &+= 1
     }
 
     func dismissMutationError(presentedIdentity: Int) {
-        guard presentedIdentity == mutationErrorIdentity,
-              mutationErrorMessage != nil
+        guard presentedIdentity == mutationError?.identity
         else {
             return
         }
@@ -474,10 +508,19 @@ final class MixesViewModel {
     }
 
     private func beginMutation() -> Int {
-        operationRevision &+= 1
-        mutationErrorMessage = nil
-        mutationErrorIdentity &+= 1
+        dismissMutationError()
         return operationRevision
+    }
+
+    private func presentTitleValidationError(for title: String) {
+        dismissMutationError()
+        if let message = titleValidationMessage(for: title) {
+            mutationError = MutationError(
+                identity: mutationErrorIdentity,
+                message: message,
+                retryDeleteCollectionID: nil
+            )
+        }
     }
 
     private func normalizedTitle(_ title: String) -> String? {
@@ -492,9 +535,10 @@ final class MixesViewModel {
         _ error: Error,
         operation: String,
         userID: String,
-        revision: Int
+        revision: Int,
+        retryDeleteCollectionID: String? = nil
     ) {
-        Task { @MainActor [weak self, errorManager] in
+        let task = Task { @MainActor [weak self, errorManager] in
             let presentation = await errorManager.presentableError(
                 from: error,
                 context: AppErrorContext(operation: operation, feature: "mixes")
@@ -508,9 +552,16 @@ final class MixesViewModel {
             if operation == "loadCollections" {
                 self.loadErrorMessage = presentation.userMessage
             } else {
-                self.mutationErrorMessage = presentation.userMessage
                 self.mutationErrorIdentity &+= 1
+                self.mutationError = MutationError(
+                    identity: self.mutationErrorIdentity,
+                    message: presentation.userMessage,
+                    retryDeleteCollectionID: retryDeleteCollectionID
+                )
             }
+        }
+        if operation != "loadCollections" {
+            mutationErrorPresentationTask = task
         }
     }
 

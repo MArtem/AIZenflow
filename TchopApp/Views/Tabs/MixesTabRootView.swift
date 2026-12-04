@@ -11,12 +11,11 @@ struct MixesTabRootView: View {
     @State private var activeSheet: MixesSheet?
     @State private var shouldSuppressMutationAlertUntilSheetDismissal = false
     @State private var deletionCandidate: MixCollection?
-    @State private var retryDeleteCollectionID: String?
-    @State private var deleteStartedFromDetail = false
     @State private var isDeleteConfirmationPresented = false
+    @State private var hiddenMutationErrorIdentity: Int?
 
     var body: some View {
-        let presentedMutationErrorIdentity = viewModel.mutationErrorIdentity
+        let presentedMutationError = viewModel.mutationError
         NavigationStack(path: $router.path) {
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: AppSpacing.md) {
@@ -73,51 +72,45 @@ struct MixesTabRootView: View {
         ) { collection in
             Button(AppLocalization.text("mixes.delete.confirm.action"), role: .destructive) {
                 if viewModel.deleteCollection(id: collection.id) {
-                    finishDeletingCollection()
-                } else {
-                    retryDeleteCollectionID = collection.id
+                    returnToListIfShowingDeletedCollection(collection.id)
                 }
+                deletionCandidate = nil
             }
             Button(AppLocalization.text("common.cancel"), role: .cancel) {
                 deletionCandidate = nil
-                retryDeleteCollectionID = nil
-                deleteStartedFromDetail = false
             }
         } message: { collection in
             Text(AppLocalization.text("mixes.delete.confirm.message", collection.title))
         }
         .alert(
-            viewModel.mutationErrorMessage ?? "",
+            presentedMutationError?.message ?? "",
             isPresented: Binding(
                 get: {
                     activeSheet == nil
                         && !shouldSuppressMutationAlertUntilSheetDismissal
-                        && viewModel.mutationErrorMessage != nil
+                        && !isDeleteConfirmationPresented
+                        && viewModel.mutationError != nil
+                        && hiddenMutationErrorIdentity != viewModel.mutationError?.identity
                 },
                 set: { isPresented in
-                    if !isPresented {
-                        viewModel.dismissMutationError(presentedIdentity: presentedMutationErrorIdentity)
-                        if retryDeleteCollectionID == nil {
-                            deletionCandidate = nil
-                            deleteStartedFromDetail = false
-                        }
+                    if !isPresented, let identity = presentedMutationError?.identity,
+                       identity == viewModel.mutationError?.identity {
+                        // SwiftUI can update presentation before a button action consumes the error.
+                        hiddenMutationErrorIdentity = identity
                     }
                 }
-            )
-        ) {
-            if let retryDeleteCollectionID {
+            ),
+            presenting: presentedMutationError
+        ) { error in
+            if error.retryDeleteCollectionID != nil {
                 Button(AppLocalization.text("mixes.retry.delete"), role: .destructive) {
-                    viewModel.dismissMutationError()
-                    if viewModel.deleteCollection(id: retryDeleteCollectionID) {
-                        finishDeletingCollection()
+                    if let id = viewModel.retryDeleteCollection(presentedIdentity: error.identity) {
+                        returnToListIfShowingDeletedCollection(id)
                     }
                 }
             }
             Button(AppLocalization.text("common.done"), role: .cancel) {
-                viewModel.dismissMutationError()
-                deletionCandidate = nil
-                retryDeleteCollectionID = nil
-                deleteStartedFromDetail = false
+                viewModel.dismissMutationError(presentedIdentity: error.identity)
             }
         }
     }
@@ -157,15 +150,12 @@ struct MixesTabRootView: View {
                 ForEach(viewModel.collections) { collection in
                     MixCollectionRow(
                         collection: collection,
-                        cardCount: visibleCardCount(in: collection),
+                        cardCount: viewModel.visibleCardCount(in: collection),
                         onRename: {
                             presentSheet(.editor(.rename(collection)))
                         },
                         onDelete: {
-                            deletionCandidate = collection
-                            retryDeleteCollectionID = nil
-                            deleteStartedFromDetail = false
-                            isDeleteConfirmationPresented = true
+                            confirmDeletion(of: collection)
                         }
                     ) {
                         router.push(collectionRoute(for: collection))
@@ -236,10 +226,7 @@ struct MixesTabRootView: View {
                             presentSheet(.editor(.rename(collection)))
                         },
                         onDelete: {
-                            deletionCandidate = collection
-                            retryDeleteCollectionID = nil
-                            deleteStartedFromDetail = true
-                            isDeleteConfirmationPresented = true
+                            confirmDeletion(of: collection)
                         },
                         onAddCards: {
                             presentSheet(
@@ -298,11 +285,10 @@ struct MixesTabRootView: View {
         )
     }
 
-    private func visibleCardCount(in collection: MixCollection) -> Int? {
-        guard !viewModel.hasFeedCardLoadError else {
-            return nil
-        }
-        return viewModel.availableCards.filter { collection.cardIDs.contains($0.id) }.count
+    private func confirmDeletion(of collection: MixCollection) {
+        viewModel.dismissMutationError()
+        deletionCandidate = collection
+        isDeleteConfirmationPresented = true
     }
 
     private func retryLoadingFeedCards() {
@@ -318,12 +304,8 @@ struct MixesTabRootView: View {
         activeSheet = sheet
     }
 
-    private func finishDeletingCollection() {
-        let shouldReturnToList = deleteStartedFromDetail
-        deletionCandidate = nil
-        retryDeleteCollectionID = nil
-        deleteStartedFromDetail = false
-        if shouldReturnToList {
+    private func returnToListIfShowingDeletedCollection(_ id: String) {
+        if router.path.last?.collectionID == id {
             router.popToRoot()
         }
     }

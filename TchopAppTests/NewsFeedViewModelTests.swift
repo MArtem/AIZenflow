@@ -899,6 +899,33 @@ private struct FixedFeedCardErrorManager: AppErrorManaging {
     }
 }
 
+private actor DeferredMixesErrorManager: AppErrorManaging {
+    private var release: CheckedContinuation<Void, Never>?
+    private var hasCompleted = false
+    private let onStart: @Sendable () -> Void
+
+    init(onStart: @escaping @Sendable () -> Void) {
+        self.onStart = onStart
+    }
+
+    func presentableError(from error: Error, context: AppErrorContext?) async -> AppErrorPresentation {
+        if !hasCompleted {
+            await withCheckedContinuation { continuation in
+                release = continuation
+                onStart()
+            }
+        }
+        return await FixedFeedCardErrorManager(userMessage: "Mixes storage failed.")
+            .presentableError(from: error, context: context)
+    }
+
+    func completePresentation() {
+        hasCompleted = true
+        release?.resume()
+        release = nil
+    }
+}
+
 /// Verifies per-card action coordinator queue and cancellation contracts.
 @MainActor
 final class NewsFeedCardActionCoordinatorTests: XCTestCase {
@@ -1611,16 +1638,70 @@ final class MixesViewModelTests: XCTestCase {
 
         XCTAssertTrue(viewModel.collections[0].cardIDs.contains(card.id))
         XCTAssertNil(viewModel.mutationErrorMessage)
+    }
+
+    func testDismissedMutationDoesNotPublishDelayedError() async throws {
+        let card = makeTextFeedCard(id: "delayed-remove-card", text: "Available")
+        let repository = TestMixCollectionRepository()
+        let collection = try repository.createCollection(title: "Saved", for: "test-user")
+        try repository.addCard(id: card.id, to: collection.id, for: "test-user")
+        let presentationStarted = expectation(description: "The failed mutation reached the presenter")
+        let presenter = DeferredMixesErrorManager { presentationStarted.fulfill() }
+        let viewModel = MixesViewModel(
+            repository: repository,
+            feedCardStore: makeTestFeedCardStore(cards: [card]),
+            errorManager: presenter
+        )
+        viewModel.activateUser(id: "test-user")
 
         repository.failsNextMutation = true
         viewModel.removeCard(id: card.id, from: collection.id)
-        viewModel.dismissMutationError()
-        for _ in 0..<100 {
-            await Task.yield()
+        let presentation = try XCTUnwrap(viewModel.mutationErrorPresentationTask)
+        let startResult = await XCTWaiter.fulfillment(of: [presentationStarted], timeout: 5)
+        guard startResult == .completed else {
+            viewModel.dismissMutationError()
+            await presenter.completePresentation()
+            await presentation.value
+            XCTFail("The failed mutation did not reach the presenter")
+            return
         }
+        viewModel.dismissMutationError()
+        await presenter.completePresentation()
+        await presentation.value
 
         XCTAssertTrue(viewModel.collections[0].cardIDs.contains(card.id))
         XCTAssertNil(viewModel.mutationErrorMessage)
+    }
+
+    func testVisibleCardCountUsesCurrentOwnerCardMembership() throws {
+        let card = makeTextFeedCard(id: "visible-card", text: "Visible")
+        let newCard = makeTextFeedCard(id: "new-card", text: "New")
+        let repository = TestFeedCardRepository(cards: [card])
+        let store = FeedCardStore(repository: repository)
+        store.activateUser(id: "test-user")
+        let viewModel = MixesViewModel(
+            repository: TestMixCollectionRepository(),
+            feedCardStore: store,
+            errorManager: FixedFeedCardErrorManager(userMessage: "Mixes storage failed.")
+        )
+        let collection = MixCollection(
+            id: "mix",
+            title: "Saved",
+            createdAt: Date(),
+            cardIDs: [card.id, newCard.id, "unavailable-card"]
+        )
+
+        XCTAssertEqual(viewModel.visibleCardCount(in: collection), 1)
+        try store.sync([newCard])
+        XCTAssertEqual(viewModel.visibleCardCount(in: collection), 2)
+        repository.failsNextLoad = true
+        XCTAssertThrowsError(try store.reloadCards())
+        XCTAssertNil(viewModel.visibleCardCount(in: collection))
+        store.activateUser(id: "other-user")
+        XCTAssertTrue(store.cardIDs.isEmpty)
+        XCTAssertNil(viewModel.visibleCardCount(in: collection))
+        store.clearUser()
+        XCTAssertEqual(viewModel.visibleCardCount(in: collection), 0)
     }
 
     func testMixesCardRoutePersistsOnlyIDsAndResolvesCurrentCardText() throws {
@@ -1674,17 +1755,19 @@ final class MixesViewModelTests: XCTestCase {
 
         repository.failsNextMutation = true
         XCTAssertFalse(viewModel.deleteCollection(id: collection.id))
-        await waitForMutationError(viewModel)
+        let firstPresentation = try XCTUnwrap(viewModel.mutationErrorPresentationTask)
+        await firstPresentation.value
         let firstErrorIdentity = viewModel.mutationErrorIdentity
-        viewModel.dismissMutationError()
+        XCTAssertEqual(viewModel.mutationError?.retryDeleteCollectionID, collection.id)
 
         repository.failsNextMutation = true
-        XCTAssertFalse(viewModel.deleteCollection(id: collection.id))
+        XCTAssertNil(viewModel.retryDeleteCollection(presentedIdentity: firstErrorIdentity))
+        let secondPresentation = try XCTUnwrap(viewModel.mutationErrorPresentationTask)
         viewModel.dismissMutationError(presentedIdentity: firstErrorIdentity)
         let pendingErrorIdentity = viewModel.mutationErrorIdentity
         viewModel.dismissMutationError(presentedIdentity: pendingErrorIdentity)
         XCTAssertEqual(viewModel.mutationErrorIdentity, pendingErrorIdentity)
-        await waitForMutationError(viewModel)
+        await secondPresentation.value
 
         let secondErrorIdentity = viewModel.mutationErrorIdentity
         viewModel.dismissMutationError(presentedIdentity: firstErrorIdentity)
@@ -1693,6 +1776,10 @@ final class MixesViewModelTests: XCTestCase {
         XCTAssertNotEqual(secondErrorIdentity, firstErrorIdentity)
         XCTAssertEqual(viewModel.mutationErrorIdentity, secondErrorIdentity)
         XCTAssertEqual(viewModel.collections.map(\.id), [collection.id])
+        XCTAssertNil(viewModel.retryDeleteCollection(presentedIdentity: firstErrorIdentity))
+        XCTAssertEqual(viewModel.retryDeleteCollection(presentedIdentity: secondErrorIdentity), collection.id)
+        XCTAssertTrue(viewModel.collections.isEmpty)
+        XCTAssertNil(viewModel.mutationError)
     }
 
     func testTitleTrimsWhitespaceAndUsesSwiftCharacterLimit() throws {
