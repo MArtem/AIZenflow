@@ -9,6 +9,7 @@ struct MixesTabRootView: View {
     @Bindable var router: TabRouter<MixesRoute>
 
     @State private var activeSheet: MixesSheet?
+    @State private var shouldSuppressMutationAlertUntilSheetDismissal = false
     @State private var deletionCandidate: MixCollection?
     @State private var retryDeleteCollectionID: String?
     @State private var deleteStartedFromDetail = false
@@ -44,8 +45,7 @@ struct MixesTabRootView: View {
                 if viewModel.hasLoaded {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
-                            viewModel.dismissMutationError()
-                            activeSheet = .editor(.create)
+                            presentSheet(.editor(.create))
                         } label: {
                             Image(systemName: "plus")
                                 .frame(minWidth: 44, minHeight: 44)
@@ -58,7 +58,14 @@ struct MixesTabRootView: View {
             }
             .navigationDestination(for: MixesRoute.self, destination: destinationView)
         }
-        .sheet(item: $activeSheet, content: sheetContent)
+        .sheet(
+            item: $activeSheet,
+            onDismiss: {
+                viewModel.dismissMutationError()
+                shouldSuppressMutationAlertUntilSheetDismissal = false
+            },
+            content: sheetContent
+        )
         .confirmationDialog(
             AppLocalization.text("mixes.delete.confirm.title"),
             isPresented: $isDeleteConfirmationPresented,
@@ -83,7 +90,9 @@ struct MixesTabRootView: View {
             viewModel.mutationErrorMessage ?? "",
             isPresented: Binding(
                 get: {
-                    activeSheet == nil && viewModel.mutationErrorMessage != nil
+                    activeSheet == nil
+                        && !shouldSuppressMutationAlertUntilSheetDismissal
+                        && viewModel.mutationErrorMessage != nil
                 },
                 set: { isPresented in
                     if !isPresented {
@@ -139,8 +148,7 @@ struct MixesTabRootView: View {
                 message: AppLocalization.text("mixes.empty.message"),
                 actionTitle: AppLocalization.text("mixes.action.create"),
                 action: {
-                    viewModel.dismissMutationError()
-                    activeSheet = .editor(.create)
+                    presentSheet(.editor(.create))
                 }
             )
             .accessibilityIdentifier("mixes.empty")
@@ -151,8 +159,7 @@ struct MixesTabRootView: View {
                         collection: collection,
                         cardCount: visibleCardCount(in: collection),
                         onRename: {
-                            viewModel.dismissMutationError()
-                            activeSheet = .editor(.rename(collection))
+                            presentSheet(.editor(.rename(collection)))
                         },
                         onDelete: {
                             deletionCandidate = collection
@@ -226,8 +233,7 @@ struct MixesTabRootView: View {
                         router: router,
                         onRetryFeedCards: retryLoadingFeedCards,
                         onEdit: {
-                            viewModel.dismissMutationError()
-                            activeSheet = .editor(.rename(collection))
+                            presentSheet(.editor(.rename(collection)))
                         },
                         onDelete: {
                             deletionCandidate = collection
@@ -236,8 +242,9 @@ struct MixesTabRootView: View {
                             isDeleteConfirmationPresented = true
                         },
                         onAddCards: {
-                            viewModel.dismissMutationError()
-                            activeSheet = .cardPicker(collectionID: collection.id, title: collection.title)
+                            presentSheet(
+                                .cardPicker(collectionID: collection.id, title: collection.title)
+                            )
                         }
                     )
                 } else {
@@ -303,6 +310,12 @@ struct MixesTabRootView: View {
             mixesViewModel: viewModel,
             newsFeedViewModel: newsFeedViewModel
         )
+    }
+
+    private func presentSheet(_ sheet: MixesSheet) {
+        viewModel.dismissMutationError()
+        shouldSuppressMutationAlertUntilSheetDismissal = true
+        activeSheet = sheet
     }
 
     private func finishDeletingCollection() {

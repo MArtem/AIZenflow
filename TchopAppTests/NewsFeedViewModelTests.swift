@@ -1611,6 +1611,16 @@ final class MixesViewModelTests: XCTestCase {
 
         XCTAssertTrue(viewModel.collections[0].cardIDs.contains(card.id))
         XCTAssertNil(viewModel.mutationErrorMessage)
+
+        repository.failsNextMutation = true
+        viewModel.removeCard(id: card.id, from: collection.id)
+        viewModel.dismissMutationError()
+        for _ in 0..<100 {
+            await Task.yield()
+        }
+
+        XCTAssertTrue(viewModel.collections[0].cardIDs.contains(card.id))
+        XCTAssertNil(viewModel.mutationErrorMessage)
     }
 
     func testMixesCardRoutePersistsOnlyIDsAndResolvesCurrentCardText() throws {
