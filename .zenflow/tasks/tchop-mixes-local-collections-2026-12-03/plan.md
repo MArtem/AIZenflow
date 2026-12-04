@@ -86,6 +86,19 @@
 - [x] Повторить targeted regressions (3/3), полный suite на iOS 18.2/iOS 27 (183 passed, 0 failed, 1 explicitly skipped на каждой версии) и build matrix.
 - [x] Зафиксировать исправления code commit `84bf9945b3a6db8961daa09001d6d4eeaa918934`, push в PR #26 и подтвердить, что PR открыт и не merged.
 
+### Независимый review follow-up — 2026-12-04
+
+- [x] Сохранить известные FeedCards при неудачном retry того же владельца и очищать проекцию до чтения нового владельца.
+- [x] Показывать ошибку записи внутри активного Mixes sheet, пока пользователь может повторить действие; не запускать одновременно root alert.
+- [x] Хранить в новом Mixes route только идентификаторы карточки/коллекции и разрешать текущий текст через FeedCardStore.
+- [x] Обновить News/Pinned projection regression для сохранённой same-owner карточки после failed retry; не допускать стирания известного состояния.
+- [x] Сбрасывать sheet-owned error и подавлять root alert до конца sheet dismissal, включая отложенное преобразование ошибки.
+- [x] Добавить регрессии на повторный read failure, смену владельца, failed add/retry, dismiss до публикации ошибки и сериализацию route без текста.
+- [x] Пройти 11 affected unit и 1 English UI journey на iPhone Simulator iOS 18.2 и iOS 27 после последних исправлений; полный suite повторно не запускался.
+- [x] Получить independent exact-candidate re-review: PASS, actionable P0–P3 отсутствуют; проверен diff `dcad1bf1fa5c5d28b9d0e89e2038f250aae6b805` поверх `b0745f1ea83687bfbccd6a0ff8471427ef81cb0f`.
+- [ ] Commit/push исправлений в PR #26 после повторной сверки docs-only receipt. Merge остаётся отдельным решением пользователя.
+- **Уроки этой задачи:** read failure не должен уничтожать известное same-owner состояние; очистка обязательна на границе владельца до чтения. Ошибки должны отображаться в том sheet, где доступно повторное действие, и инвалидироваться при dismiss до восстановления root alert. Persisted routes должны содержать стабильные ID, а не копию текста FeedCard. При изменении инварианта обновлять и старые assertions, иначе исправленный runtime ломает тесты, закрепляющие прежнюю ошибку.
+
 ## Реализация и проверка — 2026-12-03
 
 - Additive SwiftData records и repository хранят только Mix metadata/card IDs; старый file-backed store открылся, сохранил User/Channel/FeedCard, повторно открылся с новой схемой. Тест прошёл в разрешённых Simulator прогонках.
