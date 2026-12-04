@@ -78,6 +78,14 @@
 - [x] Открыть PR #26 как non-draft для human review; статус open, не merged.
 - [x] Зафиксировать task receipt отдельным documentation-only commit, push и повторно подтвердить remote PR head SHA.
 
+## Follow-up по review findings — 2026-12-04
+
+- [x] Различить failed FeedCard read и пустую ленту в card picker; добавить отдельный retry с перезагрузкой карточек.
+- [x] Покрыть удаление заполненного Mix с сохранением FeedCard и членства карточки в другом Mix.
+- [x] Открывать file-backed старую схему через production `AppDatabaseContainerFactory` с тестовым URL и production store name.
+- [x] Повторить targeted regressions (3/3), полный suite на iOS 18.2/iOS 27 (183 passed, 0 failed, 1 explicitly skipped на каждой версии) и build matrix.
+- [x] Зафиксировать исправления code commit `84bf9945b3a6db8961daa09001d6d4eeaa918934`, push в PR #26 и подтвердить, что PR открыт и не merged.
+
 ## Реализация и проверка — 2026-12-03
 
 - Additive SwiftData records и repository хранят только Mix metadata/card IDs; старый file-backed store открылся, сохранил User/Channel/FeedCard, повторно открылся с новой схемой. Тест прошёл в разрешённых Simulator прогонках.
