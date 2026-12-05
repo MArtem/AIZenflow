@@ -174,14 +174,16 @@ struct MixesTabRootView: View {
                 .accessibilityIdentifier("mixes.loadingRoute")
         case .loadFailed:
             if let message = viewModel.loadErrorMessage {
-                MixesMessageStateView(
-                    systemImage: "exclamationmark.triangle",
-                    title: AppLocalization.text("mixes.error.load.title"),
-                    message: message,
-                    actionTitle: AppLocalization.text("mixes.retry.load"),
-                    action: viewModel.retryLoading
-                )
-                .accessibilityIdentifier("mixes.loadFailure")
+                MixesStateScrollView(reservesBottomChrome: true) {
+                    MixesMessageStateView(
+                        systemImage: "exclamationmark.triangle",
+                        title: AppLocalization.text("mixes.error.load.title"),
+                        message: message,
+                        actionTitle: AppLocalization.text("mixes.retry.load"),
+                        action: viewModel.retryLoading
+                    )
+                    .accessibilityIdentifier("mixes.loadFailure")
+                }
             } else {
                 ProgressView(AppLocalization.text("mixes.loading"))
                     .frame(maxWidth: .infinity, minHeight: 160)
@@ -189,21 +191,23 @@ struct MixesTabRootView: View {
             }
         case .feedCardLoadFailed:
             if let message = viewModel.feedCardLoadErrorMessage {
-                MixesMessageStateView(
-                    systemImage: "exclamationmark.triangle",
-                    title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
-                    message: message,
-                    actionTitle: AppLocalization.text("mixes.retry.load"),
-                    action: retryLoadingFeedCards
-                )
-                .accessibilityIdentifier("mixes.feedCardLoadFailureRoute")
+                MixesStateScrollView(reservesBottomChrome: true) {
+                    MixesMessageStateView(
+                        systemImage: "exclamationmark.triangle",
+                        title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
+                        message: message,
+                        actionTitle: AppLocalization.text("mixes.retry.load"),
+                        action: retryLoadingFeedCards
+                    )
+                    .accessibilityIdentifier("mixes.feedCardLoadFailureRoute")
+                }
             } else {
                 ProgressView(AppLocalization.text("mixes.loading"))
                     .frame(maxWidth: .infinity, minHeight: 160)
                     .accessibilityIdentifier("mixes.loadingRoute")
             }
         case .unavailable:
-            MixesCollectionUnavailableView {
+            MixesCollectionUnavailableView(reservesBottomChrome: true) {
                 router.popToRoot()
             }
         case .available:
@@ -211,7 +215,7 @@ struct MixesTabRootView: View {
                 if let newsRoute = viewModel.resolvedNewsRoute(for: route) {
                     NewsDestinationView(route: newsFeedViewModel.translatedRoute(for: newsRoute))
                 } else {
-                    MixesCollectionUnavailableView {
+                    MixesCollectionUnavailableView(reservesBottomChrome: true) {
                         router.popToRoot()
                     }
                 }
@@ -579,33 +583,39 @@ private struct MixesCardPickerSheet: View {
                 if let collection {
                     if viewModel.hasFeedCardLoadError {
                         if let message = viewModel.feedCardLoadErrorMessage {
-                            MixesMessageStateView(
-                                systemImage: "exclamationmark.triangle",
-                                title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
-                                message: message,
-                                actionTitle: AppLocalization.text("mixes.retry.load"),
-                                action: onRetryFeedCards
-                            )
-                            .accessibilityIdentifier("mixes.cardPicker.loadFailure")
+                            MixesStateScrollView {
+                                MixesMessageStateView(
+                                    systemImage: "exclamationmark.triangle",
+                                    title: AppLocalization.text("mixes.cardPicker.loadFailure.title"),
+                                    message: message,
+                                    actionTitle: AppLocalization.text("mixes.retry.load"),
+                                    action: onRetryFeedCards
+                                )
+                                .accessibilityIdentifier("mixes.cardPicker.loadFailure")
+                            }
                         } else {
                             ProgressView(AppLocalization.text("mixes.loading"))
                                 .frame(maxWidth: .infinity, minHeight: 160)
                                 .accessibilityIdentifier("mixes.cardPicker.loadingFeed")
                         }
                     } else if viewModel.availableCards.isEmpty {
-                        MixesMessageStateView(
-                            systemImage: "newspaper",
-                            title: AppLocalization.text("mixes.cardPicker.noFeedCards.title"),
-                            message: AppLocalization.text("mixes.cardPicker.noFeedCards.message")
-                        )
-                        .accessibilityIdentifier("mixes.cardPicker.emptyFeed")
+                        MixesStateScrollView {
+                            MixesMessageStateView(
+                                systemImage: "newspaper",
+                                title: AppLocalization.text("mixes.cardPicker.noFeedCards.title"),
+                                message: AppLocalization.text("mixes.cardPicker.noFeedCards.message")
+                            )
+                            .accessibilityIdentifier("mixes.cardPicker.emptyFeed")
+                        }
                     } else if availableCards.isEmpty {
-                        MixesMessageStateView(
-                            systemImage: "checkmark.circle",
-                            title: AppLocalization.text("mixes.cardPicker.noAvailable.title"),
-                            message: AppLocalization.text("mixes.cardPicker.noAvailable.message")
-                        )
-                        .accessibilityIdentifier("mixes.cardPicker.noAvailable")
+                        MixesStateScrollView {
+                            MixesMessageStateView(
+                                systemImage: "checkmark.circle",
+                                title: AppLocalization.text("mixes.cardPicker.noAvailable.title"),
+                                message: AppLocalization.text("mixes.cardPicker.noAvailable.message")
+                            )
+                            .accessibilityIdentifier("mixes.cardPicker.noAvailable")
+                        }
                     } else {
                         ScrollView(.vertical, showsIndicators: false) {
                             LazyVStack(alignment: .leading, spacing: AppSpacing.sm) {
@@ -797,19 +807,52 @@ private struct MixesMessageStateView: View {
 }
 
 private struct MixesCollectionUnavailableView: View {
+    var reservesBottomChrome = false
     let onReturnToList: () -> Void
 
     var body: some View {
-        MixesMessageStateView(
-            systemImage: "rectangle.stack",
-            title: AppLocalization.text("mixes.unavailable.title"),
-            message: AppLocalization.text("mixes.unavailable.message"),
-            actionTitle: AppLocalization.text("mixes.unavailable.back"),
-            action: onReturnToList
-        )
-        .padding(.horizontal, AppSpacing.screenHorizontal)
-        .padding(.vertical, AppSpacing.md)
-        .accessibilityIdentifier("mixes.unavailable")
+        MixesStateScrollView(reservesBottomChrome: reservesBottomChrome) {
+            MixesMessageStateView(
+                systemImage: "rectangle.stack",
+                title: AppLocalization.text("mixes.unavailable.title"),
+                message: AppLocalization.text("mixes.unavailable.message"),
+                actionTitle: AppLocalization.text("mixes.unavailable.back"),
+                action: onReturnToList
+            )
+            .accessibilityIdentifier("mixes.unavailable")
+        }
+    }
+}
+
+private struct MixesStateScrollView<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    let reservesBottomChrome: Bool
+    let content: Content
+
+    init(
+        reservesBottomChrome: Bool = false,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.reservesBottomChrome = reservesBottomChrome
+        self.content = content()
+    }
+
+    var body: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, AppSpacing.screenHorizontal)
+                .padding(.vertical, AppSpacing.md)
+        }
+        .background(AppTheme.canvasBackground)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if reservesBottomChrome && dynamicTypeSize.isAccessibilitySize {
+                Color.clear
+                    .frame(height: BottomTabBar.occupiedHeight)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 }
 
