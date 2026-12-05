@@ -1456,13 +1456,12 @@ final class MixesViewModelTests: XCTestCase {
     func testRestoredNestedCardRouteDistinguishesLoadingFailureAndUnavailableCollection() async throws {
         let card = makeTextFeedCard(id: "saved-card", text: "Current persisted content")
         let repository = TestMixCollectionRepository()
-        let collection = try repository.createCollection(title: "Saved", for: "test-user")
-        try repository.addCard(id: card.id, to: collection.id, for: "test-user")
-        let collectionRoute = MixesRoute(
-            title: collection.title,
-            description: "",
-            collectionID: collection.id
+        let collection = try repository.createCollection(
+            title: "PRIVATE-MIX-ROUTE-NAME-7F29",
+            for: "test-user"
         )
+        try repository.addCard(id: card.id, to: collection.id, for: "test-user")
+        let collectionRoute = MixesRoute.localCollection(id: collection.id)
         let cardRoute = MixesRoute(
             title: "Saved card",
             description: "",
@@ -1489,10 +1488,12 @@ final class MixesViewModelTests: XCTestCase {
             chatPath: [],
             profilePath: []
         )
-        let restoredSnapshot = try JSONDecoder().decode(
-            NavigationSnapshot.self,
-            from: JSONEncoder().encode(snapshot)
-        )
+        let encodedSnapshot = try JSONEncoder().encode(snapshot)
+        let encodedSnapshotText = String(decoding: encodedSnapshot, as: UTF8.self)
+        XCTAssertFalse(encodedSnapshotText.contains(collection.title))
+        let restoredSnapshot = try JSONDecoder().decode(NavigationSnapshot.self, from: encodedSnapshot)
+        XCTAssertEqual(restoredSnapshot.mixesPath.first?.collectionID, collection.id)
+        XCTAssertEqual(restoredSnapshot.mixesPath.first?.title, "")
         let feedCardRepository = TestFeedCardRepository(cards: [card])
         feedCardRepository.failsNextLoad = true
         let feedCardStore = FeedCardStore(repository: feedCardRepository)
@@ -1804,32 +1805,29 @@ final class MixesViewModelTests: XCTestCase {
     }
 
     private func waitForLoadError(_ viewModel: MixesViewModel) async {
-        for _ in 0..<100 {
-            if viewModel.loadErrorMessage != nil {
-                return
-            }
-            await Task.yield()
+        guard let presentation = viewModel.loadErrorPresentationTask else {
+            XCTFail("The load failure presentation task was not created")
+            return
         }
-        XCTFail("The load failure was not presented")
+        await presentation.value
+        XCTAssertNotNil(viewModel.loadErrorMessage)
     }
 
     private func waitForMutationError(_ viewModel: MixesViewModel) async {
-        for _ in 0..<100 {
-            if viewModel.mutationErrorMessage != nil {
-                return
-            }
-            await Task.yield()
+        guard let presentation = viewModel.mutationErrorPresentationTask else {
+            XCTFail("The mutation failure presentation task was not created")
+            return
         }
-        XCTFail("The mutation failure was not presented")
+        await presentation.value
+        XCTAssertNotNil(viewModel.mutationErrorMessage)
     }
 
     private func waitForFeedCardLoadError(_ viewModel: MixesViewModel) async {
-        for _ in 0..<100 {
-            if viewModel.feedCardLoadErrorMessage != nil {
-                return
-            }
-            await Task.yield()
+        guard let presentation = viewModel.feedCardLoadErrorPresentationTask else {
+            XCTFail("The feed-card load failure presentation task was not created")
+            return
         }
-        XCTFail("The feed-card load failure was not presented")
+        await presentation.value
+        XCTAssertNotNil(viewModel.feedCardLoadErrorMessage)
     }
 }

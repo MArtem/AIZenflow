@@ -176,6 +176,8 @@ final class MixesViewModel {
 
     private(set) var mutationError: MutationError?
     private(set) var mutationErrorIdentity = 0
+    @ObservationIgnored private(set) var loadErrorPresentationTask: Task<Void, Never>?
+    @ObservationIgnored private(set) var feedCardLoadErrorPresentationTask: Task<Void, Never>?
     @ObservationIgnored private(set) var mutationErrorPresentationTask: Task<Void, Never>?
 
     var mutationErrorMessage: String? { mutationError?.message }
@@ -560,7 +562,9 @@ final class MixesViewModel {
                 )
             }
         }
-        if operation != "loadCollections" {
+        if operation == "loadCollections" {
+            loadErrorPresentationTask = task
+        } else {
             mutationErrorPresentationTask = task
         }
     }
@@ -570,7 +574,7 @@ final class MixesViewModel {
         userID: String,
         revision: Int
     ) {
-        Task { @MainActor [weak self, errorManager] in
+        feedCardLoadErrorPresentationTask = Task { @MainActor [weak self, errorManager] in
             let presentation = await errorManager.presentableError(
                 from: error,
                 context: AppErrorContext(operation: "loadFeedCards", feature: "mixes")

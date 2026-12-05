@@ -278,11 +278,7 @@ struct MixesTabRootView: View {
     }
 
     private func collectionRoute(for collection: MixCollection) -> MixesRoute {
-        MixesRoute(
-            title: collection.title,
-            description: "",
-            collectionID: collection.id
-        )
+        MixesRoute.localCollection(id: collection.id)
     }
 
     private func confirmDeletion(of collection: MixCollection) {
@@ -373,11 +369,11 @@ private struct MixCollectionRow: View {
                             )
                         )
                         .font(.footnote)
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .foregroundStyle(AppTheme.textSecondary)
                     } else {
                         Text(AppLocalization.text("mixes.cardPicker.loadFailure.title"))
                             .font(.footnote)
-                            .foregroundStyle(AppTheme.textTertiary)
+                            .foregroundStyle(AppTheme.textSecondary)
                     }
                 }
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
@@ -422,11 +418,9 @@ private struct MixCollectionDetailView: View {
     let onDelete: () -> Void
     let onAddCards: () -> Void
 
-    private var cards: [NewsFeedCard] {
-        viewModel.availableCards.filter { collection.cardIDs.contains($0.id) }
-    }
-
     var body: some View {
+        let cards = viewModel.availableCards.filter { collection.cardIDs.contains($0.id) }
+
         ScrollView(.vertical, showsIndicators: false) {
             LazyVStack(alignment: .leading, spacing: AppSpacing.sm) {
                 if viewModel.hasFeedCardLoadError {
@@ -530,7 +524,7 @@ private struct MixesCardRow: View {
 
                     Text(channelTitle)
                         .font(.footnote)
-                        .foregroundStyle(AppTheme.textTertiary)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
                 .contentShape(Rectangle())
@@ -574,14 +568,12 @@ private struct MixesCardPickerSheet: View {
         viewModel.collections.first(where: { $0.id == collectionID })
     }
 
-    private var availableCards: [NewsFeedCard] {
-        guard let collection else {
-            return []
-        }
-        return viewModel.availableCards.filter { !collection.cardIDs.contains($0.id) }
-    }
-
     var body: some View {
+        let collection = self.collection
+        let availableCards = collection.map { collection in
+            viewModel.availableCards.filter { !collection.cardIDs.contains($0.id) }
+        } ?? []
+
         NavigationStack {
             Group {
                 if let collection {
@@ -630,7 +622,7 @@ private struct MixesCardPickerSheet: View {
                                                     .fixedSize(horizontal: false, vertical: true)
                                                 Text(channelTitle(for: card))
                                                     .font(.footnote)
-                                                    .foregroundStyle(AppTheme.textTertiary)
+                                                    .foregroundStyle(AppTheme.textSecondary)
                                             }
                                             Spacer(minLength: AppSpacing.sm)
                                             Image(systemName: "plus.circle")
@@ -786,10 +778,13 @@ private struct MixesMessageStateView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             if let actionTitle, let action {
-                Button(actionTitle, action: action)
-                    .font(.body.weight(.semibold))
-                    .padding(.top, AppSpacing.xs)
-                    .frame(minHeight: 44)
+                Button(action: action) {
+                    Text(actionTitle)
+                        .font(.body.weight(.semibold))
+                        .padding(.top, AppSpacing.xs)
+                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
                     .accessibilityIdentifier("mixes.state.action")
             }
         }

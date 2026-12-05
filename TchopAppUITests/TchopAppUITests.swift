@@ -145,9 +145,17 @@ final class TchopAppUITests: XCTestCase {
         defer { application.terminate() }
 
         XCTAssertTrue(element("news.feed", in: application).waitForExistence(timeout: launchTimeout))
+        let cardMarker = "Large text detail card"
+        let cardText = cardMarker + " " + String(repeating: "body ", count: 8)
+        publishTextCard(cardText, in: application)
+
         localizedButton(["Mixes", "Подборки"], in: application).tap()
         XCTAssertTrue(element("mixes.root", in: application).waitForExistence(timeout: launchTimeout))
-        element("mixes.state.action", in: application).tap()
+        let createMixButton = element("mixes.state.action", in: application)
+        XCTAssertTrue(createMixButton.waitForExistence(timeout: launchTimeout))
+        XCTAssertGreaterThanOrEqual(createMixButton.frame.width, 44)
+        XCTAssertGreaterThanOrEqual(createMixButton.frame.height, 44)
+        createMixButton.tap()
 
         let titleField = element("mixes.title.field", in: application)
         XCTAssertTrue(titleField.waitForExistence(timeout: launchTimeout))
@@ -159,6 +167,36 @@ final class TchopAppUITests: XCTestCase {
         let addCardsButton = element("mixes.collection.addCards", in: application)
         XCTAssertTrue(addCardsButton.waitForExistence(timeout: launchTimeout))
         XCTAssertTrue(addCardsButton.isHittable)
+        addCardsButton.tap()
+
+        let cardPickerRow = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
+        ).firstMatch
+        XCTAssertTrue(cardPickerRow.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        cardPickerRow.tap()
+        localizedButton(["Done", "Готово"], in: application).tap()
+
+        let collectionCard = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
+        ).firstMatch
+        XCTAssertTrue(collectionCard.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        collectionCard.tap()
+
+        let detailText = application.staticTexts["news.destination.body"]
+        XCTAssertTrue(detailText.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        XCTAssertTrue(detailText.label.contains(cardMarker), application.debugDescription)
+        XCTAssertGreaterThan(detailText.frame.height, 150, application.debugDescription)
+
+        let detailScrollView = application.scrollViews.firstMatch
+        for _ in 0..<8 {
+            detailScrollView.swipeUp()
+        }
+        let bottomTabBar = application.staticTexts.matching(
+            NSPredicate(format: "label == %@", "Bottom tab bar region")
+        ).firstMatch
+        XCTAssertTrue(bottomTabBar.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        XCTAssertTrue(detailText.isHittable, application.debugDescription)
+        XCTAssertLessThanOrEqual(detailText.frame.maxY, bottomTabBar.frame.minY, application.debugDescription)
     }
 
     /// Exercises actual dismissal/reopening without publishing the discarded draft.
@@ -373,7 +411,9 @@ final class TchopAppUITests: XCTestCase {
     }
 
     private func exerciseMixesJourney(in application: XCUIApplication, russian: Bool) {
-        let cardText = "Mixes journey card"
+        let cardMarker = "Mixes journey card"
+        let finalDetailLine = "Final Mixes detail line."
+        let cardText = "\(cardMarker)\n" + String(repeating: "line\n", count: 31) + finalDetailLine
         let mixTitle = "Mixes Acceptance"
         let renamedTitle = "Renamed Mix"
         let tabLabel = russian ? "Подборки" : "Mixes"
@@ -400,7 +440,7 @@ final class TchopAppUITests: XCTestCase {
 
         element("mixes.collection.addCards", in: application).tap()
         let cardPickerRow = application.buttons.matching(
-            NSPredicate(format: "label CONTAINS %@", cardText)
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
         ).firstMatch
         XCTAssertTrue(cardPickerRow.waitForExistence(timeout: launchTimeout), application.debugDescription)
         cardPickerRow.tap()
@@ -416,19 +456,49 @@ final class TchopAppUITests: XCTestCase {
         collectionRow.tap()
 
         let collectionCard = application.buttons.matching(
-            NSPredicate(format: "label CONTAINS %@", cardText)
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
         ).firstMatch
         XCTAssertTrue(collectionCard.waitForExistence(timeout: launchTimeout))
         collectionCard.tap()
-        XCTAssertTrue(application.staticTexts[cardText].waitForExistence(timeout: launchTimeout))
+        let finalDetailText = application.staticTexts["news.destination.body"]
+        XCTAssertTrue(finalDetailText.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        let detailScrollView = application.scrollViews.firstMatch
+        XCTAssertTrue(detailScrollView.waitForExistence(timeout: launchTimeout))
+        for _ in 0..<8 {
+            detailScrollView.swipeUp()
+        }
+        let bottomTabBar = application.staticTexts.matching(
+            NSPredicate(format: "label == %@", "Bottom tab bar region")
+        )
+            .firstMatch
+        XCTAssertTrue(bottomTabBar.exists, application.debugDescription)
+        XCTAssertTrue(finalDetailText.label.contains(finalDetailLine), application.debugDescription)
+        XCTAssertTrue(finalDetailText.isHittable, application.debugDescription)
+        XCTAssertLessThanOrEqual(
+            finalDetailText.frame.maxY,
+            bottomTabBar.frame.minY,
+            application.debugDescription
+        )
         application.navigationBars.buttons.firstMatch.tap()
 
         let removeCardButton = application.buttons.matching(
-            NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", removePrefix, cardText)
+            NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", removePrefix, cardMarker)
         ).firstMatch
         XCTAssertTrue(removeCardButton.waitForExistence(timeout: launchTimeout), application.debugDescription)
         removeCardButton.tap()
         XCTAssertTrue(element("mixes.collection.empty", in: application).waitForExistence(timeout: launchTimeout))
+
+        element("mixes.collection.addCards", in: application).tap()
+        let repopulatedCardPickerRow = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
+        ).firstMatch
+        XCTAssertTrue(repopulatedCardPickerRow.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        repopulatedCardPickerRow.tap()
+        localizedButton(["Done", "Готово"], in: application).tap()
+        let repopulatedCollectionCard = application.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
+        ).firstMatch
+        XCTAssertTrue(repopulatedCollectionCard.waitForExistence(timeout: launchTimeout), application.debugDescription)
 
         let actionsButton = application.buttons.matching(
             NSPredicate(format: "label CONTAINS %@", mixTitle)
@@ -454,7 +524,10 @@ final class TchopAppUITests: XCTestCase {
 
         XCTAssertTrue(element("mixes.empty", in: application).waitForExistence(timeout: launchTimeout))
         localizedButton(["News", "Новости"], in: application).tap()
-        XCTAssertTrue(application.staticTexts[cardText].waitForExistence(timeout: launchTimeout))
+        let retainedFeedCard = application.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@", cardMarker)
+        ).firstMatch
+        XCTAssertTrue(retainedFeedCard.waitForExistence(timeout: launchTimeout), application.debugDescription)
     }
 
     /// Publishes a plain text feed card through the real app composer UI.

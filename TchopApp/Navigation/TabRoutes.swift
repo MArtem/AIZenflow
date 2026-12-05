@@ -52,6 +52,10 @@ struct MixesRoute: Hashable, Identifiable, Codable {
         self.collectionID = collectionID
         self.newsRoute = newsRoute
     }
+
+    static func localCollection(id collectionID: String) -> MixesRoute {
+        MixesRoute(title: "", description: "", collectionID: collectionID)
+    }
 }
 
 /// Route payload for destinations in the pinned tab.
