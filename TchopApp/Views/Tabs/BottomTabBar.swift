@@ -33,6 +33,17 @@ struct BottomTabBar: View {
         .padding(.horizontal, 10)
         .padding(.bottom, Self.bottomSpacing)
         .animation(.easeInOut(duration: 0.2), value: selectedTab)
+#if DEBUG
+        .overlay {
+            Text("Bottom tab bar region")
+                .font(.system(size: 1))
+                .foregroundStyle(.clear)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityLabel("Bottom tab bar region")
+                .accessibilityIdentifier("shell.bottomTabBar")
+                .allowsHitTesting(false)
+        }
+#endif
     }
 }
 

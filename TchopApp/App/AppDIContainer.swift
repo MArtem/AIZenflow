@@ -261,11 +261,17 @@ final class AppDIContainer {
             feedCardStore: feedCardStore,
             sharedFeedCardSyncManager: sharedFeedCardSyncManager
         )
+        let mixesViewModel = MixesViewModel(
+            repository: MixCollectionRepository(databaseManager: databaseManager),
+            feedCardStore: feedCardStore,
+            errorManager: errorManager
+        )
 
         return AppShellViewModel(
             channelsStore: channelsStore,
             feedCardStore: feedCardStore,
             newsFeedViewModel: newsFeedViewModel,
+            mixesViewModel: mixesViewModel,
             errorManager: errorManager,
             uiConfigurationManager: uiConfigurationManager,
             shareExtensionSessionContextManager: shareExtensionSessionContextManager,

@@ -684,18 +684,25 @@ private func makeAppState(
 private func makeShellViewModel(isMenuOpen: Bool = false) -> AppShellViewModel {
     let channelsStore = makeTestChannelsStore()
     let feedCardStore = makeTestFeedCardStore()
+    let errorManager = AppErrorManager()
     let newsFeedViewModel = NewsFeedViewModel(
         channelsStore: channelsStore,
         widgetContentSyncManager: NoopWidgetContentSyncManager(),
-        errorManager: AppErrorManager(),
+        errorManager: errorManager,
         feedCardStore: feedCardStore
+    )
+    let mixesViewModel = MixesViewModel(
+        repository: TestMixCollectionRepository(),
+        feedCardStore: feedCardStore,
+        errorManager: errorManager
     )
 
     return AppShellViewModel(
         channelsStore: channelsStore,
         feedCardStore: feedCardStore,
         newsFeedViewModel: newsFeedViewModel,
-        errorManager: AppErrorManager(),
+        mixesViewModel: mixesViewModel,
+        errorManager: errorManager,
         uiConfigurationManager: UIConfigurationManager(
             remoteProvider: StaticUIConfigurationProvider(
                 snapshot: AppUIConfigurationSnapshot(
