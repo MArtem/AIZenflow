@@ -35,13 +35,15 @@ struct BottomTabBar: View {
         .animation(.easeInOut(duration: 0.2), value: selectedTab)
 #if DEBUG
         .overlay {
-            Text("Bottom tab bar region")
-                .font(.system(size: 1))
-                .foregroundStyle(.clear)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityLabel("Bottom tab bar region")
-                .accessibilityIdentifier("shell.bottomTabBar")
-                .allowsHitTesting(false)
+            if ProcessInfo.processInfo.environment["TCHOP_UI_TEST_MODE"] == "1" {
+                Text("Bottom tab bar region")
+                    .font(.system(size: 1))
+                    .foregroundStyle(.clear)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityLabel("Bottom tab bar region")
+                    .accessibilityIdentifier("shell.bottomTabBar")
+                    .allowsHitTesting(false)
+            }
         }
 #endif
     }
