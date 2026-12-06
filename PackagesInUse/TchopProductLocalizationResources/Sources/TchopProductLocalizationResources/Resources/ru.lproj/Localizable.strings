@@ -309,6 +309,10 @@
 "share.failure.openApp.message" = "Не удалось открыть приложение. Повторите попытку или закройте это окно.";
 "share.failure.publish.title" = "Публикация не удалась";
 "share.failure.publish.message" = "Не удалось опубликовать shared card.";
+"share.failure.sessionChanged.message" = "Аккаунт изменился. Карточка не опубликована, черновик сохранён. Закройте это окно и откройте Share снова после входа.";
+"share.legacyRecovery.title" = "Восстановить старую карточку?";
+"share.legacyRecovery.message" = "Для этой карточки аккаунт не сохранён. Выберите, импортировать ли её в текущий аккаунт.";
+"share.legacyRecovery.importCurrentAccount" = "Импортировать в текущий аккаунт";
 "share.failure.unsupported.title" = "Этот контент нельзя отправить сюда";
 "share.failure.unsupported.message" = "Приложение может создавать карточки из текста, изображений, видео, аудио или PDF.";
 "share.failure.textLoad.title" = "Не удалось загрузить текст";

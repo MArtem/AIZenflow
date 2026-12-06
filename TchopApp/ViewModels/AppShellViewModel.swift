@@ -117,9 +117,8 @@ final class FeedCardStore {
         }
 
         try repository.saveCards(newCards, for: activeUserID)
-        persistedCards = newCards + persistedCards
-        cards = newCards.map(\.newsFeedCard) + cards
-        cardIDs.formUnion(newCards.lazy.map(\.id))
+        persistedCards = (newCards + persistedCards).sorted { $0.createdAt > $1.createdAt }
+        refreshCards()
     }
 
     func updatePersistedCard(
@@ -931,7 +930,7 @@ final class AppShellViewModel {
     func activateFeedScope(for userID: String) {
         feedCardStore.activateUser(id: userID)
         mixesViewModel.activateUser(id: userID)
-        newsFeedViewModel.send(.channelCardsChanged)
+        newsFeedViewModel.send(.refreshRequested)
     }
 
     /// Retries the shared feed-card read and refreshes News whether the read succeeds or fails.

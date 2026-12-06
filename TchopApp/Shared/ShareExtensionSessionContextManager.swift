@@ -14,7 +14,7 @@ struct ShareExtensionSessionContext: Codable, Equatable, Sendable {
 /// Ownership:
 /// Owned by app and extension composition; data is exchanged through app-group storage, not process memory.
 final class ShareExtensionSessionContextManager {
-    private static let directoryName = "share-extension-session"
+    private static let directoryName = AppGroupConfiguration.sharedDirectoryName("share-extension-session")
     private static let fileName = "session-context"
 
     private let store: AppGroupJSONFileStore<ShareExtensionSessionContext>
@@ -66,5 +66,14 @@ final class ShareExtensionSessionContextManager {
     /// Loads the app-group snapshot without blocking the main actor on file I/O or decoding.
     func loadContextAsync() async throws -> ShareExtensionSessionContext? {
         try await store.loadAsync()
+    }
+
+    /// Confirms the extension still targets the authenticated owner captured when its composer opened.
+    func isCurrentAuthenticatedOwner(_ ownerUserID: String) async throws -> Bool {
+        guard let context = try await loadContextAsync() else {
+            return false
+        }
+
+        return context.isAuthenticated && context.ownerUserID == ownerUserID
     }
 }

@@ -59,6 +59,26 @@ struct TabContentView: View {
                 newsFeedViewModel.dismissCardUpdateError()
             }
         }
+        .confirmationDialog(
+            AppLocalization.text("share.legacyRecovery.title"),
+            isPresented: Binding(
+                get: { newsFeedViewModel.isLegacyRecoveryPromptPresented },
+                set: { isPresented in
+                    if !isPresented { newsFeedViewModel.hideLegacySharedCardRecoveryPrompt() }
+                }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button(AppLocalization.text("share.legacyRecovery.importCurrentAccount")) {
+                newsFeedViewModel.recoverLegacySharedCardForCurrentAccount()
+            }
+            .disabled(newsFeedViewModel.isRecoveringLegacySharedCard)
+            Button(AppLocalization.text("common.cancel"), role: .cancel) {
+                newsFeedViewModel.dismissLegacySharedCardRecovery()
+            }
+        } message: {
+            Text(AppLocalization.text("share.legacyRecovery.message"))
+        }
     }
 }
 

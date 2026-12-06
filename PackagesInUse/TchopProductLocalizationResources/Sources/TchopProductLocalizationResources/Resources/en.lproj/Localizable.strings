@@ -309,6 +309,10 @@
 "share.failure.openApp.message" = "Couldn't open the app. Try again or close this share sheet.";
 "share.failure.publish.title" = "Publish failed";
 "share.failure.publish.message" = "Failed to publish shared card.";
+"share.failure.sessionChanged.message" = "The signed-in account changed. This card wasn't published, and your draft is still here. Close and open Share again after signing in.";
+"share.legacyRecovery.title" = "Recover an older shared card?";
+"share.legacyRecovery.message" = "This card has no saved account. Choose whether to import it into the currently signed-in account.";
+"share.legacyRecovery.importCurrentAccount" = "Import to current account";
 "share.failure.unsupported.title" = "This content can't be shared here";
 "share.failure.unsupported.message" = "This app can create cards from text, images, video, audio, or PDF content.";
 "share.failure.textLoad.title" = "Text couldn't be loaded";

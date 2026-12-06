@@ -4,6 +4,21 @@ import XCTest
 
 /// Verifies share-extension imported content maps into the shared composer/feed-card contract.
 final class ShareExtensionRuntimeContractTests: XCTestCase {
+    func testSharedAppGroupStorageUsesSeparateBrandNamespaces() {
+        XCTAssertEqual(
+            AppGroupConfiguration.sharedDirectoryName("share-extension-session", variant: "classic"),
+            "classic/share-extension-session"
+        )
+        XCTAssertEqual(
+            AppGroupConfiguration.sharedDirectoryName("share-extension-session", variant: "ocean"),
+            "ocean/share-extension-session"
+        )
+        XCTAssertNotEqual(
+            AppGroupConfiguration.userDefaultsKey("share_extension_selected_channel_id", variant: "classic"),
+            AppGroupConfiguration.userDefaultsKey("share_extension_selected_channel_id", variant: "ocean")
+        )
+    }
+
     func testImportedTextMergesIntoDraftTextField() throws {
         var draft = FeedComposerDraft(selectedChannelID: "channel-1")
 
@@ -282,12 +297,21 @@ final class ShareExtensionRuntimeContractTests: XCTestCase {
         let fileManager = TestAppGroupFileManager(containerURL: rootURL)
         let store = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
             groupIdentifier: "group.test.share-runtime",
+            directoryName: "pending-share-cards/current",
+            fileManager: fileManager
+        )
+        let legacyStore = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
+            groupIdentifier: "group.test.share-runtime",
             directoryName: "pending-share-cards",
             fileManager: fileManager
         )
-        let syncManager = SharedFeedCardSyncManager(store: store)
+        let syncManager = SharedFeedCardSyncManager(store: store, legacyStore: legacyStore)
         let feedCardStore = makeTestFeedCardStore()
-        let legacyCard = makeTextFeedCard(id: "legacy-ownerless", text: "Legacy shared text")
+        let legacyCard = makeTextFeedCard(
+            id: "legacy-ownerless",
+            channelID: "channel-1",
+            text: "Legacy shared text"
+        )
         let legacyURL = rootURL.appendingPathComponent("pending-share-cards/legacy-ownerless.json")
         try JSONEncoder().encode(legacyCard).write(to: legacyURL)
         let card = FeedCard(
@@ -316,13 +340,56 @@ final class ShareExtensionRuntimeContractTests: XCTestCase {
         let retiredFiles = try FileManager.default.contentsOfDirectory(
             atPath: rootURL.appendingPathComponent("pending-share-cards/corrupted").path
         )
-        XCTAssertTrue(retiredFiles.contains { $0.hasSuffix("-legacy-ownerless.json") })
+        let recoveries = try await syncManager.legacyCardsAvailableForRecovery()
+        let legacyRecovery = try XCTUnwrap(recoveries.first)
+        XCTAssertTrue(retiredFiles.contains { $0 == legacyRecovery.quarantineID })
+        XCTAssertEqual(legacyRecovery.card.id, legacyCard.id)
 
         let syncedCount = try await syncManager.syncPendingCards(into: feedCardStore)
 
         XCTAssertEqual(syncedCount, 1)
         XCTAssertEqual(feedCardStore.cards(for: "channel-1").map(\.id), ["shared-card-1"])
         XCTAssertTrue(try store.loadAll().isEmpty)
+
+        try await syncManager.recoverLegacyCard(legacyRecovery, for: "test-user")
+        let recoveredImportCount = try await syncManager.syncPendingCards(into: feedCardStore)
+        XCTAssertEqual(recoveredImportCount, 1)
+        XCTAssertEqual(Set(feedCardStore.cards(for: "channel-1").map(\.id)), ["shared-card-1", legacyCard.id])
+        let remainingRecoveries = try await syncManager.legacyCardsAvailableForRecovery()
+        XCTAssertTrue(remainingRecoveries.isEmpty)
+    }
+
+    @MainActor
+    func testSharedFeedCardSyncKeepsPendingCardWhenFeedReloadFails() async throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let fileManager = TestAppGroupFileManager(containerURL: rootURL)
+        let store = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
+            groupIdentifier: "group.test.share-runtime",
+            directoryName: "pending-share-cards",
+            fileManager: fileManager
+        )
+        let syncManager = SharedFeedCardSyncManager(store: store)
+        let existingCard = makeTextFeedCard(id: "pending-card", text: "Persisted card")
+        let repository = TestFeedCardRepository(cards: [existingCard])
+        let feedCardStore = FeedCardStore(repository: repository)
+        feedCardStore.activateUser(id: "test-user")
+        repository.failsNextLoad = true
+        try await syncManager.publishImportedCard(
+            makeTextFeedCard(id: existingCard.id, text: "Pending duplicate"),
+            ownerUserID: "test-user"
+        )
+
+        do {
+            _ = try await syncManager.syncPendingCards(into: feedCardStore)
+            XCTFail("A failed authoritative reload must not acknowledge the pending card.")
+        } catch {
+            XCTAssertNotNil(feedCardStore.loadError)
+        }
+
+        XCTAssertEqual(try store.loadAll().map(\.id), [existingCard.id])
+        XCTAssertEqual(repository.savedCards, [existingCard])
+        XCTAssertEqual(feedCardStore.cards.map(\.id), [existingCard.id])
     }
 
     private func makeFileItem(kind: ShareImportedFileKind, filename: String) -> ShareImportedFileItem {
@@ -461,6 +528,30 @@ final class ShareExtensionSessionContextManagerTests: XCTestCase {
         XCTAssertNil(context.ownerUserID)
         XCTAssertTrue(context.availableChannels.isEmpty)
         XCTAssertNil(context.selectedChannelID)
+    }
+
+    /// Verifies a share extension only keeps the owner captured when its composer opened.
+    func testCurrentOwnerCheckRejectsAccountChangesAndSignOut() async throws {
+        let manager = try makeManager()
+        try manager.syncContext(
+            ownerUserID: "alice",
+            availableChannels: [AppChannel.product],
+            selectedChannelID: AppChannel.product.id
+        )
+
+        let initialOwnerMatches = try await manager.isCurrentAuthenticatedOwner("alice")
+        let differentOwnerMatches = try await manager.isCurrentAuthenticatedOwner("bob")
+        XCTAssertTrue(initialOwnerMatches)
+        XCTAssertFalse(differentOwnerMatches)
+
+        try manager.syncContext(
+            ownerUserID: nil,
+            availableChannels: [],
+            selectedChannelID: nil
+        )
+
+        let signedOutOwnerMatches = try await manager.isCurrentAuthenticatedOwner("alice")
+        XCTAssertFalse(signedOutOwnerMatches)
     }
 
     /// Creates a session-context manager backed by an isolated temporary app-group container.

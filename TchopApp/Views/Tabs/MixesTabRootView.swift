@@ -378,6 +378,7 @@ private struct MixCollectionRow: View {
                         )
                         .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
+                        .accessibilityIdentifier("mixes.collection.cardCount")
                     } else {
                         Text(AppLocalization.text("mixes.cardPicker.loadFailure.title"))
                             .font(.footnote)

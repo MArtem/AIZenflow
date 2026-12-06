@@ -617,7 +617,7 @@ final class AppDIContainer {
         do {
             let widgetSnapshotManager = try UserDefaultsWidgetSnapshotStore<FeedHeadlineWidgetSnapshot>(
                 suiteName: AppGroupConfiguration.widgetsSuiteName,
-                snapshotKey: FeedHeadlineWidgetConstants.snapshotKey
+                snapshotKey: AppGroupConfiguration.userDefaultsKey(FeedHeadlineWidgetConstants.snapshotKey)
             )
             return FeedHeadlineWidgetSyncManager(
                 snapshotManager: widgetSnapshotManager,

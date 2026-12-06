@@ -249,6 +249,57 @@ final class NewsFeedViewModelTests: XCTestCase {
         XCTAssertEqual(viewModel.cardUpdateErrorMessage, "Unable to save this card.")
     }
 
+    /// Verifies a failed explicit import leaves the quarantined legacy card available for retry.
+    func testLegacySharedCardRecoveryCanBeRetriedAfterWriteFailure() async throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TchopLegacyRecovery-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: rootURL) }
+
+        let fileManager = TestNewsFeedAppGroupFileManager(containerURL: rootURL)
+        let currentStore = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
+            groupIdentifier: "group.test.news-feed-recovery",
+            directoryName: "current",
+            fileManager: fileManager
+        )
+        let legacyStore = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
+            groupIdentifier: "group.test.news-feed-recovery",
+            directoryName: "legacy",
+            fileManager: fileManager
+        )
+        let syncManager = SharedFeedCardSyncManager(store: currentStore, legacyStore: legacyStore)
+        let card = makeTextFeedCard(id: "legacy-recovery-retry", text: "Keep this card")
+        let legacyFileURL = rootURL.appendingPathComponent("legacy/\(card.id).json")
+        try JSONEncoder().encode(card).write(to: legacyFileURL)
+
+        let feedCardStore = FeedCardStore(repository: TestFeedCardRepository(cards: []))
+        feedCardStore.activateUser(id: "test-user")
+        _ = try await syncManager.syncPendingCards(into: feedCardStore)
+
+        let viewModel = makeViewModel(
+            feedCardStore: feedCardStore,
+            sharedFeedCardSyncManager: syncManager
+        )
+        await viewModel.sendAndWait(.refreshRequested)
+        XCTAssertTrue(viewModel.isLegacyRecoveryPromptPresented)
+
+        let currentDirectoryURL = rootURL.appendingPathComponent("current", isDirectory: true)
+        try FileManager.default.removeItem(at: currentDirectoryURL)
+        try Data("block directory creation".utf8).write(to: currentDirectoryURL)
+
+        viewModel.recoverLegacySharedCardForCurrentAccount()
+        viewModel.hideLegacySharedCardRecoveryPrompt()
+        for _ in 0..<100 where viewModel.isRecoveringLegacySharedCard {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+
+        XCTAssertFalse(viewModel.isRecoveringLegacySharedCard)
+        XCTAssertTrue(viewModel.isLegacyRecoveryPromptPresented)
+        XCTAssertEqual(viewModel.legacySharedCardRecovery?.card.id, card.id)
+        let remainingRecoveries = try await syncManager.legacyCardsAvailableForRecovery()
+        XCTAssertEqual(remainingRecoveries.map(\.card.id), [card.id])
+    }
+
     /// Verifies the Pinned projection does not resolve translation availability for hidden actions.
     func testPinnedCardStatesSkipTranslationAvailabilityLookup() throws {
         let targetLocaleIdentifiers = AppLocalization.supportedLocaleIdentifiers.filter {
@@ -527,6 +578,7 @@ final class NewsFeedViewModelTests: XCTestCase {
         channelsStore: ChannelsStore = makeTestChannelsStore(),
         feedCardStore: FeedCardStore,
         errorManager: any AppErrorManaging = AppErrorManager(),
+        sharedFeedCardSyncManager: SharedFeedCardSyncManager? = nil,
         onDeviceAIManager: any OnDeviceAIManaging = TestOnDeviceAIManager(),
         cardTranslationStore: CardTranslationStore = CardTranslationStore(
             userDefaults: UserDefaults(suiteName: "tchop.tests.translation.\(UUID().uuidString)")!
@@ -537,6 +589,7 @@ final class NewsFeedViewModelTests: XCTestCase {
             widgetContentSyncManager: NoopWidgetContentSyncManager(),
             errorManager: errorManager,
             feedCardStore: feedCardStore,
+            sharedFeedCardSyncManager: sharedFeedCardSyncManager,
             onDeviceAIManager: onDeviceAIManager,
             cardTranslationStore: cardTranslationStore
         )
@@ -771,6 +824,7 @@ final class NewsFeedModelContractTests: XCTestCase {
         XCTAssertEqual(scopedContent.availability, availability)
     }
 
+    @MainActor
     func testMediaCardsHaveDistinctDetailDestinations() {
         let expectedDestinations: [(NewsFeedCardKind, String)] = [
             (.photo, "photo-details"),
@@ -796,7 +850,106 @@ final class NewsFeedModelContractTests: XCTestCase {
             let mixRoute = card.newsFeedCard.mixesDetailRoute(in: "mix").newsRoute
             XCTAssertEqual(mixRoute?.destinationID, destinationID)
             XCTAssertEqual(mixRoute?.navigationTitleKey, "news.destination.title.\(kind.rawValue)")
+
+            let legacyRoute = NewsRoute(
+                id: card.detailRoute.id,
+                cardID: card.id,
+                destinationID: "photo-details",
+                title: card.detailRoute.title,
+                subtitle: card.detailRoute.subtitle,
+                bodyText: card.detailRoute.bodyText
+            )
+            let viewModel = NewsFeedViewModel(
+                channelsStore: makeTestChannelsStore(),
+                widgetContentSyncManager: NoopWidgetContentSyncManager(),
+                errorManager: AppErrorManager(),
+                feedCardStore: makeTestFeedCardStore(cards: [card])
+            )
+            let resolvedLegacyRoute = viewModel.translatedRoute(for: legacyRoute)
+            XCTAssertEqual(resolvedLegacyRoute.destinationID, destinationID)
+            XCTAssertEqual(resolvedLegacyRoute.navigationTitleKey, "news.destination.title.\(kind.rawValue)")
         }
+    }
+
+    @MainActor
+    func testTranslatedDetailRouteUsesCurrentTranslationFields() {
+        let card = makeTextFeedCard(id: "translated-route-card", text: "Original body", headline: "Original headline")
+        let translationStore = CardTranslationStore(
+            userDefaults: UserDefaults(suiteName: "tchop.tests.route-translation.\(UUID().uuidString)")!
+        )
+        translationStore.save(
+            CardTranslationSnapshot(
+                cardID: card.id,
+                targetLanguageIdentifier: "ru",
+                translatedTexts: [
+                    .headline: "Translated headline",
+                    .text: "Translated body",
+                    .subheadline: "Translated summary"
+                ]
+            )
+        )
+        let viewModel = NewsFeedViewModel(
+            channelsStore: makeTestChannelsStore(),
+            widgetContentSyncManager: NoopWidgetContentSyncManager(),
+            errorManager: AppErrorManager(),
+            feedCardStore: makeTestFeedCardStore(cards: [card]),
+            cardTranslationStore: translationStore
+        )
+
+        let translatedRoute = viewModel.translatedRoute(for: card.detailRoute)
+
+        XCTAssertEqual(translatedRoute.title, "Translated headline")
+        XCTAssertEqual(translatedRoute.bodyText, "Translated body")
+    }
+
+    /// Verifies Mixes card-count formatting selects the English and Russian plural categories.
+    func testMixesCardCountLocalizationUsesEnglishAndRussianPluralForms() {
+        let localizationManager = LocalizationManager(
+            tableName: "Localizable",
+            developmentLanguageIdentifier: "en",
+            bundleProvider: { TchopProductLocalizationResources.bundle }
+        )
+
+        XCTAssertEqual(
+            localizationManager.localized(
+                "mixes.collection.cardCount",
+                arguments: [1],
+                localeIdentifier: "en"
+            ),
+            "1 card"
+        )
+        XCTAssertEqual(
+            localizationManager.localized(
+                "mixes.collection.cardCount",
+                arguments: [2],
+                localeIdentifier: "en"
+            ),
+            "2 cards"
+        )
+        XCTAssertEqual(
+            localizationManager.localized(
+                "mixes.collection.cardCount",
+                arguments: [1],
+                localeIdentifier: "ru"
+            ),
+            "1 карточка"
+        )
+        XCTAssertEqual(
+            localizationManager.localized(
+                "mixes.collection.cardCount",
+                arguments: [2],
+                localeIdentifier: "ru"
+            ),
+            "2 карточки"
+        )
+        XCTAssertEqual(
+            localizationManager.localized(
+                "mixes.collection.cardCount",
+                arguments: [5],
+                localeIdentifier: "ru"
+            ),
+            "5 карточек"
+        )
     }
 
     /// Verifies feed-card detail routing uses headline/text/source fallbacks without exposing storage details.
@@ -902,6 +1055,19 @@ private final class FailingFeedCardRepository: FeedCardPersisting {
 
 private enum FeedCardWriteFailure: Error {
     case failed
+}
+
+private final class TestNewsFeedAppGroupFileManager: FileManager {
+    private let sharedContainerURL: URL
+
+    init(containerURL: URL) {
+        self.sharedContainerURL = containerURL
+        super.init()
+    }
+
+    override func containerURL(forSecurityApplicationGroupIdentifier groupIdentifier: String) -> URL? {
+        sharedContainerURL
+    }
 }
 
 private struct FixedFeedCardErrorManager: AppErrorManaging {
@@ -1135,6 +1301,32 @@ final class AppContentRepositoryTests: XCTestCase {
         try repository.saveCards([olderCard, newerCard], for: userID)
 
         XCTAssertEqual(try repository.loadCards(for: userID).map(\.id), ["newer-card", "older-card"])
+    }
+
+    /// Verifies a newly imported older card keeps the runtime order aligned with persisted reloads.
+    func testFeedCardStoreSyncKeepsNewestFirstOrder() throws {
+        let databaseManager = try makeInMemoryAppDatabaseManager()
+        let repository = FeedCardRepository(databaseManager: databaseManager)
+        let userID = "test-user"
+        let olderCard = makeTextFeedCard(
+            id: "older-card",
+            text: "Older",
+            createdAt: Date(timeIntervalSince1970: 1)
+        )
+        let newerCard = makeTextFeedCard(
+            id: "newer-card",
+            text: "Newer",
+            createdAt: Date(timeIntervalSince1970: 2)
+        )
+        try repository.saveCards([newerCard], for: userID)
+        let feedCardStore = FeedCardStore(repository: repository)
+        feedCardStore.activateUser(id: userID)
+
+        try feedCardStore.sync([olderCard])
+
+        let persistedOrder = try repository.loadCards(for: userID).map(\.id)
+        XCTAssertEqual(persistedOrder, ["newer-card", "older-card"])
+        XCTAssertEqual(feedCardStore.cards.map(\.id), persistedOrder)
     }
 
     /// Verifies owner filtering happens without exposing another user's cards in the result.

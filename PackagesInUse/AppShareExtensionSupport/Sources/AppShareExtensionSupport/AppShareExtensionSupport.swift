@@ -16,6 +16,17 @@ public struct AppGroupJSONItemDirectoryLoadResult<Item: Sendable>: Sendable {
     }
 }
 
+/// A file preserved in an item directory's quarantine for explicit recovery.
+public struct AppGroupJSONItemDirectoryQuarantineEntry: Identifiable, Sendable {
+    public let id: String
+    public let data: Data
+
+    public init(id: String, data: Data) {
+        self.id = id
+        self.data = data
+    }
+}
+
 /// Stores identifiable JSON items as one atomic file per item in an app-group directory.
 ///
 /// External usage:
@@ -140,6 +151,56 @@ where Item: Codable & Identifiable & Sendable, Item.ID == String {
         let directoryURL = directoryURL
         try await Task.detached(priority: .utility) {
             try Self.quarantineFiles(fileURLs, in: directoryURL, fileManager: .default)
+        }.value
+    }
+
+    /// Moves all JSON item files to quarantine without interpreting their payload or owner.
+    public func quarantineAllItemFilesAsync() async throws {
+        let directoryURL = directoryURL
+        try await Task.detached(priority: .utility) {
+            let fileManager = FileManager.default
+            let fileURLs = try Self.jsonFileURLs(in: directoryURL, fileManager: fileManager)
+            guard !fileURLs.isEmpty else { return }
+
+            let quarantineDirectoryURL = directoryURL.appendingPathComponent("corrupted", isDirectory: true)
+            try fileManager.createDirectory(
+                at: quarantineDirectoryURL,
+                withIntermediateDirectories: true,
+                attributes: nil
+            )
+
+            for fileURL in fileURLs where fileManager.fileExists(atPath: fileURL.path) {
+                let quarantineURL = quarantineDirectoryURL
+                    .appendingPathComponent("\(UUID().uuidString)-\(fileURL.lastPathComponent)")
+                try fileManager.moveItem(at: fileURL, to: quarantineURL)
+            }
+        }.value
+    }
+
+    /// Returns quarantined file contents so the owning feature can offer a safe recovery path.
+    public func loadQuarantinedFilesAsync() async throws -> [AppGroupJSONItemDirectoryQuarantineEntry] {
+        let quarantineURL = directoryURL.appendingPathComponent("corrupted", isDirectory: true)
+        return try await Task.detached(priority: .utility) {
+            let fileManager = FileManager.default
+            guard fileManager.fileExists(atPath: quarantineURL.path) else { return [] }
+            return try fileManager.contentsOfDirectory(at: quarantineURL, includingPropertiesForKeys: nil)
+                .filter { !$0.hasDirectoryPath }
+                .compactMap { url in
+                    guard let data = try? Self.readData(from: url) else { return nil }
+                    return AppGroupJSONItemDirectoryQuarantineEntry(id: url.lastPathComponent, data: data)
+                }
+        }.value
+    }
+
+    /// Removes one quarantined file after its contents have been safely recovered elsewhere.
+    public func removeQuarantinedFileAsync(id: String) async throws {
+        guard !id.isEmpty, URL(fileURLWithPath: id).lastPathComponent == id,
+              !id.contains("/") else { return }
+        let quarantineURL = directoryURL.appendingPathComponent("corrupted", isDirectory: true)
+        try await Task.detached(priority: .utility) {
+            let fileURL = quarantineURL.appendingPathComponent(id, isDirectory: false)
+            guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+            try FileManager.default.removeItem(at: fileURL)
         }.value
     }
 

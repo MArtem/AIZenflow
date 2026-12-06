@@ -86,26 +86,50 @@ final class AppState {
 
     /// Signs in with the provided username and updates the source of truth user state.
     func signIn(username: String) async throws {
-        let signedInUser = try await sessionService.signIn(username: username)
-        activateAuthenticatedUser(signedInUser)
+        let previousUser = try revokeShareContextBeforeAuthenticationChange()
+        do {
+            let signedInUser = try await sessionService.signIn(username: username)
+            activateAuthenticatedUser(signedInUser)
+        } catch {
+            restoreShareContextAfterFailedAuthenticationChange(previousUser)
+            throw error
+        }
     }
 
     /// Signs in with external email/password credentials and updates the authenticated user state.
     func signIn(email: String, password: String) async throws {
-        let signedInUser = try await sessionService.signIn(email: email, password: password)
-        activateAuthenticatedUser(signedInUser)
+        let previousUser = try revokeShareContextBeforeAuthenticationChange()
+        do {
+            let signedInUser = try await sessionService.signIn(email: email, password: password)
+            activateAuthenticatedUser(signedInUser)
+        } catch {
+            restoreShareContextAfterFailedAuthenticationChange(previousUser)
+            throw error
+        }
     }
 
     /// Registers a new external account and updates the authenticated user state.
     func register(email: String, password: String) async throws {
-        let signedInUser = try await sessionService.register(email: email, password: password)
-        activateAuthenticatedUser(signedInUser)
+        let previousUser = try revokeShareContextBeforeAuthenticationChange()
+        do {
+            let signedInUser = try await sessionService.register(email: email, password: password)
+            activateAuthenticatedUser(signedInUser)
+        } catch {
+            restoreShareContextAfterFailedAuthenticationChange(previousUser)
+            throw error
+        }
     }
 
     /// Signs in with a normalized Apple identity profile and updates the source of truth user state.
     func signInWithApple(identity: AppleAuthenticationIdentity) async throws {
-        let signedInUser = try await sessionService.signInWithApple(identity: identity)
-        activateAuthenticatedUser(signedInUser)
+        let previousUser = try revokeShareContextBeforeAuthenticationChange()
+        do {
+            let signedInUser = try await sessionService.signInWithApple(identity: identity)
+            activateAuthenticatedUser(signedInUser)
+        } catch {
+            restoreShareContextAfterFailedAuthenticationChange(previousUser)
+            throw error
+        }
     }
 
     /// Updates restore preference for the active profile and applies the chosen policy immediately.
@@ -144,6 +168,10 @@ final class AppState {
 
     /// Signs out the current user and resets navigation back to the default app state.
     func signOut() {
+        guard revokeShareExtensionSessionContextBeforeSignOut() else {
+            return
+        }
+
         sessionService.signOut()
         sessionStore.setSignedOut()
         syncSessionStateFromStore()
@@ -155,7 +183,6 @@ final class AppState {
         resetNavigationToDefaultState()
         appShellViewModel.closeMenu()
         widgetContentSyncManager.clearFeed()
-        syncShareExtensionSessionContextIfNeeded()
     }
 
     /// Requests push notification authorization and APNs registration on demand.
@@ -384,15 +411,51 @@ final class AppState {
                 selectedChannelID: snapshot.selectedChannelID
             )
         } catch {
-            Task { @MainActor [errorManager] in
-                _ = await errorManager.presentableError(
-                    from: error,
-                    context: AppErrorContext(
-                        operation: "syncShareExtensionSessionContext",
-                        feature: "shareExtension"
-                    )
+            presentShareExtensionSessionContextError(error)
+        }
+    }
+
+    private func revokeShareExtensionSessionContextBeforeSignOut() -> Bool {
+        guard let shareExtensionSessionContextManager else {
+            presentShareExtensionSessionContextError(ShareExtensionSessionContextError.unavailable)
+            return false
+        }
+
+        do {
+            try shareExtensionSessionContextManager.syncContext(
+                ownerUserID: nil,
+                availableChannels: [],
+                selectedChannelID: nil
+            )
+            return true
+        } catch {
+            presentShareExtensionSessionContextError(error)
+            return false
+        }
+    }
+
+    private func revokeShareContextBeforeAuthenticationChange() throws -> AppUser? {
+        guard let currentUser else { return nil }
+        guard revokeShareExtensionSessionContextBeforeSignOut() else {
+            throw ShareExtensionSessionContextError.unavailable
+        }
+        return currentUser
+    }
+
+    private func restoreShareContextAfterFailedAuthenticationChange(_ previousUser: AppUser?) {
+        guard previousUser != nil else { return }
+        syncShareExtensionSessionContextIfNeeded()
+    }
+
+    private func presentShareExtensionSessionContextError(_ error: Error) {
+        Task { @MainActor [errorManager] in
+            _ = await errorManager.presentableError(
+                from: error,
+                context: AppErrorContext(
+                    operation: "syncShareExtensionSessionContext",
+                    feature: "shareExtension"
                 )
-            }
+            )
         }
     }
 
@@ -495,6 +558,10 @@ final class AppState {
         defer { isApplyingNavigationSnapshot = false }
         coordinator.applySnapshot(snapshot)
     }
+}
+
+private enum ShareExtensionSessionContextError: Error {
+    case unavailable
 }
 
 private enum PendingDeepLinkInput {

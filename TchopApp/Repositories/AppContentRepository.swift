@@ -264,9 +264,28 @@ struct FeedCardRepository: FeedCardPersisting {
             return
         }
 
-        for card in cards {
-            try saveCard(card, for: userID)
-        }
+        try databaseManager.writeBatch(
+            DatabaseBatchWriteOperation(swiftData: { context in
+                let encoder = JSONEncoder()
+                for card in cards {
+                    let payloadData = try encoder.encode(card)
+                    let targetCardID = card.id
+                    var descriptor = FetchDescriptor<FeedCardRecord>(
+                        predicate: #Predicate { record in
+                            record.id == targetCardID
+                        }
+                    )
+                    descriptor.fetchLimit = 1
+                    let existingRecord = try context.fetch(descriptor).first
+
+                    if let existingRecord, existingRecord.ownerUserID == userID {
+                        Self.apply(card, ownerUserID: userID, payloadData: payloadData, to: existingRecord)
+                    } else {
+                        context.insert(Self.makeRecord(from: card, ownerUserID: userID, payloadData: payloadData))
+                    }
+                }
+            })
+        ) as Void
     }
 
     func saveCard(_ card: FeedCard, for userID: String) throws {

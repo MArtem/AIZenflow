@@ -8,6 +8,14 @@ struct PendingSharedFeedCard: Codable, Identifiable, Sendable {
     var id: String { card.id }
 }
 
+struct LegacySharedFeedCardRecovery: Identifiable, Sendable {
+    let quarantineID: String
+    let card: FeedCard
+    let isFromLegacyDirectory: Bool
+
+    var id: String { quarantineID }
+}
+
 /// App-group bridge for feed cards published by the share extension.
 ///
 /// External usage:
@@ -21,19 +29,31 @@ struct PendingSharedFeedCard: Codable, Identifiable, Sendable {
 /// Concurrency:
 /// The manager stores only a sendable app-group storage mechanism and owns no mutable in-memory state.
 final class SharedFeedCardSyncManager: Sendable {
-    private static let pendingCardsDirectoryName = "share-extension-published-cards"
+    private static let legacyPendingCardsDirectoryName = "share-extension-published-cards"
+    private static let pendingCardsDirectoryName = AppGroupConfiguration.sharedDirectoryName(
+        "share-extension-published-cards"
+    )
 
     private let store: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>
+    private let legacyStore: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>?
 
     init(groupIdentifier: String) throws {
         self.store = try AppGroupJSONItemDirectoryStore(
             groupIdentifier: groupIdentifier,
             directoryName: Self.pendingCardsDirectoryName
         )
+        self.legacyStore = try AppGroupJSONItemDirectoryStore(
+            groupIdentifier: groupIdentifier,
+            directoryName: Self.legacyPendingCardsDirectoryName
+        )
     }
 
-    init(store: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>) {
+    init(
+        store: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>,
+        legacyStore: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>? = nil
+    ) {
         self.store = store
+        self.legacyStore = legacyStore
     }
 
     func publishImportedCard(_ card: FeedCard, ownerUserID: String) throws {
@@ -44,11 +64,28 @@ final class SharedFeedCardSyncManager: Sendable {
         try await store.saveAsync(PendingSharedFeedCard(ownerUserID: ownerUserID, card: card))
     }
 
+    func legacyCardsAvailableForRecovery() async throws -> [LegacySharedFeedCardRecovery] {
+        var recoveries = try await recoveryEntries(from: store, isLegacy: false)
+        if let legacyStore {
+            recoveries.append(contentsOf: try await recoveryEntries(from: legacyStore, isLegacy: true))
+        }
+        return recoveries.sorted { $0.card.createdAt > $1.card.createdAt }
+    }
+
+    /// Binds a legacy card to an owner only after the user explicitly chooses that account.
+    func recoverLegacyCard(_ recovery: LegacySharedFeedCardRecovery, for ownerUserID: String) async throws {
+        try await store.saveAsync(PendingSharedFeedCard(ownerUserID: ownerUserID, card: recovery.card))
+        let sourceStore = recovery.isFromLegacyDirectory ? legacyStore : store
+        try await sourceStore?.removeQuarantinedFileAsync(id: recovery.quarantineID)
+    }
+
     @discardableResult
     func syncPendingCards(into feedCardStore: FeedCardStore) async throws -> Int {
+        try await legacyStore?.quarantineAllItemFilesAsync()
         let loadResult = try await store.loadAllSafelyAsync()
         let importedIDs: [String] = try await MainActor.run {
             guard let ownerUserID = feedCardStore.activeUserID else { return [] }
+            try feedCardStore.reloadCards()
 
             let cards = loadResult.items
                 .filter { $0.ownerUserID == ownerUserID }
@@ -65,5 +102,23 @@ final class SharedFeedCardSyncManager: Sendable {
         try await store.quarantineFilesAsync(loadResult.failedFileURLs)
 
         return importedIDs.count
+    }
+
+    private func recoveryEntries(
+        from sourceStore: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>,
+        isLegacy: Bool
+    ) async throws -> [LegacySharedFeedCardRecovery] {
+        let entries = try await sourceStore.loadQuarantinedFilesAsync()
+        return entries.compactMap { entry in
+            let decoder = JSONDecoder()
+            let card = (try? decoder.decode(FeedCard.self, from: entry.data))
+                ?? (try? decoder.decode(PendingSharedFeedCard.self, from: entry.data))?.card
+            guard let card else { return nil }
+            return LegacySharedFeedCardRecovery(
+                quarantineID: entry.id,
+                card: card,
+                isFromLegacyDirectory: isLegacy
+            )
+        }
     }
 }

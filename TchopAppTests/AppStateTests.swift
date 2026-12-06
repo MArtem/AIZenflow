@@ -63,7 +63,7 @@ final class AppStateTests: XCTestCase {
     }
 
     /// Verifies sign out clears user and resets shell state.
-    func testSignOutClearsUserAndResetsShellState() {
+    func testSignOutClearsUserAndResetsShellState() throws {
         let restoredUser = AppUser(id: "user-3", username: "signed-in", createdAt: Date())
         let sessionService = TestUserSessionService(
             signInResult: .success(restoredUser),
@@ -81,6 +81,7 @@ final class AppStateTests: XCTestCase {
         )
 
         let shellViewModel = makeShellViewModel(isMenuOpen: true)
+        let shareExtensionSessionContextManager = try makeAppStateShareExtensionSessionContextManager()
         let state = AppState(
             coordinator: coordinator,
             appShellViewModel: shellViewModel,
@@ -94,7 +95,8 @@ final class AppStateTests: XCTestCase {
             navigationEventReporter: NavigationNoopEventReporter(),
             widgetContentSyncManager: NoopWidgetContentSyncManager(),
             pushNotificationBridge: NoopPushNotificationBridge(),
-            errorManager: AppErrorManager()
+            errorManager: AppErrorManager(),
+            shareExtensionSessionContextManager: shareExtensionSessionContextManager
         )
 
         state.signOut()
@@ -104,10 +106,59 @@ final class AppStateTests: XCTestCase {
         XCTAssertTrue(coordinator.newsRouter.path.isEmpty)
         XCTAssertFalse(shellViewModel.isMenuOpen)
         XCTAssertEqual(sessionService.signOutCallCount, 1)
+        XCTAssertFalse(try shareExtensionSessionContextManager.loadContext()?.isAuthenticated ?? true)
+    }
+
+    /// Verifies sign-out leaves the authenticated session intact when share-context revocation is unavailable.
+    func testSignOutFailsClosedWhenShareContextCannotBeRevoked() async throws {
+        let user = AppUser(id: "user-share-revoke", username: "share-revoke", createdAt: Date())
+        let sessionService = TestUserSessionService(
+            signInResult: .success(user),
+            restoreResult: .success(nil)
+        )
+        let state = makeAppState(
+            user: user,
+            sessionService: sessionService,
+            shareExtensionSessionContextManager: nil
+        )
+        try await state.signIn(username: user.username)
+
+        state.signOut()
+
+        XCTAssertEqual(state.currentUser, user)
+        XCTAssertEqual(state.sessionState, .authenticated(user))
+        XCTAssertEqual(sessionService.signOutCallCount, 0)
+    }
+
+    /// Verifies an account switch is blocked before auth changes if the old share session cannot be revoked.
+    func testAccountSwitchFailsClosedWhenShareContextCannotBeRevoked() async {
+        let oldUser = AppUser(id: "old-owner", username: "old", createdAt: Date())
+        let newUser = AppUser(id: "new-owner", username: "new", createdAt: Date())
+        let sessionService = TestUserSessionService(
+            signInResult: .success(newUser),
+            restoreResult: .success(nil)
+        )
+        let sessionStore = SessionStore()
+        let state = makeAppState(
+            sessionStore: sessionStore,
+            user: newUser,
+            sessionService: sessionService,
+            shareExtensionSessionContextManager: nil
+        )
+        await waitForAppStateRestore(state)
+        sessionStore.setAuthenticatedUser(oldUser)
+
+        do {
+            try await state.signIn(username: newUser.username)
+            XCTFail("Account switch must stop when the previous share context cannot be revoked.")
+        } catch {
+            XCTAssertEqual(state.currentUser, oldUser)
+            XCTAssertEqual(sessionService.signInCallCount, 0)
+        }
     }
 
     /// Verifies sign out clears widget feed state alongside the in-app session reset.
-    func testSignOutClearsWidgetFeed() {
+    func testSignOutClearsWidgetFeed() throws {
         let restoredUser = AppUser(id: "user-widget-clear", username: "signed-in", createdAt: Date())
         let widgetContentSyncManager = RecordingWidgetContentSyncManager()
         let state = AppState(
@@ -126,7 +177,8 @@ final class AppStateTests: XCTestCase {
             navigationEventReporter: NavigationNoopEventReporter(),
             widgetContentSyncManager: widgetContentSyncManager,
             pushNotificationBridge: NoopPushNotificationBridge(),
-            errorManager: AppErrorManager()
+            errorManager: AppErrorManager(),
+            shareExtensionSessionContextManager: try makeAppStateShareExtensionSessionContextManager()
         )
 
         state.signOut()
@@ -660,7 +712,8 @@ private func makeAppState(
     deepLinkManager: any DeepLinkManaging = TestDeepLinkManager(),
     widgetContentSyncManager: any WidgetContentSyncing = NoopWidgetContentSyncManager(),
     pushNotificationBridge: any AppPushNotificationBridging = NoopPushNotificationBridge(),
-    errorManager: any AppErrorManaging = AppErrorManager()
+    errorManager: any AppErrorManaging = AppErrorManager(),
+    shareExtensionSessionContextManager: ShareExtensionSessionContextManager? = nil
 ) -> AppState {
     AppState(
         coordinator: coordinator,
@@ -675,8 +728,32 @@ private func makeAppState(
         navigationEventReporter: NavigationNoopEventReporter(),
         widgetContentSyncManager: widgetContentSyncManager,
         pushNotificationBridge: pushNotificationBridge,
-        errorManager: errorManager
+        errorManager: errorManager,
+        shareExtensionSessionContextManager: shareExtensionSessionContextManager
     )
+}
+
+@MainActor
+private func makeAppStateShareExtensionSessionContextManager() throws -> ShareExtensionSessionContextManager {
+    let rootURL = FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString, isDirectory: true)
+    return try ShareExtensionSessionContextManager(
+        groupIdentifier: "group.test.app-state-share-session",
+        fileManager: AppStateTestAppGroupFileManager(containerURL: rootURL)
+    )
+}
+
+private final class AppStateTestAppGroupFileManager: FileManager {
+    private let sharedContainerURL: URL
+
+    init(containerURL: URL) {
+        self.sharedContainerURL = containerURL
+        super.init()
+    }
+
+    override func containerURL(forSecurityApplicationGroupIdentifier groupIdentifier: String) -> URL? {
+        sharedContainerURL
+    }
 }
 
 @MainActor

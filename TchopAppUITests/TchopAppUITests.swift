@@ -450,9 +450,10 @@ final class TchopAppUITests: XCTestCase {
         let collectionRow = application.buttons.matching(
             NSPredicate(format: "label CONTAINS %@", mixTitle)
         ).firstMatch
-        let singularCardCount = russian ? "1 карточка" : "1 card"
         XCTAssertTrue(collectionRow.waitForExistence(timeout: launchTimeout), application.debugDescription)
-        XCTAssertTrue(collectionRow.label.contains(singularCardCount), application.debugDescription)
+        let cardCount = element("mixes.collection.cardCount", in: application)
+        XCTAssertTrue(cardCount.waitForExistence(timeout: launchTimeout), application.debugDescription)
+        XCTAssertEqual(cardCount.label, russian ? "1 карточка" : "1 card", application.debugDescription)
         collectionRow.tap()
 
         let collectionCard = application.buttons.matching(

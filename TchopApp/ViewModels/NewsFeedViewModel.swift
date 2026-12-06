@@ -266,6 +266,11 @@ final class NewsFeedViewModel {
     private(set) var visibleContent = NewsFeedContent(cards: [], availability: .live)
     /// Localized feedback for a failed persisted card interaction.
     private(set) var cardUpdateErrorMessage: String?
+    private(set) var legacySharedCardRecovery: LegacySharedFeedCardRecovery?
+    private(set) var isLegacyRecoveryPromptPresented = false
+    private(set) var isRecoveringLegacySharedCard = false
+    private var dismissedLegacyRecoveryIDs: Set<String> = []
+    private var legacyRecoveryOwnerUserID: String?
     private var hasCardsInCurrentChannel = false
 
     /// Current free-text search query applied to cards from the selected channel only.
@@ -613,6 +618,56 @@ final class NewsFeedViewModel {
         cardUpdateErrorMessage = nil
     }
 
+    func dismissLegacySharedCardRecovery() {
+        if let legacySharedCardRecovery {
+            dismissedLegacyRecoveryIDs.insert(legacySharedCardRecovery.id)
+        }
+        legacySharedCardRecovery = nil
+        legacyRecoveryOwnerUserID = nil
+        isLegacyRecoveryPromptPresented = false
+    }
+
+    func hideLegacySharedCardRecoveryPrompt() {
+        isLegacyRecoveryPromptPresented = false
+    }
+
+    func recoverLegacySharedCardForCurrentAccount() {
+        guard !isRecoveringLegacySharedCard,
+              let recovery = legacySharedCardRecovery,
+              let ownerUserID = feedCardStore.activeUserID,
+              let sharedFeedCardSyncManager
+        else { return }
+        guard ownerUserID == legacyRecoveryOwnerUserID else {
+            legacySharedCardRecovery = nil
+            legacyRecoveryOwnerUserID = nil
+            isLegacyRecoveryPromptPresented = false
+            return
+        }
+
+        isLegacyRecoveryPromptPresented = false
+        isRecoveringLegacySharedCard = true
+        Task { @MainActor [weak self, errorManager] in
+            guard let self else { return }
+            defer { self.isRecoveringLegacySharedCard = false }
+            do {
+                try await sharedFeedCardSyncManager.recoverLegacyCard(recovery, for: ownerUserID)
+                _ = try await sharedFeedCardSyncManager.syncPendingCards(into: self.feedCardStore)
+                self.handleChannelCardsChanged()
+                self.legacySharedCardRecovery = nil
+                self.legacyRecoveryOwnerUserID = nil
+                await self.loadNextLegacyRecoveryIfAvailable(using: sharedFeedCardSyncManager)
+            } catch {
+                if self.legacySharedCardRecovery?.id == recovery.id {
+                    self.isLegacyRecoveryPromptPresented = true
+                }
+                _ = await errorManager.presentableError(
+                    from: error,
+                    context: AppErrorContext(operation: "recoverLegacySharedCard", feature: "newsFeed")
+                )
+            }
+        }
+    }
+
     private func presentCardUpdateFailure(_ error: Error, revision: Int) {
         Task { @MainActor [weak self, errorManager] in
             let presentation = await errorManager.presentableError(
@@ -631,37 +686,70 @@ final class NewsFeedViewModel {
     }
 
     func translatedRoute(for route: NewsRoute) -> NewsRoute {
+        let resolvedRoute = resolvingLegacyMediaRoute(for: route)
         guard
-            let cardID = route.cardID,
+            let cardID = resolvedRoute.cardID,
             let snapshot = cardTranslationStore.snapshot(for: cardID)
+        else {
+            return resolvedRoute
+        }
+
+        switch resolvedRoute.destinationID {
+        case "photo-details", "video-details", "audio-details", "pdf-details":
+            return NewsRoute(
+                id: resolvedRoute.id,
+                cardID: resolvedRoute.cardID,
+                destinationID: resolvedRoute.destinationID,
+                title: snapshot.text(for: .headline)
+                    ?? snapshot.text(for: .photoHeadline)
+                    ?? resolvedRoute.title,
+                subtitle: resolvedRoute.subtitle,
+                bodyText: snapshot.text(for: .text)
+                    ?? snapshot.text(for: .subheadline)
+                    ?? snapshot.text(for: .photoSummary)
+                    ?? resolvedRoute.bodyText,
+                accentLabel: snapshot.text(for: .photoTranslationLabel) ?? resolvedRoute.accentLabel
+            )
+        case "text-details":
+            return NewsRoute(
+                id: resolvedRoute.id,
+                cardID: resolvedRoute.cardID,
+                destinationID: resolvedRoute.destinationID,
+                title: snapshot.text(for: .headline)
+                    ?? snapshot.text(for: .text)
+                    ?? snapshot.text(for: .textCategoryTitle)
+                    ?? resolvedRoute.title,
+                subtitle: resolvedRoute.subtitle,
+                bodyText: snapshot.text(for: .text)
+                    ?? snapshot.text(for: .subheadline)
+                    ?? snapshot.text(for: .textHeadline)
+                    ?? resolvedRoute.bodyText,
+                accentLabel: resolvedRoute.accentLabel
+            )
+        default:
+            return resolvedRoute
+        }
+    }
+
+    private func resolvingLegacyMediaRoute(for route: NewsRoute) -> NewsRoute {
+        guard
+            route.destinationID == "photo-details",
+            let cardID = route.cardID,
+            let card = feedCardStore.cards.first(where: { $0.id == cardID }),
+            card.kind != .photo
         else {
             return route
         }
 
-        switch route.destinationID {
-        case "photo-details", "video-details", "audio-details", "pdf-details":
-            return NewsRoute(
-                id: route.id,
-                cardID: route.cardID,
-                destinationID: route.destinationID,
-                title: snapshot.text(for: .photoHeadline) ?? route.title,
-                subtitle: route.subtitle,
-                bodyText: snapshot.text(for: .photoSummary) ?? route.bodyText,
-                accentLabel: snapshot.text(for: .photoTranslationLabel) ?? route.accentLabel
-            )
-        case "text-details":
-            return NewsRoute(
-                id: route.id,
-                cardID: route.cardID,
-                destinationID: route.destinationID,
-                title: snapshot.text(for: .textCategoryTitle) ?? route.title,
-                subtitle: route.subtitle,
-                bodyText: snapshot.text(for: .textHeadline) ?? route.bodyText,
-                accentLabel: route.accentLabel
-            )
-        default:
-            return route
-        }
+        return NewsRoute(
+            id: route.id,
+            cardID: route.cardID,
+            destinationID: "\(card.kind.rawValue)-details",
+            title: route.title,
+            subtitle: route.subtitle,
+            bodyText: route.bodyText,
+            accentLabel: route.accentLabel
+        )
     }
 
     private func translateCard(
@@ -779,11 +867,10 @@ final class NewsFeedViewModel {
 
         do {
             let importedCount = try await sharedFeedCardSyncManager.syncPendingCards(into: feedCardStore)
-            guard importedCount > 0 else {
-                return
+            if importedCount > 0 {
+                handleChannelCardsChanged()
             }
-
-            handleChannelCardsChanged()
+            await loadNextLegacyRecoveryIfAvailable(using: sharedFeedCardSyncManager)
         } catch {
             _ = await errorManager.presentableError(
                 from: error,
@@ -791,6 +878,23 @@ final class NewsFeedViewModel {
                     operation: "syncSharedFeedCards",
                     feature: "newsFeed"
                 )
+            )
+        }
+    }
+
+    private func loadNextLegacyRecoveryIfAvailable(
+        using manager: SharedFeedCardSyncManager
+    ) async {
+        do {
+            guard let ownerUserID = feedCardStore.activeUserID else { return }
+            let recoveries = try await manager.legacyCardsAvailableForRecovery()
+            legacySharedCardRecovery = recoveries.first { !dismissedLegacyRecoveryIDs.contains($0.id) }
+            legacyRecoveryOwnerUserID = legacySharedCardRecovery == nil ? nil : ownerUserID
+            isLegacyRecoveryPromptPresented = legacySharedCardRecovery != nil
+        } catch {
+            _ = await errorManager.presentableError(
+                from: error,
+                context: AppErrorContext(operation: "loadLegacySharedCardRecovery", feature: "newsFeed")
             )
         }
     }
