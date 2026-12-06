@@ -41,7 +41,7 @@ final class FeedCardStore {
 
     private let repository: any FeedCardPersisting
     private var persistedCards: [FeedCard]
-    private var activeUserID: String?
+    private(set) var activeUserID: String?
 
     init(repository: any FeedCardPersisting) {
         self.repository = repository
@@ -1048,7 +1048,7 @@ final class AppShellViewModel {
 
         do {
             try shareExtensionSessionContextManager.syncContext(
-                isAuthenticated: true,
+                ownerUserID: feedCardStore.activeUserID,
                 availableChannels: snapshot.availableChannels,
                 selectedChannelID: snapshot.selectedChannelID
             )

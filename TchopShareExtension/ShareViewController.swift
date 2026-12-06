@@ -107,7 +107,8 @@ final class ShareViewController: UIViewController {
         do {
             guard
                 let sessionContext = try shareExtensionSessionContextManager.loadContext(),
-                sessionContext.isAuthenticated
+                sessionContext.isAuthenticated,
+                let ownerUserID = sessionContext.ownerUserID
             else {
                 guard !Task.isCancelled else { return }
                 installRootView(
@@ -126,6 +127,7 @@ final class ShareViewController: UIViewController {
                 try Task.checkCancellation()
                 composerViewModel = try makeComposerViewModel(
                     sessionContext: sessionContext,
+                    ownerUserID: ownerUserID,
                     importedItems: importedItems,
                     sharedFeedCardSyncManager: sharedFeedCardSyncManager
                 )
@@ -174,6 +176,7 @@ final class ShareViewController: UIViewController {
 
     private func makeComposerViewModel(
         sessionContext: ShareExtensionSessionContext,
+        ownerUserID: String,
         importedItems: [ShareImportedItem],
         sharedFeedCardSyncManager: SharedFeedCardSyncManager
     ) throws -> FeedComposerViewModel {
@@ -199,7 +202,7 @@ final class ShareViewController: UIViewController {
                 }
 
                 do {
-                    try sharedFeedCardSyncManager.publishImportedCard(feedCard)
+                    try sharedFeedCardSyncManager.publishImportedCard(feedCard, ownerUserID: ownerUserID)
                     self.publishedImportedFileURLStrings = Self.importedFileURLStrings(in: feedCard)
                 } catch {
                     self.publishFailureMessage = AppLocalization.text("share.failure.publish.message")

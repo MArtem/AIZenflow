@@ -1,5 +1,13 @@
 import Foundation
 
+/// App-group outbox record bound to the owner at publication.
+struct PendingSharedFeedCard: Codable, Identifiable, Sendable {
+    let ownerUserID: String
+    let card: FeedCard
+
+    var id: String { card.id }
+}
+
 /// App-group bridge for feed cards published by the share extension.
 ///
 /// External usage:
@@ -15,7 +23,7 @@ import Foundation
 final class SharedFeedCardSyncManager: Sendable {
     private static let pendingCardsDirectoryName = "share-extension-published-cards"
 
-    private let store: AppGroupJSONItemDirectoryStore<FeedCard>
+    private let store: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>
 
     init(groupIdentifier: String) throws {
         self.store = try AppGroupJSONItemDirectoryStore(
@@ -24,32 +32,38 @@ final class SharedFeedCardSyncManager: Sendable {
         )
     }
 
-    init(store: AppGroupJSONItemDirectoryStore<FeedCard>) {
+    init(store: AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>) {
         self.store = store
     }
 
-    func publishImportedCard(_ card: FeedCard) throws {
-        try store.save(card)
+    func publishImportedCard(_ card: FeedCard, ownerUserID: String) throws {
+        try store.save(PendingSharedFeedCard(ownerUserID: ownerUserID, card: card))
     }
 
-    func publishImportedCard(_ card: FeedCard) async throws {
-        try await store.saveAsync(card)
+    func publishImportedCard(_ card: FeedCard, ownerUserID: String) async throws {
+        try await store.saveAsync(PendingSharedFeedCard(ownerUserID: ownerUserID, card: card))
     }
 
     @discardableResult
     func syncPendingCards(into feedCardStore: FeedCardStore) async throws -> Int {
         let loadResult = try await store.loadAllSafelyAsync()
-        let cards = loadResult.items.sorted { $0.createdAt > $1.createdAt }
+        let importedIDs: [String] = try await MainActor.run {
+            guard let ownerUserID = feedCardStore.activeUserID else { return [] }
 
-        if !cards.isEmpty {
-            try await MainActor.run {
-                try feedCardStore.sync(cards)
-            }
-            try await store.removeItemsAsync(withIDs: cards.map(\.id))
+            let cards = loadResult.items
+                .filter { $0.ownerUserID == ownerUserID }
+                .map(\.card)
+                .sorted { $0.createdAt > $1.createdAt }
+            try feedCardStore.sync(cards)
+            return cards.map(\.id)
+        }
+        if !importedIDs.isEmpty {
+            try await store.removeItemsAsync(withIDs: importedIDs)
         }
 
+        // Older outbox files have no owner and cannot be assigned to the current account.
         try await store.quarantineFilesAsync(loadResult.failedFileURLs)
 
-        return cards.count
+        return importedIDs.count
     }
 }

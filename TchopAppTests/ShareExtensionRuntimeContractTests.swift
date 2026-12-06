@@ -280,13 +280,16 @@ final class ShareExtensionRuntimeContractTests: XCTestCase {
         let rootURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         let fileManager = TestAppGroupFileManager(containerURL: rootURL)
-        let store = try AppGroupJSONItemDirectoryStore<FeedCard>(
+        let store = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
             groupIdentifier: "group.test.share-runtime",
             directoryName: "pending-share-cards",
             fileManager: fileManager
         )
         let syncManager = SharedFeedCardSyncManager(store: store)
         let feedCardStore = makeTestFeedCardStore()
+        let legacyCard = makeTextFeedCard(id: "legacy-ownerless", text: "Legacy shared text")
+        let legacyURL = rootURL.appendingPathComponent("pending-share-cards/legacy-ownerless.json")
+        try JSONEncoder().encode(legacyCard).write(to: legacyURL)
         let card = FeedCard(
             id: "shared-card-1",
             channelID: "channel-1",
@@ -302,7 +305,18 @@ final class ShareExtensionRuntimeContractTests: XCTestCase {
             displayMode: .expanded
         )
 
-        try await syncManager.publishImportedCard(card)
+        try await syncManager.publishImportedCard(card, ownerUserID: "test-user")
+
+        let otherAccountStore = makeTestFeedCardStore(userID: "other-user")
+        let otherAccountCount = try await syncManager.syncPendingCards(into: otherAccountStore)
+        XCTAssertEqual(otherAccountCount, 0)
+        XCTAssertTrue(otherAccountStore.cards.isEmpty)
+        XCTAssertEqual(try store.loadAll().map(\.id), [card.id])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacyURL.path))
+        let retiredFiles = try FileManager.default.contentsOfDirectory(
+            atPath: rootURL.appendingPathComponent("pending-share-cards/corrupted").path
+        )
+        XCTAssertTrue(retiredFiles.contains { $0.hasSuffix("-legacy-ownerless.json") })
 
         let syncedCount = try await syncManager.syncPendingCards(into: feedCardStore)
 
@@ -420,13 +434,14 @@ final class ShareExtensionSessionContextManagerTests: XCTestCase {
         let manager = try makeManager()
 
         try manager.syncContext(
-            isAuthenticated: true,
+            ownerUserID: "test-user",
             availableChannels: [AppChannel.product, AppChannel.community],
             selectedChannelID: AppChannel.community.id
         )
 
         let context = try XCTUnwrap(manager.loadContext())
         XCTAssertTrue(context.isAuthenticated)
+        XCTAssertEqual(context.ownerUserID, "test-user")
         XCTAssertEqual(context.availableChannels, [AppChannel.product, AppChannel.community])
         XCTAssertEqual(context.selectedChannelID, AppChannel.community.id)
     }
@@ -436,13 +451,14 @@ final class ShareExtensionSessionContextManagerTests: XCTestCase {
         let manager = try makeManager()
 
         try manager.syncContext(
-            isAuthenticated: false,
+            ownerUserID: nil,
             availableChannels: [AppChannel.product, AppChannel.community],
             selectedChannelID: AppChannel.community.id
         )
 
         let context = try XCTUnwrap(manager.loadContext())
         XCTAssertFalse(context.isAuthenticated)
+        XCTAssertNil(context.ownerUserID)
         XCTAssertTrue(context.availableChannels.isEmpty)
         XCTAssertNil(context.selectedChannelID)
     }

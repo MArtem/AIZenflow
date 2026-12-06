@@ -239,6 +239,7 @@ final class AppState {
                 sessionStore.setSignedOut()
                 syncSessionStateFromStore()
                 appShellViewModel.clearFeedScope()
+                syncShareExtensionSessionContextIfNeeded()
             }
         } catch {
             _ = await errorManager.presentableError(
@@ -251,6 +252,7 @@ final class AppState {
             sessionStore.setSignedOut()
             syncSessionStateFromStore()
             appShellViewModel.clearFeedScope()
+            syncShareExtensionSessionContextIfNeeded()
         }
     }
 
@@ -376,15 +378,8 @@ final class AppState {
 
         do {
             let snapshot = channelsStore.selectionSnapshot
-            let isAuthenticated: Bool
-            if case .authenticated = sessionState {
-                isAuthenticated = true
-            } else {
-                isAuthenticated = false
-            }
-
             try shareExtensionSessionContextManager.syncContext(
-                isAuthenticated: isAuthenticated,
+                ownerUserID: currentUser?.id,
                 availableChannels: snapshot.availableChannels,
                 selectedChannelID: snapshot.selectedChannelID
             )

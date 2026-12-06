@@ -3,6 +3,7 @@ import Foundation
 /// Small app-group snapshot that lets the share extension know whether app composer can run.
 struct ShareExtensionSessionContext: Codable, Equatable, Sendable {
     let isAuthenticated: Bool
+    let ownerUserID: String?
     let availableChannels: [AppChannel]
     let selectedChannelID: String?
 }
@@ -44,15 +45,16 @@ final class ShareExtensionSessionContextManager {
     }
 
     func syncContext(
-        isAuthenticated: Bool,
+        ownerUserID: String?,
         availableChannels: [AppChannel],
         selectedChannelID: String?
     ) throws {
         try store.save(
             ShareExtensionSessionContext(
-                isAuthenticated: isAuthenticated,
-                availableChannels: isAuthenticated ? availableChannels : [],
-                selectedChannelID: isAuthenticated ? selectedChannelID : nil
+                isAuthenticated: ownerUserID != nil,
+                ownerUserID: ownerUserID,
+                availableChannels: ownerUserID == nil ? [] : availableChannels,
+                selectedChannelID: ownerUserID == nil ? nil : selectedChannelID
             )
         )
     }
