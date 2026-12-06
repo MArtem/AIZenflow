@@ -125,6 +125,9 @@
 
 "news.destination.title.text" = "Текст";
 "news.destination.title.photo" = "Фото";
+"news.destination.title.video" = "Видео";
+"news.destination.title.audio" = "Аудио";
+"news.destination.title.pdf" = "PDF";
 
 "shell.sideMenu.footer" = "Выберите раздел здесь или в нижней панели. Оба источника используют одно состояние вкладок.";
 "channel.header.title" = "App";

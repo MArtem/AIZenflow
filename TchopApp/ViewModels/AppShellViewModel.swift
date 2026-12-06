@@ -159,6 +159,7 @@ final class MixesViewModel {
         case loading
         case loadFailed
         case feedCardLoadFailed
+        case cardUnavailable(collectionID: String)
         case available
         case unavailable
     }
@@ -290,13 +291,13 @@ final class MixesViewModel {
         guard let cardID = newsRoute.cardID,
               collection.cardIDs.contains(cardID)
         else {
-            return .unavailable
+            return .cardUnavailable(collectionID: collectionID)
         }
         guard feedCardStore.loadError == nil else {
             return .feedCardLoadFailed
         }
-        guard feedCardStore.cards.contains(where: { $0.id == cardID }) else {
-            return .unavailable
+        guard feedCardStore.cardIDs.contains(cardID) else {
+            return .cardUnavailable(collectionID: collectionID)
         }
         return .available
     }

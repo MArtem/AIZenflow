@@ -639,7 +639,7 @@ final class NewsFeedViewModel {
         }
 
         switch route.destinationID {
-        case "photo-details":
+        case "photo-details", "video-details", "audio-details", "pdf-details":
             return NewsRoute(
                 id: route.id,
                 cardID: route.cardID,

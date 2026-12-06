@@ -206,17 +206,13 @@ struct MixesTabRootView: View {
                     .frame(maxWidth: .infinity, minHeight: 160)
                     .accessibilityIdentifier("mixes.loadingRoute")
             }
+        case let .cardUnavailable(collectionID):
+            MixesCardUnavailableView {
+                router.returnToMixCollection(id: collectionID)
+            }
         case .unavailable:
-            if route.newsRoute != nil,
-               let collectionID = route.collectionID,
-               viewModel.collections.contains(where: { $0.id == collectionID }) {
-                MixesCardUnavailableView {
-                    router.pop()
-                }
-            } else {
-                MixesCollectionUnavailableView(reservesBottomChrome: true) {
-                    router.popToRoot()
-                }
+            MixesCollectionUnavailableView(reservesBottomChrome: true) {
+                router.popToRoot()
             }
         case .available:
             if route.newsRoute != nil {
@@ -877,6 +873,18 @@ private struct MixesStateScrollView<Content: View>: View {
                     .frame(height: BottomTabBar.occupiedHeight)
                     .accessibilityHidden(true)
             }
+        }
+    }
+}
+
+extension TabRouter where Route == MixesRoute {
+    /// Returns to the collection, including when a restored path has no matching parent.
+    func returnToMixCollection(id: String) {
+        if let parent = path.dropLast().last,
+           parent.collectionID == id, parent.newsRoute == nil {
+            pop()
+        } else {
+            replacePath(with: [.localCollection(id: id)])
         }
     }
 }

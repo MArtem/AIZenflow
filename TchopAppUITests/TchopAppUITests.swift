@@ -120,7 +120,7 @@ final class TchopAppUITests: XCTestCase {
         exerciseMixesJourney(in: application, russian: false)
     }
 
-    /// Verifies the full local Mixes journey with Russian copy and account-local state.
+    /// Verifies the local Mixes journey with Russian copy in one signed-in session.
     func testMixesJourneyInRussian() {
         continueAfterFailure = false
         let application = makeApplication(

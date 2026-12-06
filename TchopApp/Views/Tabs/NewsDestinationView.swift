@@ -48,14 +48,8 @@ struct NewsDestinationView: View {
                 .accessibilityHidden(true)
         }
         .background(AppTheme.canvasBackground)
-        .navigationTitle(titleForNavigationBar)
+        .navigationTitle(AppLocalization.text(route.navigationTitleKey))
         .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var titleForNavigationBar: String {
-        route.destinationID == "text-details"
-            ? AppLocalization.text("news.destination.title.text")
-            : AppLocalization.text("news.destination.title.photo")
     }
 }
 

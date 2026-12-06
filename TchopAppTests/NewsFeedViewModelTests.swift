@@ -771,6 +771,34 @@ final class NewsFeedModelContractTests: XCTestCase {
         XCTAssertEqual(scopedContent.availability, availability)
     }
 
+    func testMediaCardsHaveDistinctDetailDestinations() {
+        let expectedDestinations: [(NewsFeedCardKind, String)] = [
+            (.photo, "photo-details"),
+            (.video, "video-details"),
+            (.audio, "audio-details"),
+            (.pdf, "pdf-details")
+        ]
+
+        for (kind, destinationID) in expectedDestinations {
+            let card = FeedCard(
+                id: kind.rawValue,
+                channelID: AppChannel.defaultChannel.id,
+                createdAt: Date(timeIntervalSince1970: 1),
+                kind: kind,
+                orderedTextContent: [FeedTextContent(kind: .headline, text: "Media title")],
+                sourceContent: nil,
+                mediaContent: nil,
+                isLiked: false,
+                commentsCount: 0,
+                displayMode: .expanded
+            )
+            XCTAssertEqual(card.detailRoute.destinationID, destinationID)
+            let mixRoute = card.newsFeedCard.mixesDetailRoute(in: "mix").newsRoute
+            XCTAssertEqual(mixRoute?.destinationID, destinationID)
+            XCTAssertEqual(mixRoute?.navigationTitleKey, "news.destination.title.\(kind.rawValue)")
+        }
+    }
+
     /// Verifies feed-card detail routing uses headline/text/source fallbacks without exposing storage details.
     func testFeedCardDetailRouteUsesHeadlineTextAndSourceFallbacks() {
         let card = FeedCard(
@@ -1529,10 +1557,21 @@ final class MixesViewModelTests: XCTestCase {
         XCTAssertEqual(activeViewModel.routeAvailability(for: unscopedNestedRoute), .unavailable)
 
         activeViewModel.removeCard(id: card.id, from: collection.id)
-        XCTAssertEqual(activeViewModel.routeAvailability(for: restoredCardRoute), .unavailable)
+        let missingCardState = activeViewModel.routeAvailability(for: restoredCardRoute)
+        XCTAssertEqual(missingCardState, .cardUnavailable(collectionID: collection.id))
+        guard case let .cardUnavailable(parentID) = missingCardState else { return }
+        let restoredRouter = TabRouter(path: restoredSnapshot.mixesPath)
+        restoredRouter.returnToMixCollection(id: parentID)
+        XCTAssertEqual(restoredRouter.path, [collectionRoute])
+
+        let orphanRouter = TabRouter(path: [restoredCardRoute])
+        orphanRouter.returnToMixCollection(id: parentID)
+        XCTAssertEqual(orphanRouter.path.map(\.collectionID), [collection.id])
+        XCTAssertNil(orphanRouter.path.first?.newsRoute)
+
         feedCardRepository.failsNextLoad = true
         XCTAssertFalse(activeViewModel.retryLoadingFeedCards())
-        XCTAssertEqual(activeViewModel.routeAvailability(for: restoredCardRoute), .unavailable)
+        XCTAssertEqual(activeViewModel.routeAvailability(for: restoredCardRoute), missingCardState)
         XCTAssertTrue(activeViewModel.retryLoadingFeedCards())
 
         activeViewModel.addCard(id: card.id, to: collection.id)

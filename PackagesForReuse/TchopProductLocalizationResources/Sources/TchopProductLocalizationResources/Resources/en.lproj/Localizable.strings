@@ -123,6 +123,9 @@
 
 "news.destination.title.text" = "Text";
 "news.destination.title.photo" = "Photo";
+"news.destination.title.video" = "Video";
+"news.destination.title.audio" = "Audio";
+"news.destination.title.pdf" = "PDF";
 
 "shell.sideMenu.footer" = "Select a destination here or from the bottom bar. Both stay in sync through the same tab state.";
 "channel.header.title" = "App";

@@ -10,6 +10,16 @@ struct NewsRoute: Hashable, Identifiable, Codable {
     let bodyText: String
     let accentLabel: String?
 
+    var navigationTitleKey: String {
+        switch destinationID {
+        case "text-details": "news.destination.title.text"
+        case "video-details": "news.destination.title.video"
+        case "audio-details": "news.destination.title.audio"
+        case "pdf-details": "news.destination.title.pdf"
+        default: "news.destination.title.photo"
+        }
+    }
+
     /// Creates a new NewsRoute instance.
     init(
         id: UUID = UUID(),
