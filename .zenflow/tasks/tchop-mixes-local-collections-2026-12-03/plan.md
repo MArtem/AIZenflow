@@ -158,3 +158,12 @@
 - Проверки после фиксов: 12 MixesViewModel tests на iOS 27; repository/migration 3/3 на iOS 18.2 и iOS 27; EN/RU Mixes journey по 1/1 на каждой версии; Accessibility XXXL 1/1 на каждой версии; TchopAppOcean Debug build на каждой версии. Полный suite не запускался.
 - Наблюдаемая корректировка процесса: сначала accessibility query по контейнеру не совпал с фактическим AX tree, а длинная строка и точное совпадение конца label были нестабильны на XXXL. Финальная UI-проверка использует body по ID, короткий fixture и измеряемый frame для панели; тело detail имеет измеренную высоту больше 150 pt и остаётся выше нижнего chrome после прокрутки. Нельзя засчитывать ложноположительный geometry check; проверять реальный target и измеренную границу.
 - Повторно используемое правило commit-batch уже опубликовано в canonical Documentation Vault. Не заявлять об обучении модели; наблюдения этого PR остаются task-local и требуют независимого подтверждения перед promotion в reusable baseline.
+
+### PR review corrections — 2026-12-06
+
+- [x] Ограничить Debug AX geometry marker явным `TCHOP_UI_TEST_MODE` — commit `9c5921e`.
+- [x] Сделать route/picker error и empty states прокручиваемыми; резервировать нижний chrome для pushed routes при accessibility Dynamic Type — commit `9aa98dad`.
+- [x] Отличать недоступную карточку в сохранившейся подборке от недоступной коллекции, дать возврат ровно на одну ступень, добавить EN/RU текст в активный и reuse package resource trees — commit `55ca0fac`.
+- [x] Запустить затронутые тесты и Debug builds на iOS 18.2 и iOS 27; проверить четыре локализационных файла и полный diff.
+- [x] Отправить три code-fix commits в PR #26 и сверить live head `55ca0fac`.
+- [ ] Дождаться отдельного ревью текущего PR от пользователя; не запускать ручные Simulator acceptance journeys до пользовательского сигнала, что багов нет.
