@@ -359,6 +359,8 @@
 "mixes.delete.confirm.message" = "Подборка «%@» будет удалена. Карточки ленты сохранятся.";
 "mixes.collection.empty.title" = "В подборке пока нет карточек";
 "mixes.collection.empty.message" = "Добавьте сюда карточки из ленты.";
+"mixes.card.unavailable.title" = "Карточка недоступна";
+"mixes.card.unavailable.message" = "Эта карточка больше недоступна в этой подборке.";
 "mixes.card.unknownChannel" = "Неизвестный канал";
 "mixes.cardPicker.title" = "Добавить карточки в «%@»";
 "mixes.cardPicker.loadFailure.title" = "Не удалось загрузить карточки ленты";

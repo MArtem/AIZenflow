@@ -207,8 +207,16 @@ struct MixesTabRootView: View {
                     .accessibilityIdentifier("mixes.loadingRoute")
             }
         case .unavailable:
-            MixesCollectionUnavailableView(reservesBottomChrome: true) {
-                router.popToRoot()
+            if route.newsRoute != nil,
+               let collectionID = route.collectionID,
+               viewModel.collections.contains(where: { $0.id == collectionID }) {
+                MixesCardUnavailableView {
+                    router.pop()
+                }
+            } else {
+                MixesCollectionUnavailableView(reservesBottomChrome: true) {
+                    router.popToRoot()
+                }
             }
         case .available:
             if route.newsRoute != nil {
@@ -820,6 +828,23 @@ private struct MixesCollectionUnavailableView: View {
                 action: onReturnToList
             )
             .accessibilityIdentifier("mixes.unavailable")
+        }
+    }
+}
+
+private struct MixesCardUnavailableView: View {
+    let onReturnToCollection: () -> Void
+
+    var body: some View {
+        MixesStateScrollView(reservesBottomChrome: true) {
+            MixesMessageStateView(
+                systemImage: "rectangle.stack",
+                title: AppLocalization.text("mixes.card.unavailable.title"),
+                message: AppLocalization.text("mixes.card.unavailable.message"),
+                actionTitle: AppLocalization.text("common.back"),
+                action: onReturnToCollection
+            )
+            .accessibilityIdentifier("mixes.cardUnavailable")
         }
     }
 }

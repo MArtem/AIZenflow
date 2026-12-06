@@ -351,6 +351,8 @@
 "mixes.delete.confirm.message" = "Deleting “%@” won't delete its feed cards.";
 "mixes.collection.empty.title" = "No cards in this mix";
 "mixes.collection.empty.message" = "Add cards from your feed to see them here.";
+"mixes.card.unavailable.title" = "Card unavailable";
+"mixes.card.unavailable.message" = "This card is no longer available in this mix.";
 "mixes.card.unknownChannel" = "Unknown channel";
 "mixes.cardPicker.title" = "Add cards to %@";
 "mixes.cardPicker.loadFailure.title" = "Couldn't load feed cards";
