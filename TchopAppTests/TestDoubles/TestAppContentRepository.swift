@@ -16,6 +16,8 @@ final class TestFeedCardRepository: FeedCardPersisting {
     private(set) var savedBatches: [[FeedCard]] = []
     private(set) var savedSingleCards: [FeedCard] = []
     private(set) var savedCards: [FeedCard]
+    private(set) var loadCount = 0
+    var failsNextLoad = false
     private let userID: String
 
     /// Creates a feed-card repository double seeded with already persisted cards.
@@ -27,6 +29,11 @@ final class TestFeedCardRepository: FeedCardPersisting {
     /// Returns the current persisted card snapshot.
     func loadCards(for userID: String) throws -> [FeedCard] {
         try validate(userID)
+        loadCount += 1
+        if failsNextLoad {
+            failsNextLoad = false
+            throw TestFeedCardRepositoryError.loadFailed
+        }
         return savedCards
     }
 
@@ -59,6 +66,93 @@ final class TestFeedCardRepository: FeedCardPersisting {
 
 private enum TestFeedCardRepositoryError: Error {
     case unexpectedUser
+    case loadFailed
+}
+
+
+@MainActor
+final class TestMixCollectionRepository: MixCollectionPersisting {
+    private var collections: [String: MixCollection] = [:]
+    private var owners: [String: String] = [:]
+    var failsNextLoad = false
+    var failsNextMutation = false
+
+    func loadCollections(for userID: String) throws -> [MixCollection] {
+        if failsNextLoad {
+            failsNextLoad = false
+            throw TestMixCollectionRepositoryError.failed
+        }
+        return collections.values
+            .filter { owners[$0.id] == userID }
+            .sorted { $0.createdAt > $1.createdAt }
+    }
+
+    func createCollection(title: String, for userID: String) throws -> MixCollection {
+        try checkMutation()
+        let collection = MixCollection(id: UUID().uuidString, title: title, createdAt: Date(), cardIDs: [])
+        collections[collection.id] = collection
+        owners[collection.id] = userID
+        return collection
+    }
+
+    func renameCollection(id: String, title: String, for userID: String) throws {
+        try checkMutation()
+        guard let collection = collections[id], owners[id] == userID else {
+            throw MixCollectionRepositoryError.collectionNotFound
+        }
+        collections[id] = MixCollection(
+            id: collection.id,
+            title: title,
+            createdAt: collection.createdAt,
+            cardIDs: collection.cardIDs
+        )
+    }
+
+    func deleteCollection(id: String, for userID: String) throws {
+        try checkMutation()
+        guard owners[id] == userID else {
+            throw MixCollectionRepositoryError.collectionNotFound
+        }
+        collections[id] = nil
+        owners[id] = nil
+    }
+
+    func addCard(id cardID: String, to collectionID: String, for userID: String) throws {
+        try checkMutation()
+        guard let collection = collections[collectionID], owners[collectionID] == userID else {
+            throw MixCollectionRepositoryError.collectionNotFound
+        }
+        collections[collectionID] = MixCollection(
+            id: collection.id,
+            title: collection.title,
+            createdAt: collection.createdAt,
+            cardIDs: collection.cardIDs.union([cardID])
+        )
+    }
+
+    func removeCard(id cardID: String, from collectionID: String, for userID: String) throws {
+        try checkMutation()
+        guard let collection = collections[collectionID], owners[collectionID] == userID else {
+            throw MixCollectionRepositoryError.collectionNotFound
+        }
+        collections[collectionID] = MixCollection(
+            id: collection.id,
+            title: collection.title,
+            createdAt: collection.createdAt,
+            cardIDs: collection.cardIDs.subtracting([cardID])
+        )
+    }
+
+    private func checkMutation() throws {
+        if failsNextMutation {
+            failsNextMutation = false
+            throw TestMixCollectionRepositoryError.failed
+        }
+    }
+}
+
+enum TestMixCollectionRepositoryError: Error {
+    case failed
 }
 
 /// Creates a disposable in-memory SwiftData database manager for app tests.

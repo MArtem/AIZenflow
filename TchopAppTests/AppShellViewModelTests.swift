@@ -144,6 +144,33 @@ final class AppShellViewModelTests: XCTestCase {
         XCTAssertEqual(context.availableChannels, AppChannel.allKnown)
     }
 
+    /// Verifies authenticating a user drains cards published by the share extension.
+    func testActivatingFeedScopeDrainsPendingSharedCards() async throws {
+        let rootURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let store = try AppGroupJSONItemDirectoryStore<PendingSharedFeedCard>(
+            groupIdentifier: "group.test.shell-pending-cards",
+            directoryName: "pending-share-cards",
+            fileManager: ShellTestAppGroupFileManager(containerURL: rootURL)
+        )
+        let syncManager = SharedFeedCardSyncManager(store: store)
+        let card = makeTextFeedCard(id: "pending-after-auth", text: "Published while host was signed out")
+        try await syncManager.publishImportedCard(card, ownerUserID: "test-user")
+
+        let feedCardStore = makeTestFeedCardStore()
+        feedCardStore.clearUser()
+        let viewModel = makeShellViewModel(
+            feedCardStore: feedCardStore,
+            sharedFeedCardSyncManager: syncManager
+        )
+
+        viewModel.activateFeedScope(for: "test-user")
+        await waitUntil(viewModel.newsFeedViewModel.visibleContent.cards.contains { $0.id == card.id })
+
+        XCTAssertTrue(try store.loadAll().isEmpty)
+        XCTAssertEqual(feedCardStore.cards.map(\.id), [card.id])
+    }
+
     /// Verifies publishing composer content updates the feed and clears the active composer presentation.
     func testPublishComposerRefreshesFeedAndDismissesComposer() throws {
         let viewModel = makeShellViewModel()
@@ -179,6 +206,7 @@ final class AppShellViewModelTests: XCTestCase {
     private func makeShellViewModel(
         channelsStore: ChannelsStore = makeTestChannelsStore(),
         feedCardStore: FeedCardStore? = nil,
+        sharedFeedCardSyncManager: SharedFeedCardSyncManager? = nil,
         uiConfigurationManager: any UIConfigurationManaging<ShellUIConfiguration> = TestUIConfigurationManager(
             currentSnapshot: AppUIConfigurationSnapshot(payload: ShellUIConfiguration(showsFloatingActionButton: true)),
             refreshResult: .success(AppUIConfigurationSnapshot(payload: ShellUIConfiguration(showsFloatingActionButton: true))),
@@ -193,13 +221,20 @@ final class AppShellViewModelTests: XCTestCase {
             channelsStore: channelsStore,
             widgetContentSyncManager: NoopWidgetContentSyncManager(),
             errorManager: errorManager,
-            feedCardStore: resolvedFeedCardStore
+            feedCardStore: resolvedFeedCardStore,
+            sharedFeedCardSyncManager: sharedFeedCardSyncManager
+        )
+        let mixesViewModel = MixesViewModel(
+            repository: TestMixCollectionRepository(),
+            feedCardStore: resolvedFeedCardStore,
+            errorManager: errorManager
         )
 
         return AppShellViewModel(
             channelsStore: channelsStore,
             feedCardStore: resolvedFeedCardStore,
             newsFeedViewModel: newsFeedViewModel,
+            mixesViewModel: mixesViewModel,
             errorManager: errorManager,
             uiConfigurationManager: uiConfigurationManager,
             shareExtensionSessionContextManager: shareExtensionSessionContextManager,

@@ -1713,7 +1713,7 @@ extension FeedCard {
 
         return NewsRoute(
             cardID: id,
-            destinationID: kind == .text ? "text-details" : "photo-details",
+            destinationID: "\(kind.rawValue)-details",
             title: titleText,
             subtitle: subtitleText,
             bodyText: bodyText,

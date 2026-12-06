@@ -62,9 +62,9 @@ struct FeedHeadlineWidgetProvider: TimelineProvider {
     private var snapshotManager: UserDefaultsWidgetSnapshotStore<FeedHeadlineWidgetSnapshot> {
         (try? UserDefaultsWidgetSnapshotStore<FeedHeadlineWidgetSnapshot>(
             suiteName: AppGroupConfiguration.widgetsSuiteName,
-            snapshotKey: FeedHeadlineWidgetConstants.snapshotKey
+            snapshotKey: AppGroupConfiguration.userDefaultsKey(FeedHeadlineWidgetConstants.snapshotKey)
         )) ?? UserDefaultsWidgetSnapshotStore<FeedHeadlineWidgetSnapshot>(
-            snapshotKey: FeedHeadlineWidgetConstants.snapshotKey
+            snapshotKey: AppGroupConfiguration.userDefaultsKey(FeedHeadlineWidgetConstants.snapshotKey)
         )
     }
 }
