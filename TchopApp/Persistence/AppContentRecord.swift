@@ -69,6 +69,40 @@ final class FeedCardRecord {
     }
 }
 
+/// SwiftData record for one locally owned Mix collection.
+@available(iOS 17, *)
+@Model
+final class MixCollectionRecord {
+    @Attribute(.unique) var id: String
+    var ownerUserID: String
+    var title: String
+    var createdAt: Date
+
+    init(id: String, ownerUserID: String, title: String, createdAt: Date) {
+        self.id = id
+        self.ownerUserID = ownerUserID
+        self.title = title
+        self.createdAt = createdAt
+    }
+}
+
+/// SwiftData record linking a locally owned Mix collection to one feed card.
+@available(iOS 17, *)
+@Model
+final class MixCollectionCardRecord {
+    @Attribute(.unique) var id: String
+    var ownerUserID: String
+    var collectionID: String
+    var cardID: String
+
+    init(id: String, ownerUserID: String, collectionID: String, cardID: String) {
+        self.id = id
+        self.ownerUserID = ownerUserID
+        self.collectionID = collectionID
+        self.cardID = cardID
+    }
+}
+
 /// SwiftData record storing a user created from the login flow.
 @available(iOS 17, *)
 @Model

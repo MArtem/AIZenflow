@@ -2196,6 +2196,7 @@
 			buildSettings = {
 				APP_BUNDLE_IDENTIFIER = com.example.TchopApp.widgets;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
+				TCHOP_BRAND_VARIANT = classic;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopWidgetsExtension/TchopWidgetsExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2225,6 +2226,7 @@
 			buildSettings = {
 				APP_BUNDLE_IDENTIFIER = com.example.TchopApp.widgets;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
+				TCHOP_BRAND_VARIANT = classic;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopWidgetsExtension/TchopWidgetsExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2254,6 +2256,7 @@
 			buildSettings = {
 				APP_BUNDLE_IDENTIFIER = com.example.TchopAppOcean.widgets;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
+				TCHOP_BRAND_VARIANT = ocean;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopWidgetsExtension/TchopWidgetsOceanExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2283,6 +2286,7 @@
 			buildSettings = {
 				APP_BUNDLE_IDENTIFIER = com.example.TchopAppOcean.widgets;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
+				TCHOP_BRAND_VARIANT = ocean;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopWidgetsExtension/TchopWidgetsOceanExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2314,6 +2318,7 @@
 				LM_FILTER_WARNINGS = YES;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
 				APP_URL_SCHEME = tchop;
+				TCHOP_BRAND_VARIANT = classic;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopShareExtension/TchopShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2347,6 +2352,7 @@
 				LM_FILTER_WARNINGS = YES;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
 				APP_URL_SCHEME = tchop;
+				TCHOP_BRAND_VARIANT = classic;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopShareExtension/TchopShareExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2380,6 +2386,7 @@
 				LM_FILTER_WARNINGS = YES;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
 				APP_URL_SCHEME = "tchop-ocean";
+				TCHOP_BRAND_VARIANT = ocean;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopShareExtension/TchopShareOceanExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -2413,6 +2420,7 @@
 				LM_FILTER_WARNINGS = YES;
 				APP_GROUP_IDENTIFIER = group.com.example.tchop.shared;
 				APP_URL_SCHEME = "tchop-ocean";
+				TCHOP_BRAND_VARIANT = ocean;
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = TchopShareExtension/TchopShareOceanExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;

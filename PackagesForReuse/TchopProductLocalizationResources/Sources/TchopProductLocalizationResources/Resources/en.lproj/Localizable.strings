@@ -123,6 +123,9 @@
 
 "news.destination.title.text" = "Text";
 "news.destination.title.photo" = "Photo";
+"news.destination.title.video" = "Video";
+"news.destination.title.audio" = "Audio";
+"news.destination.title.pdf" = "PDF";
 
 "shell.sideMenu.footer" = "Select a destination here or from the bottom bar. Both stay in sync through the same tab state.";
 "channel.header.title" = "App";
@@ -330,3 +333,45 @@
 "composer.action.teaserImage" = "Teaser image";
 "composer.action.copyrightText" = "Copyright text";
 "composer.media.pdf" = "PDF";
+
+/* Private local Mixes collections. */
+"mixes.title" = "Mixes";
+"mixes.subtitle" = "Save cards from your feed into private collections.";
+"mixes.loading" = "Loading mixes…";
+"mixes.error.load.title" = "Couldn't load your mixes";
+"mixes.retry.load" = "Try again";
+"mixes.empty.title" = "No mixes yet";
+"mixes.empty.message" = "Create a mix and add cards from your feed.";
+"mixes.action.create" = "Create mix";
+"mixes.action.rename" = "Rename";
+"mixes.action.delete" = "Delete";
+"mixes.action.addCards" = "Add cards";
+"mixes.action.removeCard" = "Remove %@ from mix";
+"mixes.action.save" = "Save";
+"mixes.retry.delete" = "Try deleting again";
+"mixes.delete.confirm.title" = "Delete this mix?";
+"mixes.delete.confirm.action" = "Delete mix";
+"mixes.delete.confirm.message" = "Deleting “%@” won't delete its feed cards.";
+"mixes.collection.empty.title" = "No cards in this mix";
+"mixes.collection.empty.message" = "Add cards from your feed to see them here.";
+"mixes.card.unavailable.title" = "Card unavailable";
+"mixes.card.unavailable.message" = "This card is no longer available in this mix.";
+"mixes.card.unknownChannel" = "Unknown channel";
+"mixes.cardPicker.title" = "Add cards to %@";
+"mixes.cardPicker.loadFailure.title" = "Couldn't load feed cards";
+"mixes.cardPicker.noFeedCards.title" = "No feed cards";
+"mixes.cardPicker.noFeedCards.message" = "Publish a card to your feed first, then add it to this mix.";
+"mixes.cardPicker.noAvailable.title" = "All feed cards are in this mix";
+"mixes.cardPicker.noAvailable.message" = "There are no other cards to add right now.";
+"mixes.title.placeholder" = "Mix name";
+"mixes.title.hint" = "Use up to %d characters.";
+"mixes.error.title.empty" = "Enter a mix name.";
+"mixes.error.title.tooLong" = "Use no more than %d characters.";
+"mixes.unavailable.title" = "Mix unavailable";
+"mixes.unavailable.message" = "This mix isn't available for the current account.";
+"mixes.unavailable.back" = "Back to mixes";
+"mixes.accessibility.createHint" = "Create a private mix.";
+"mixes.accessibility.openCollectionHint" = "Opens this mix.";
+"mixes.accessibility.collectionActions" = "%@ actions";
+"mixes.accessibility.openCardHint" = "Opens card details.";
+"mixes.accessibility.addCardHint" = "Adds this card to the mix.";

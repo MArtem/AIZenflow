@@ -171,9 +171,11 @@ private struct ShellMenuEdgeGestureZone<OpenGesture: Gesture>: View {
 #if DEBUG
 #Preview("App Shell") {
     let coordinator = ViewPreviewSupport.makeCoordinator()
+    let viewModel = ViewPreviewSupport.makeShellViewModel()
+    viewModel.activateFeedScope(for: ViewPreviewSupport.sampleUser.id)
 
     return AppShellView(
-        viewModel: ViewPreviewSupport.makeShellViewModel(),
+        viewModel: viewModel,
         coordinator: coordinator,
         currentUser: ViewPreviewSupport.sampleUser,
         profileTabViewModel: ViewPreviewSupport.makeProfileTabViewModel(

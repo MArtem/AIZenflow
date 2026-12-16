@@ -13,6 +13,7 @@ final class TestUserSessionService: UserSessionManaging {
     private let signInResult: Result<AppUser, Error>
     private let restoreResult: Result<AppUser?, Error>
 
+    private(set) var signInCallCount = 0
     private(set) var signOutCallCount = 0
 
     /// Creates a new TestUserSessionService instance.
@@ -26,19 +27,23 @@ final class TestUserSessionService: UserSessionManaging {
 
     /// Returns the configured sign-in result.
     func signIn(username: String) async throws -> AppUser {
-        try signInResult.get()
+        signInCallCount += 1
+        return try signInResult.get()
     }
 
     func signIn(email: String, password: String) async throws -> AppUser {
-        try signInResult.get()
+        signInCallCount += 1
+        return try signInResult.get()
     }
 
     func register(email: String, password: String) async throws -> AppUser {
-        try signInResult.get()
+        signInCallCount += 1
+        return try signInResult.get()
     }
 
     func signInWithApple(identity: AppleAuthenticationIdentity) async throws -> AppUser {
-        try signInResult.get()
+        signInCallCount += 1
+        return try signInResult.get()
     }
 
     /// Returns the configured restore result.

@@ -261,11 +261,17 @@ final class AppDIContainer {
             feedCardStore: feedCardStore,
             sharedFeedCardSyncManager: sharedFeedCardSyncManager
         )
+        let mixesViewModel = MixesViewModel(
+            repository: MixCollectionRepository(databaseManager: databaseManager),
+            feedCardStore: feedCardStore,
+            errorManager: errorManager
+        )
 
         return AppShellViewModel(
             channelsStore: channelsStore,
             feedCardStore: feedCardStore,
             newsFeedViewModel: newsFeedViewModel,
+            mixesViewModel: mixesViewModel,
             errorManager: errorManager,
             uiConfigurationManager: uiConfigurationManager,
             shareExtensionSessionContextManager: shareExtensionSessionContextManager,
@@ -611,7 +617,7 @@ final class AppDIContainer {
         do {
             let widgetSnapshotManager = try UserDefaultsWidgetSnapshotStore<FeedHeadlineWidgetSnapshot>(
                 suiteName: AppGroupConfiguration.widgetsSuiteName,
-                snapshotKey: FeedHeadlineWidgetConstants.snapshotKey
+                snapshotKey: AppGroupConfiguration.userDefaultsKey(FeedHeadlineWidgetConstants.snapshotKey)
             )
             return FeedHeadlineWidgetSyncManager(
                 snapshotManager: widgetSnapshotManager,

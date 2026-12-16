@@ -42,6 +42,7 @@ struct ShellContentView: View {
                     selectedTab: coordinator.selectedTab,
                     coordinator: coordinator,
                     newsFeedViewModel: viewModel.newsFeedViewModel,
+                    mixesViewModel: viewModel.mixesViewModel,
                     onNewsFeedScrollProximityChange: handleNewsFeedScrollProximityChange,
                     currentUser: currentUser,
                     profileTabViewModel: profileTabViewModel,
@@ -311,9 +312,11 @@ private struct ShellCreateActionSheetItemView: View {
 #if DEBUG
 #Preview("Shell Content") {
     let coordinator = ViewPreviewSupport.makeCoordinator(selectedTab: .news)
+    let viewModel = ViewPreviewSupport.makeShellViewModel()
+    viewModel.activateFeedScope(for: ViewPreviewSupport.sampleUser.id)
 
     return ShellContentView(
-        viewModel: ViewPreviewSupport.makeShellViewModel(),
+        viewModel: viewModel,
         coordinator: coordinator,
         newsRouter: coordinator.newsRouter,
         currentUser: ViewPreviewSupport.sampleUser,

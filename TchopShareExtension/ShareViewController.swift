@@ -33,8 +33,11 @@ final class ShareViewController: UIViewController {
 
     private var hostingController: UIHostingController<ShareExtensionRootView>?
     private var composerViewModel: FeedComposerViewModel?
+    private var composerOwnerUserID: String?
     private var publishFailureMessage: String?
+    private var isValidatingPublish = false
     private var initialLoadTask: Task<Void, Never>?
+    private var publishValidationTask: Task<Void, Never>?
     private var requestCancellationTask: Task<Void, Never>?
     private var importedItemsForCleanup: [ShareImportedItem] = []
     private var publishedImportedFileURLStrings: Set<String> = []
@@ -50,6 +53,7 @@ final class ShareViewController: UIViewController {
 
     deinit {
         initialLoadTask?.cancel()
+        publishValidationTask?.cancel()
     }
 
     private func installRootView(state: ShareExtensionRootView.State) {
@@ -107,7 +111,8 @@ final class ShareViewController: UIViewController {
         do {
             guard
                 let sessionContext = try shareExtensionSessionContextManager.loadContext(),
-                sessionContext.isAuthenticated
+                sessionContext.isAuthenticated,
+                let ownerUserID = sessionContext.ownerUserID
             else {
                 guard !Task.isCancelled else { return }
                 installRootView(
@@ -126,6 +131,7 @@ final class ShareViewController: UIViewController {
                 try Task.checkCancellation()
                 composerViewModel = try makeComposerViewModel(
                     sessionContext: sessionContext,
+                    ownerUserID: ownerUserID,
                     importedItems: importedItems,
                     sharedFeedCardSyncManager: sharedFeedCardSyncManager
                 )
@@ -136,6 +142,7 @@ final class ShareViewController: UIViewController {
             }
             importedItemsForCleanup = importedItems
             self.composerViewModel = composerViewModel
+            composerOwnerUserID = ownerUserID
             installRootView(state: .composer(composerViewModel))
         } catch is CancellationError {
             return
@@ -152,7 +159,11 @@ final class ShareViewController: UIViewController {
         }
         initialLoadTask?.cancel()
         initialLoadTask = nil
+        publishValidationTask?.cancel()
+        publishValidationTask = nil
+        isValidatingPublish = false
         composerViewModel = nil
+        composerOwnerUserID = nil
         requestCancellationTask = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
@@ -174,13 +185,14 @@ final class ShareViewController: UIViewController {
 
     private func makeComposerViewModel(
         sessionContext: ShareExtensionSessionContext,
+        ownerUserID: String,
         importedItems: [ShareImportedItem],
         sharedFeedCardSyncManager: SharedFeedCardSyncManager
     ) throws -> FeedComposerViewModel {
         let channelsStore = ChannelsStore(
             selectionStore: UserDefaultsChannelSelectionStore(
                 userDefaults: UserDefaults(suiteName: AppGroupConfiguration.sharedContainerIdentifier) ?? .standard,
-                keyPrefix: "share_extension_selected_channel_id"
+                keyPrefix: AppGroupConfiguration.userDefaultsKey("share_extension_selected_channel_id")
             )
         )
         channelsStore.setAvailableChannels(sessionContext.availableChannels)
@@ -199,7 +211,7 @@ final class ShareViewController: UIViewController {
                 }
 
                 do {
-                    try sharedFeedCardSyncManager.publishImportedCard(feedCard)
+                    try sharedFeedCardSyncManager.publishImportedCard(feedCard, ownerUserID: ownerUserID)
                     self.publishedImportedFileURLStrings = Self.importedFileURLStrings(in: feedCard)
                 } catch {
                     self.publishFailureMessage = AppLocalization.text("share.failure.publish.message")
@@ -211,10 +223,47 @@ final class ShareViewController: UIViewController {
     }
 
     private func publishComposer() {
-        guard let composerViewModel else {
+        guard
+            publishValidationTask == nil,
+            let composerViewModel,
+            let composerOwnerUserID,
+            let shareExtensionSessionContextManager
+        else {
+            presentPublishFailure(message: AppLocalization.text("share.failure.sessionChanged.message"))
             return
         }
 
+        isValidatingPublish = true
+        publishValidationTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                isValidatingPublish = false
+                publishValidationTask = nil
+            }
+
+            do {
+                guard try await shareExtensionSessionContextManager.isCurrentAuthenticatedOwner(composerOwnerUserID) else {
+                    presentPublishFailure(message: AppLocalization.text("share.failure.sessionChanged.message"))
+                    return
+                }
+            } catch {
+                presentPublishFailure(message: AppLocalization.text("share.failure.sessionChanged.message"))
+                return
+            }
+
+            guard
+                !Task.isCancelled,
+                self.composerViewModel === composerViewModel,
+                self.composerOwnerUserID == composerOwnerUserID
+            else {
+                return
+            }
+
+            completePublish(using: composerViewModel)
+        }
+    }
+
+    private func completePublish(using composerViewModel: FeedComposerViewModel) {
         publishFailureMessage = nil
         publishedImportedFileURLStrings.removeAll()
         guard composerViewModel.publish() else {
@@ -222,12 +271,7 @@ final class ShareViewController: UIViewController {
         }
 
         if let publishFailureMessage {
-            installRootView(
-                state: .failed(
-                    title: AppLocalization.text("share.failure.publish.title"),
-                    message: publishFailureMessage
-                )
-            )
+            presentPublishFailure(message: publishFailureMessage)
             return
         }
 
@@ -250,7 +294,25 @@ final class ShareViewController: UIViewController {
         }
         importedItemsForCleanup.removeAll()
         publishedImportedFileURLStrings.removeAll()
+        self.composerViewModel = nil
+        composerOwnerUserID = nil
         extensionContext?.completeRequest(returningItems: nil, completionHandler: nil)
+    }
+
+    private func presentPublishFailure(message: String) {
+        guard presentedViewController == nil else {
+            return
+        }
+
+        let alert = UIAlertController(
+            title: AppLocalization.text("share.failure.publish.title"),
+            message: message,
+            preferredStyle: .alert
+        )
+        alert.addAction(
+            UIAlertAction(title: AppLocalization.text("common.close"), style: .default)
+        )
+        present(alert, animated: true)
     }
 
     private static func importedFileURLStrings(in feedCard: FeedCard) -> Set<String> {

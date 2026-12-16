@@ -39,15 +39,17 @@ struct CreateTextFeedCardIntent: AppIntent {
             )
         }
 
-        let sessionContext = try await loadSessionContext()
-        guard sessionContext?.isAuthenticated == true else {
+        guard let sessionContext = try await loadSessionContext(),
+              sessionContext.isAuthenticated,
+              let ownerUserID = sessionContext.ownerUserID
+        else {
             return .result(
                 dialog: "Open Tchop and sign in before creating cards from Shortcuts."
             )
         }
 
-        let selectedChannelID = sessionContext?.selectedChannelID
-            ?? sessionContext?.availableChannels.first?.id
+        let selectedChannelID = sessionContext.selectedChannelID
+            ?? sessionContext.availableChannels.first?.id
             ?? AppChannel.defaultChannel.id
 
         var draft = FeedComposerDraft(selectedChannelID: selectedChannelID)
@@ -60,7 +62,7 @@ struct CreateTextFeedCardIntent: AppIntent {
         let syncManager = try SharedFeedCardSyncManager(
             groupIdentifier: AppGroupConfiguration.sharedContainerIdentifier
         )
-        try await syncManager.publishImportedCard(card)
+        try await syncManager.publishImportedCard(card, ownerUserID: ownerUserID)
 
         return .result(
             dialog: "Created a text card. Open Tchop to sync it into the feed."
