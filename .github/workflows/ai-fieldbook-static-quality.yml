@@ -3,8 +3,14 @@ name: AI Fieldbook static quality
 on:
   workflow_dispatch:
     inputs:
+      target-ref:
+        description: "Project branch or commit to inspect"
+        required: true
+      vault-revision:
+        description: "Exact 40-character commit SHA of AIZenflowDocumentation"
+        required: true
       diff-range:
-        description: "Complete trusted base...head commit range to check for whitespace (for example, origin/main...HEAD)"
+        description: "Complete trusted base...head commit range for the whitespace check"
         required: true
 
 permissions:
@@ -16,16 +22,48 @@ concurrency:
 
 jobs:
   static:
-    name: AI Fieldbook static gate
+    name: AI Fieldbook static gate from Documentation Vault
     runs-on: macos-15
-    timeout-minutes: 5
+    environment: vault-readonly
+    timeout-minutes: 10
     steps:
-      # actions/checkout v5.0.1
-      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - name: Run the local static gate
+      - name: Require trusted dispatch context and Vault access
+        shell: bash
         env:
-          AI_FIELDBOOK_STATIC_DIFF_RANGE: ${{ inputs.diff-range }}
-        run: ./AIFieldbook/scripts/verify_static.sh
+          VAULT_SSH_KEY: ${{ secrets.VAULT_READONLY_SSH_KEY }}
+          VAULT_REVISION: ${{ inputs.vault-revision }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/main" ]] || { echo "BLOCKED: dispatch from protected main and select the project branch in target-ref." >&2; exit 2; }
+          [[ -n "$VAULT_SSH_KEY" ]] || { echo "BLOCKED: configure read-only Vault access in the protected vault-readonly environment." >&2; exit 2; }
+          [[ "$VAULT_REVISION" =~ ^[0-9a-fA-F]{40}$ ]] || { echo "BLOCKED: vault-revision must be a full commit SHA." >&2; exit 2; }
+      - name: Check out selected project revision
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.target-ref }}
+          path: project
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out canonical Vault revision
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          repository: MArtem/AIZenflowDocumentation
+          ref: ${{ inputs.vault-revision }}
+          path: .vault
+          ssh-key: ${{ secrets.VAULT_READONLY_SSH_KEY }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify canonical AI Fieldbook route and run its gate
+        shell: bash
+        env:
+          VAULT_REVISION: ${{ inputs.vault-revision }}
+          DIFF_RANGE: ${{ inputs.diff-range }}
+        run: |
+          set -euo pipefail
+          [[ "$(git -C .vault rev-parse HEAD)" == "$VAULT_REVISION" ]]
+          python3 .vault/apps/AIFieldbook/ci/static_quality_gate.py \
+            --repository-root "$GITHUB_WORKSPACE/project" \
+            --vault-root "$GITHUB_WORKSPACE/.vault" \
+            --expected-vault-revision "$VAULT_REVISION" \
+            --diff-range "$DIFF_RANGE"

@@ -1,9 +1,0 @@
-# ``{{HelperName}}``
-
-An optional integration helper connecting standalone packages.
-
-## Overview
-
-Document the integration purpose, each root package involved, and the helper's limited responsibility.
-If it forwards data, list only the consumer-approved fields and their purpose, bounds, destination,
-and retention. Do not imply that redaction or transformation alone makes sensitive data safe.
