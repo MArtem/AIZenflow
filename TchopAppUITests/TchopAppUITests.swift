@@ -392,9 +392,13 @@ final class TchopAppUITests: XCTestCase {
         }
 
         if let localeIdentifier {
+            let languageCode = localeIdentifier
+                .split(whereSeparator: { $0 == "_" || $0 == "-" })
+                .first
+                .map { String($0) } ?? localeIdentifier
             application.launchArguments += [
                 "-AppleLanguages",
-                "(\(localeIdentifier))",
+                "(\(languageCode))",
                 "-AppleLocale",
                 localeIdentifier
             ]
