@@ -1,3 +1,0 @@
-EXPECTED_BUILD_SETTINGS = (
-    ("SWIFT_VERSION", "6.0"),
-)

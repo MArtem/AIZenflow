@@ -154,7 +154,6 @@ A1F1B0000000000000000009 = {isa = PBXTargetDependency; target = 6B1A000000000000
 		6B1A00000000000000000117 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		6B1A00000000000000000119 /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
 		6B1A0000000000000000011A /* InfoPlist.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = InfoPlist.strings; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
-		6B1A0000000000000000011B /* LOCAL_DATA_PRIVACY_AND_RUNTIME.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = LOCAL_DATA_PRIVACY_AND_RUNTIME.md; sourceTree = "<group>"; };
 		6B1A0000000000000000011C /* FieldbookSearchIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookSearchIndex.swift; sourceTree = "<group>"; };
 		6B1A0000000000000000011D /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6B1A0000000000000000011E /* FieldbookExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldbookExportService.swift; sourceTree = "<group>"; };
@@ -459,7 +458,6 @@ A1F1C0000000000000000003 /* AIFieldbookUITests.xctest */,
 		6B1A00000000000000000047 /* Documentation */ = {
 			isa = PBXGroup;
 			children = (
-				6B1A0000000000000000011B /* LOCAL_DATA_PRIVACY_AND_RUNTIME.md */,
 			);
 			path = Documentation;
 			sourceTree = "<group>";

@@ -1,4 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-printf '%s\n' 'Integration-helper verification template disabled: it previously used uncontrolled temporary paths and removed package-local state. No verification was run.' >&2
-exit 2

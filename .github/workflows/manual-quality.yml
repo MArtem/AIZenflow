@@ -2,6 +2,13 @@ name: Manual Quality Check
 
 on:
   workflow_dispatch:
+    inputs:
+      target-ref:
+        description: "Project branch or commit to inspect"
+        required: true
+      vault-revision:
+        description: "Exact 40-character commit SHA of AIZenflowDocumentation"
+        required: true
 
 permissions:
   contents: read
@@ -12,193 +19,75 @@ concurrency:
 
 jobs:
   static:
-    name: Repository static gate
+    name: Tchop static gate from Documentation Vault
     runs-on: macos-15
-    timeout-minutes: 10
+    environment: vault-readonly
+    timeout-minutes: 15
     steps:
-      - name: Check out repository
+      - name: Require trusted dispatch context and Vault access
+        shell: bash
+        env:
+          VAULT_SSH_KEY: ${{ secrets.VAULT_READONLY_SSH_KEY }}
+          VAULT_REVISION: ${{ inputs.vault-revision }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF" == "refs/heads/main" ]] || { echo "BLOCKED: dispatch from protected main and select the project branch in target-ref." >&2; exit 2; }
+          [[ -n "$VAULT_SSH_KEY" ]] || { echo "BLOCKED: configure read-only Vault access in the protected vault-readonly environment." >&2; exit 2; }
+          [[ "$VAULT_REVISION" =~ ^[0-9a-fA-F]{40}$ ]] || { echo "BLOCKED: vault-revision must be a full commit SHA." >&2; exit 2; }
+      - name: Check out selected project revision
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          fetch-depth: 1
+          repository: ${{ github.repository }}
+          ref: ${{ inputs.target-ref }}
+          path: project
+          fetch-depth: 0
           persist-credentials: false
-      - name: Check out pinned quality engine
+      - name: Check out canonical Vault revision
         uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
         with:
-          repository: MArtem/AIZenflowQualityControl
-          ref: 802b4833c3c7cebb1c7e920b964451587a0bab42
-          path: .quality-engine
+          repository: MArtem/AIZenflowDocumentation
+          ref: ${{ inputs.vault-revision }}
+          path: .vault
+          ssh-key: ${{ secrets.VAULT_READONLY_SSH_KEY }}
           fetch-depth: 1
           persist-credentials: false
-      - name: Run tracked-secret check
+      - name: Verify Vault source and read the engine pin
+        id: route
         shell: bash
+        env:
+          VAULT_REVISION: ${{ inputs.vault-revision }}
         run: |
           set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.SECRETS.TRACKED \
-            > "${RUNNER_TEMP}/tchop-secrets.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-secrets.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Tracked-secret check did not report PASS")
-          PY
-      - name: Run TODO ownership check
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.TODO.OWNER \
-            > "${RUNNER_TEMP}/tchop-todo.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-todo.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("TODO ownership check did not report PASS")
-          PY
-      - name: Run generated ownership check
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.GENERATED.OWNERSHIP \
-            > "${RUNNER_TEMP}/tchop-generated-ownership.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-generated-ownership.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Generated ownership check did not report PASS")
-          if report.get("checks", [{}])[0].get("id") != "QC.GENERATED.OWNERSHIP":
-              raise SystemExit("Unexpected generated ownership check ID")
-          PY
-      - name: Run dependency lock drift check
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.DEPENDENCY.LOCK_DRIFT \
-            > "${RUNNER_TEMP}/tchop-dependency-lock-drift.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-dependency-lock-drift.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Dependency lock drift check did not report PASS")
-          if report.get("checks", [{}])[0].get("id") != "QC.DEPENDENCY.LOCK_DRIFT":
-              raise SystemExit("Unexpected dependency lock drift check ID")
-          PY
-      - name: Run localization catalog check
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.LOCALIZATION.CATALOG \
-            > "${RUNNER_TEMP}/tchop-localization-catalog.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-localization-catalog.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Localization catalog check did not report PASS")
-          if report.get("checks", [{}])[0].get("id") != "QC.LOCALIZATION.CATALOG":
-              raise SystemExit("Unexpected localization catalog check ID")
-          PY
-      - name: Run resources assets check
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.RESOURCES.ASSETS \
-            > "${RUNNER_TEMP}/tchop-resources-assets.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-resources-assets.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Resources assets check did not report PASS")
-          if report.get("checks", [{}])[0].get("id") != "QC.RESOURCES.ASSETS":
-              raise SystemExit("Unexpected resources assets check ID")
-          PY
-      - name: Run privacy manifest check
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 .quality-engine/adapters/deterministic_checks.py \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --catalog "${GITHUB_WORKSPACE}/.quality-engine/policies/check-catalog.json" \
-            --check QC.PRIVACY.MANIFEST \
-            > "${RUNNER_TEMP}/aizenflow-privacy-manifest.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "aizenflow-privacy-manifest.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Privacy manifest check did not report PASS")
-          if report.get("checks", [{}])[0].get("id") != "QC.PRIVACY.MANIFEST":
-              raise SystemExit("Unexpected privacy manifest check ID")
-          PY
-      - name: Run pinned scoped static check (Xcode membership not asserted)
-        shell: bash
-        run: |
-          set -euo pipefail
+          [[ "$(git -C .vault rev-parse HEAD)" == "$VAULT_REVISION" ]]
           python3 - <<'PY'
           import json
           import os
           from pathlib import Path
 
-          workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
-          profile_path = workspace / ".quality-control/profile.json"
-          profile = json.loads(profile_path.read_text(encoding="utf-8"))
-          cache = Path(profile["sandbox"]["cache"])
-          cache_path = (workspace / cache).resolve()
-          if cache_path == workspace or workspace not in cache_path.parents:
-              raise SystemExit("Quality-control cache path must stay inside the repository")
-          cache_path.mkdir(parents=True, exist_ok=True)
+          route = json.loads(Path(".vault/apps/Tchop/ci/static-gate.json").read_text(encoding="utf-8"))
+          if route.get("schemaVersion") != 1 or route.get("app") != "Tchop":
+              raise SystemExit("BLOCKED: canonical Tchop route is missing or invalid")
+          engine = route["qualityEngine"]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("engine-revision=" + engine["revision"] + "\n")
+              output.write("engine-repository=" + engine["repository"] + "\n")
           PY
-          swift run \
-            --package-path "${GITHUB_WORKSPACE}/.quality-engine" \
-            --scratch-path "${RUNNER_TEMP}/quality-engine-scratch" \
-            -Xswiftc -warnings-as-errors \
-            quality static \
-            --profile "${GITHUB_WORKSPACE}/.quality-control/profile.json" \
-            --policy "${GITHUB_WORKSPACE}/.quality-engine/policies/static-policy.json" \
-            --repository-root "${GITHUB_WORKSPACE}" \
-            --scope explicit-source-paths \
-            > "${RUNNER_TEMP}/tchop-quality.json"
-          python3 - <<'PY'
-          import json
-          import os
-
-          with open(os.path.join(os.environ["RUNNER_TEMP"], "tchop-quality.json"), encoding="utf-8") as source:
-              report = json.load(source)
-          if report.get("status") != "PASS":
-              raise SystemExit("Policy-driven static check did not report PASS")
-          PY
+      - name: Check out the canonical quality engine
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          repository: ${{ steps.route.outputs.engine-repository }}
+          ref: ${{ steps.route.outputs.engine-revision }}
+          path: .quality-engine
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Invoke the Vault-owned Tchop gate
+        shell: bash
+        env:
+          VAULT_REVISION: ${{ inputs.vault-revision }}
+        run: |
+          set -euo pipefail
+          python3 .vault/apps/Tchop/ci/run_static_gate.py \
+            --repository-root "$GITHUB_WORKSPACE/project" \
+            --vault-root "$GITHUB_WORKSPACE/.vault" \
+            --quality-engine-root "$GITHUB_WORKSPACE/.quality-engine" \
+            --expected-vault-revision "$VAULT_REVISION"
