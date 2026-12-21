@@ -64,7 +64,7 @@ jobs:
           import os
           from pathlib import Path
 
-          route = json.loads(Path(".vault/apps/Tchop/ci/static-gate.json").read_text(encoding="utf-8"))
+          route = json.loads(Path(".vault/KB/apps/Tchop/ci/static-gate.json").read_text(encoding="utf-8"))
           if route.get("schemaVersion") != 1 or route.get("app") != "Tchop":
               raise SystemExit("BLOCKED: canonical Tchop route is missing or invalid")
           engine = route["qualityEngine"]
@@ -86,8 +86,8 @@ jobs:
           VAULT_REVISION: ${{ inputs.vault-revision }}
         run: |
           set -euo pipefail
-          python3 .vault/apps/Tchop/ci/run_static_gate.py \
+          python3 .vault/KB/apps/Tchop/ci/run_static_gate.py \
             --repository-root "$GITHUB_WORKSPACE/project" \
-            --vault-root "$GITHUB_WORKSPACE/.vault" \
+            --vault-root "$GITHUB_WORKSPACE/.vault/KB" \
             --quality-engine-root "$GITHUB_WORKSPACE/.quality-engine" \
             --expected-vault-revision "$VAULT_REVISION"
